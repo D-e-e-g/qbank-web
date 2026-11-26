@@ -5,6 +5,9 @@ import { AuthFrame, Button, TextField } from "./ui";
 /** The server's rule for a new password. */
 const PASSWORD_MIN_LENGTH = 8;
 
+/** The QBank iPhone app's App Store page. */
+const APP_STORE_URL = "https://apps.apple.com/app/id6823794984";
+
 type Screen = "sign-in" | "forgot" | "sign-up";
 
 const TITLES: Record<Screen, string> = {
@@ -166,6 +169,21 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (user: Account) => voi
           Sign up
         </Button>
       </form>
+      {/* For visitors this screen cannot sign in: no invitation yet, or a Sign in with Apple account. */}
+      <div className="auth-signpost">
+        <p>
+          <span>New to QBank?</span>{" "}
+          <span>
+            <a href={APP_STORE_URL} target="_blank" rel="noopener">
+              Get it on the App Store
+            </a>
+            .
+          </span>
+        </p>
+        <p>
+          <span>Signed up with Apple?</span> <span>Open QBank on your iPhone.</span>
+        </p>
+      </div>
     </AuthFrame>
   );
 }
