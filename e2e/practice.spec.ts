@@ -291,6 +291,9 @@ test.describe("practice runner", () => {
     await expect(page.getByRole("heading", { name: `${String(KINDS.length)} of ${String(KINDS.length)} fully right` })).toBeVisible();
     await expect(page.getByText(`${String(points)} of ${String(points)} points`)).toBeVisible();
     await expect(page.getByRole("list", { name: "Score summary" }).getByRole("listitem").filter({ hasText: "Guessed" })).toContainText("1");
+    // Only the guess is marked as one, in place of its score's color.
+    await expect(page.locator(".result-mark-guessed")).toHaveText(/^Guessed - /);
+    await expect(page.locator(".result-mark-correct")).toHaveCount(KINDS.length - 1);
     expect(await overflows(page)).toBe(false);
   });
 

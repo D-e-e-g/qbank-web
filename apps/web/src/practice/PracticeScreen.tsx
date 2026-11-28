@@ -339,6 +339,7 @@ function Results({ session, wide, closeLabel, onClose }: { session: Session; wid
             <div className="result-list">
               {session.questions.map((question, index) => {
                 const score = scores[index];
+                const guessed = session.attempts[index]?.guessed === true;
                 return (
                   <details key={question.id} className="result-question">
                     <summary>
@@ -350,8 +351,8 @@ function Results({ session, wide, closeLabel, onClose }: { session: Session; wid
                           {score ? ` · ${String(score.points)} of ${String(score.maxPoints)}` : ""}
                         </span>
                       </span>
-                      <span className={score ? `result-mark result-mark-${score.status}` : "result-mark"}>
-                        {score ? markText(score, session.attempts[index]?.guessed === true) : "Not answered"}
+                      <span className={score ? `result-mark result-mark-${guessed ? "guessed" : score.status}` : "result-mark"}>
+                        {score ? markText(score, guessed) : "Not answered"}
                       </span>
                     </summary>
                     <div className="result-detail">

@@ -902,7 +902,7 @@ li:last-child .review-row,
 }
 
 .mark-guessed {
-  color: var(--tint);
+  color: var(--guess);
 }
 
 div.review-row,

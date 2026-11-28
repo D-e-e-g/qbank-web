@@ -561,7 +561,7 @@ function Copies({
                   <span className="review-topic">{questionShape(copy.question)}</span>
                   <span className="review-meta make-stem">{copy.question.stem}</span>
                   {isSkipped ? <span className="status-mark">Left out</span> : null}
-                  {!isSkipped && line ? <span className={suggested ? "status-mark mark-partial" : "status-mark mark-guessed"}>{line}</span> : null}
+                  {!isSkipped && line ? <span className={suggested ? "status-mark mark-partial" : "status-mark make-answer"}>{line}</span> : null}
                 </span>
                 <Icon name="chevron-right" size={16} />
               </button>

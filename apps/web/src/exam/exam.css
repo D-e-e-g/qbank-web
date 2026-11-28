@@ -207,7 +207,7 @@ div.tick-row {
 }
 
 .exam-skipped {
-  color: var(--partial);
+  color: var(--guess);
 }
 
 .result-mark-unanswered {

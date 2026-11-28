@@ -104,6 +104,7 @@ function ResultQuestion({ question, item, position }: { question: LoadedQuestion
   const layout = readLayout(question.question, item.shuffle);
   const draft = draftFromResponse(question.question, item.response) ?? initialDraft(question.question, layout);
   const answered = item.status !== "unanswered";
+  const tone = answered && item.guessed ? "guessed" : item.status;
   return (
     <details className="result-question">
       <summary>
@@ -114,7 +115,7 @@ function ResultQuestion({ question, item, position }: { question: LoadedQuestion
             {FORMAT_LABELS[question.question.type]} · {item.points} of {item.maxPoints}
           </span>
         </span>
-        <span className={answered ? `result-mark result-mark-${item.status}` : "result-mark result-mark-unanswered"}>{markText(item)}</span>
+        <span className={`result-mark result-mark-${tone}`}>{markText(item)}</span>
       </summary>
       <div className="result-detail">
         {hasText(question.stem) ? <p className="runner-prose">{question.stem}</p> : null}
