@@ -102,6 +102,11 @@
   font: var(--weight-bold) var(--size-caption-1) / 1 var(--font-ui);
 }
 
+/* The answer a found question will be added with. */
+.make-answer {
+  color: var(--tint);
+}
+
 .make-skipped {
   opacity: 0.55;
 }

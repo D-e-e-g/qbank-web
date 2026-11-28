@@ -5,6 +5,10 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD, signIn } from "./sign-in";
 const RIGHT = "The useful action";
 const WRONG = "A distractor";
 
+// Dusk's guessed color in light, the lavender ramp: the text and fill, and the soft fill behind it.
+const GUESS = "rgb(111, 95, 163)";
+const GUESS_SOFT = "rgb(241, 238, 248)";
+
 /** Single-answer questions whose topics name their folder's week, so the draw can be read off the screen. */
 function bank(week: string, size: number): string {
   const tag = week.replace("Week ", "W");
@@ -151,6 +155,7 @@ test.describe("exam", () => {
     await page.getByRole("button", { name: "Submit and continue" }).click();
     await expect(page.getByText("3 of 40", { exact: true })).toBeVisible();
     const guessed = await answerWith(page, RIGHT, true);
+    await expect(page.locator(".guess-row")).toHaveCSS("background-color", GUESS_SOFT);
     await page.getByRole("button", { name: "Submit and continue" }).click();
     await expect(page.getByText("4 of 40", { exact: true })).toBeVisible();
     const skipped = await currentTopic(page);
@@ -177,6 +182,9 @@ test.describe("exam", () => {
     await expect(questions.filter({ hasText: /W4 topic/ })).toHaveCount(0);
     await expect(questions.filter({ hasText: "Not answered" })).toHaveCount(37);
     await expect(withTopic(questions, skipped)).toContainText("Not answered");
+    // A guess is marked in the guessed color, whatever it scored.
+    await expect(withTopic(questions, guessed).locator(".result-mark")).toHaveCSS("color", GUESS);
+    await expect(withTopic(questions, right).locator(".result-mark")).not.toHaveCSS("color", GUESS);
 
     await withTopic(questions, missed).locator("summary").click();
     await expect(withTopic(questions, missed).getByText("The useful action matches the finding.")).toBeVisible();
@@ -188,6 +196,7 @@ test.describe("exam", () => {
     await expect(rows).toHaveCount(2);
     await expect(withTopic(rows, missed)).toContainText("Missed");
     await expect(withTopic(rows, guessed)).toContainText("Guessed");
+    await expect(withTopic(rows, guessed).locator(".status-mark")).toHaveCSS("color", GUESS);
     await expect(withTopic(rows, right)).toHaveCount(0);
     await expect(withTopic(rows, skipped)).toHaveCount(0);
     await expect(rows.first()).toContainText("Exam");
@@ -208,6 +217,7 @@ test.describe("exam", () => {
     const skipped = await currentTopic(page);
     await page.getByRole("button", { name: "Skip for now" }).click();
     await expect(page.getByText("2 of 3", { exact: true })).toBeVisible();
+    await expect(page.locator(".runner-strip-step").first()).toHaveCSS("background-color", GUESS);
     await answerWith(page, RIGHT);
     await page.getByRole("button", { name: "Submit and continue" }).click();
     await expect(page.getByText("3 of 3", { exact: true })).toBeVisible();
@@ -217,7 +227,7 @@ test.describe("exam", () => {
     // Back to the first skipped question, told how many remain.
     await expect(page.getByText("1 of 3", { exact: true })).toBeVisible();
     await expect(page.getByRole("status")).toContainText("1 skipped question left. This is the first one.");
-    await expect(page.getByText("Skipped earlier")).toBeVisible();
+    await expect(page.getByText("Skipped earlier")).toHaveCSS("color", GUESS);
     expect(await currentTopic(page)).toBe(skipped);
     await expect(page.getByRole("button", { name: "Finish exam" }).last()).toBeDisabled();
 

@@ -109,10 +109,9 @@
   background: var(--text-2);
 }
 
-/* Skipped for now: an open step, still to come back to. */
+/* Skipped for now, still to come back to. */
 .runner-strip-skipped {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--text-3);
+  background: var(--guess);
 }
 
 .runner-strip-now {
@@ -1316,6 +1315,10 @@
 
 .result-mark-incorrect {
   color: var(--wrong);
+}
+
+.result-mark-guessed {
+  color: var(--guess);
 }
 
 .result-detail {
