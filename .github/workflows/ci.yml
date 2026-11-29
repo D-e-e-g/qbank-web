@@ -449,7 +449,7 @@ jobs:
       # Actions secret rather than part of this file, and logs show it masked.
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       # The server's SSH host key, as a known_hosts line under the name
-      # nclex-qbank, so this repository holds nothing about the server.
+      # deag-apps, so this repository holds nothing about the server.
       DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
     steps:
       - name: Check the deploy host and its host key are set
@@ -480,6 +480,6 @@ jobs:
           printf '%s\n' "$GITHUB_TOKEN" |
             ssh -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts" \
-              -o HostKeyAlias=nclex-qbank \
+              -o HostKeyAlias=deag-apps \
               "nclex@$DEPLOY_HOST" deploy "$GITHUB_SHA" "$IMAGE"
           rm -f "$key" "$known_hosts"
