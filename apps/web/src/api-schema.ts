@@ -9214,7 +9214,7 @@ export interface components {
             publicId: string;
             position: number;
             /** @enum {string} */
-            type: "single" | "priority" | "sata" | "highlight" | "order" | "match" | "matrix" | "matrixmulti" | "cloze";
+            type: "single" | "priority" | "sata" | "highlight" | "order" | "match" | "matrix" | "matrixmulti" | "cloze" | "hotspot";
             topic: string;
             cj: string | null;
             stem: string;
@@ -9232,8 +9232,8 @@ export interface components {
                 meaning: string;
             }[];
         };
-        /** @description The fields of the format the question's `type` names, as the import file wrote them. The importer checks what scoring needs: the text of every option, item, pair and row, which options or segments are right (only `ok: true` counts), and each row's or blank's answer; `why` and the rest are kept as written, so read a field of another type as absent. The file's other fields stay here as well; read its table and images from the question's own `table` and `images`, which are checked and ready to draw. */
-        QuestionBody: components["schemas"]["ChoiceBody"] | components["schemas"]["HighlightBody"] | components["schemas"]["OrderBody"] | components["schemas"]["MatchBody"] | components["schemas"]["MatrixBody"] | components["schemas"]["MatrixMultiBody"] | components["schemas"]["ClozeBody"];
+        /** @description The fields of the format the question's `type` names, as the import file wrote them. The importer checks what scoring needs: the text of every option, item, pair and row, which options or segments are right (only `ok: true` counts), each row's or blank's answer, and a hot spot question's picture, places and areas; `why` and the rest are kept as written, so read a field of another type as absent. The file's other fields stay here as well; read its table and images from the question's own `table` and `images`, which are checked and ready to draw. A hot spot question's picture is only here, in `picture`. */
+        QuestionBody: components["schemas"]["ChoiceBody"] | components["schemas"]["HighlightBody"] | components["schemas"]["OrderBody"] | components["schemas"]["MatchBody"] | components["schemas"]["MatrixBody"] | components["schemas"]["MatrixMultiBody"] | components["schemas"]["ClozeBody"] | components["schemas"]["HotspotBody"];
         /** @description single, priority, and sata. A select-all (`sata`) question needs at least one option with "ok": true, and every option may be correct. */
         ChoiceBody: {
             options: components["schemas"]["QuestionOption"][];
@@ -9325,6 +9325,62 @@ export interface components {
             /** @description Why it is right or wrong, shown after she answers. */
             why?: string;
         };
+        /** @description hotspot. Each place found earns 1 point: one place is right or wrong, and several score a point each, with no points off for a mark on no place. */
+        HotspotBody: {
+            picture: components["schemas"]["HotspotPicture"];
+            /** @description The places the ask names, 1 to 6. No two share ground, so a mark finds at most one. */
+            spots: components["schemas"]["HotspotSpot"][];
+        };
+        /** @description The picture a hot spot question is answered on. Exactly one of src and svg carries it, checked on import as an image is, at most 300 KB. It is sent only here, not in the question's images. Draw it at its own shape, never stretched or cropped: every place and mark is a part of its width and height. */
+        HotspotPicture: {
+            /** @description The picture as a base64 data URL (PNG, JPEG, WebP or SVG), safe to put in an img src as it is. */
+            src?: string | null;
+            /** @description SVG markup with a viewBox. Draw it in an img from "data:image/svg+xml;charset=utf-8," followed by the markup, trimmed and URI-encoded, the data URL an image's url is. */
+            svg?: string | null;
+            /** @description A short description of what it shows. */
+            alt: string;
+            /** @description Who made the picture or where it is from. Shown under it. */
+            credit?: string | null;
+        };
+        HotspotSpot: {
+            /** @description The place's name, shown once the question is answered. */
+            label: string;
+            /** @description At least one. A mark in any of them finds the place. */
+            areas: components["schemas"]["HotspotArea"][];
+            /** @description Why it is the place, shown once the question is answered. */
+            why?: string;
+        };
+        /** @description Where a place is on its picture. Every number is a part of the picture: of its width for x, rx and w, and of its height for y, ry and h, from 0 to 1. The import checked that it lies inside the picture and is at least 3% of it wide and tall. A point on its line is in it, and nothing is added around it: draw exactly this area, its line inside the edge. */
+        HotspotArea: {
+            /** @enum {string} */
+            shape: "ellipse";
+            /** @description Its center, across. */
+            x: number;
+            /** @description Its center, down. */
+            y: number;
+            /** @description Half its width, above 0. */
+            rx: number;
+            /** @description Half its height, above 0. */
+            ry: number;
+        } | {
+            /** @enum {string} */
+            shape: "rect";
+            /** @description Its left edge. */
+            x: number;
+            /** @description Its top edge. */
+            y: number;
+            /** @description Its width, above 0. */
+            w: number;
+            /** @description Its height, above 0. */
+            h: number;
+        } | {
+            /** @enum {string} */
+            shape: "polygon";
+            /** @description Its corners in order around the outline, 3 to 40. The last joins the first. */
+            points: components["schemas"]["PicturePoint"][];
+        };
+        /** @description [x, y]: x a part of the picture's width, from 0 at the left edge to 1 at the right; y a part of its height, from 0 at the top to 1 at the bottom. */
+        PicturePoint: number[];
         /** @description A table under the stem, for readings such as vital signs or labs. */
         QuestionTable: {
             caption: string | null;
@@ -9374,9 +9430,9 @@ export interface components {
             inReview: boolean;
             /** @description The mark's word: Correct, Partly correct, or Not correct. */
             label: string;
-            /** @description "N of M points" for a multi-part format. Null for single answer and priority. */
+            /** @description "N of M points" for a multi-part format. Null for single answer, priority, and a hot spot question with one place. */
             pointsText: string | null;
-            /** @description How the format is scored, for select all that apply, highlight, a matrix where a row can fit more than one column, and ordering. Null for the others. */
+            /** @description How the format is scored, for select all that apply, highlight, a matrix where a row can fit more than one column, ordering, and a hot spot question with more than one place. Null for the others. */
             ruleText: string | null;
             /** @description Her answer as she sent it. */
             response: components["schemas"]["Answer"] | null;
@@ -9429,6 +9485,11 @@ export interface components {
             type: "cloze";
             /** @description choices[i] is the entry she picked for blank i. */
             choices: (number | null)[];
+        } | {
+            /** @enum {string} */
+            type: "hotspot";
+            /** @description The points marked on the picture, in the order they were placed: one for each place. Only as many as the question has places count, the first placed. */
+            marks: components["schemas"]["PicturePoint"][];
         };
         StartOverResult: {
             ended: boolean;
@@ -9460,7 +9521,7 @@ export interface components {
              * @enum {string}
              */
             severity: "error" | "warning";
-            /** @description The rule it breaks. Stable: a code names its rule for as long as the rule exists, whatever the message's words become, and a new rule gets a new code. More may be added, so show the message of a code you do not know. The codes now, from the format table in packages/questions/src/format.ts: error: `not_json`, `no_questions`, `bad_kind`, `not_an_object`, `unknown_type`, `missing_field`, `not_text`, `twin_of_not_an_id`, `options_min`, `option_needs_text`, `exactly_one_correct`, `sata_needs_correct`, `items_shape`, `pairs_shape`, `matrix_shape`, `matrix_row`, `segments_shape`, `cloze_holes`, `cloze_blank`, `duplicate_column`, `matrixmulti_shape`, `matrixmulti_row`, `matrixmulti_no_right`, `matrixmulti_ans_name`, `matrixmulti_ans_twice`, `matrixmulti_all_right`, `table_shape`, `table_caption`, `table_head`, `images_not_list`, `images_over`, `image_not_object`, `image_needs_alt`, `image_caption`, `image_at`, `image_source`, `image_svg_text`, `image_src_text`, `src_not_data_url`, `image_type_not_accepted`, `src_not_base64`, `src_bad_base64`, `image_too_big`, `image_not_real`, `svg_no_element`, `svg_unsafe`; warning: `missing_field_used_elsewhere`, `twin_of_ignored`, `term_undefined`, `matrix_catch_all`, `matrixmulti_ask`. */
+            /** @description The rule it breaks. Stable: a code names its rule for as long as the rule exists, whatever the message's words become, and a new rule gets a new code. More may be added, so show the message of a code you do not know. The codes now, from the format table in packages/questions/src/format.ts: error: `not_json`, `no_questions`, `bad_kind`, `not_an_object`, `unknown_type`, `missing_field`, `not_text`, `twin_of_not_an_id`, `options_min`, `option_needs_text`, `exactly_one_correct`, `sata_needs_correct`, `items_shape`, `pairs_shape`, `matrix_shape`, `matrix_row`, `segments_shape`, `cloze_holes`, `cloze_blank`, `duplicate_column`, `matrixmulti_shape`, `matrixmulti_row`, `matrixmulti_no_right`, `matrixmulti_ans_name`, `matrixmulti_ans_twice`, `matrixmulti_all_right`, `table_shape`, `table_caption`, `table_head`, `images_not_list`, `images_over`, `image_not_object`, `image_needs_alt`, `image_caption`, `image_at`, `image_source`, `image_svg_text`, `image_src_text`, `src_not_data_url`, `image_type_not_accepted`, `src_not_base64`, `src_bad_base64`, `image_too_big`, `image_not_real`, `svg_no_element`, `svg_unsafe`, `hotspot_picture`, `picture_credit`, `picture_view_box`, `hotspot_spots`, `hotspot_spot`, `hotspot_spot_unmarked`, `hotspot_area_shape`, `hotspot_ellipse`, `hotspot_rect`, `hotspot_polygon`, `hotspot_polygon_crosses`, `hotspot_area_outside`, `hotspot_area_too_small`, `hotspot_spots_overlap`; warning: `missing_field_used_elsewhere`, `twin_of_ignored`, `term_undefined`, `matrix_catch_all`, `matrixmulti_ask`, `hotspot_area_small`, `hotspot_ask_count`. */
             code: string;
             /** @description The question it is about, or null for the file as a whole, such as `not_json`. */
             question: components["schemas"]["ImportCheckIssueQuestion"] | null;
@@ -9729,9 +9790,9 @@ export interface components {
             inReview: boolean;
             /** @description The mark's word for the feedback banner: Correct, Partly correct, or Not correct. */
             label: string;
-            /** @description "N of M points", the banner's point line for a multi-part format. Null for single answer and priority. */
+            /** @description "N of M points", the banner's point line for a multi-part format. Null for single answer, priority, and a hot spot question with one place. */
             pointsText: string | null;
-            /** @description How the format is scored, the banner's rule line: for select all that apply, highlight, and a matrix where a row can fit more than one column, and for ordering. Null for the other formats. */
+            /** @description How the format is scored, the banner's rule line: for select all that apply, highlight, and a matrix where a row can fit more than one column, for ordering, and for a hot spot question with more than one place. Null for the other formats. */
             ruleText: string | null;
             replayed: boolean;
         };
@@ -10602,7 +10663,7 @@ export interface components {
             publicId: string;
             position: number;
             /** @enum {string} */
-            type: "single" | "priority" | "sata" | "highlight" | "order" | "match" | "matrix" | "matrixmulti" | "cloze";
+            type: "single" | "priority" | "sata" | "highlight" | "order" | "match" | "matrix" | "matrixmulti" | "cloze" | "hotspot";
             topic: string;
             cj: string | null;
             weekLabel: string;
@@ -11214,7 +11275,7 @@ export interface components {
             /** @description Its id in the set file (A01, P01...). */
             id: string;
             /** @enum {string} */
-            type: "single" | "priority" | "sata" | "highlight" | "order" | "match" | "matrix" | "matrixmulti" | "cloze";
+            type: "single" | "priority" | "sata" | "highlight" | "order" | "match" | "matrix" | "matrixmulti" | "cloze" | "hotspot";
             topic: string;
             cj: string | null;
             need: string | null;

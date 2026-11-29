@@ -13,14 +13,20 @@ sync across her iPhone, iPad, and Mac.
   says what it is for. Courses, topics, pages, sets, folders, and past exams
   can be deleted after a warning naming everything that goes (a page goes
   alone, and its folders stay), and Undo brings them back for 30 days.
-- **Nine NCLEX question formats.** Single answer, priority, select all that
+- **Ten NCLEX question formats.** Single answer, priority, select all that
   apply, highlight, ordering, matching, matrix, a matrix where one row can
-  fit more than one column, and drop-down, scored with
+  fit more than one column, drop-down, and hot spot (mark the right places
+  on a picture, a point for each place found), scored with
   partial credit. Every option explains why it is right or wrong. While she
   answers a choice question, she can strike out the choices she has ruled
   out, and restore one with the same tap. She can highlight any words of a
   question, a case study's table included, in yellow, blue, or pink, and take
   a highlight off again with the eraser.
+- **Mark a picture.** Import has a marking tool: choose any picture, draw
+  the right places on it as ovals, boxes, or free outlines, and it writes a
+  hot spot question, with the picture shrunk to the sharpest size under
+  300 KB. A file whose hot spot question leaves a place unmarked opens that
+  question in the tool from the check result.
 - **Timed exams** drawn from the folders she picks, in proportion to each
   folder. A folder can have its own exam-only question bank, and an exam can be
   limited to the questions she got wrong.

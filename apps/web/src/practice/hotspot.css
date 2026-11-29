@@ -1,0 +1,376 @@
+/* The hot spot question (HotspotAnswer.tsx, HotspotPicture.tsx, HotspotViewer.tsx): a picture the learner marks. */
+.hotspot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The picture keeps its own size, centered in the column, and never grows past it. */
+.hotspot-frame {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.hotspot-stage {
+  /* Over the picture the strong colors hold in both themes. A picture is usually light (a drawing
+     on white), where the dark theme's paler green and red would wash out under a white check. */
+  --picture-tint: var(--accent-600);
+  --picture-correct: var(--sage-600);
+  --picture-wrong: var(--brick-600);
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  border-radius: var(--radius-sm);
+  /* The marks scale back down by the viewer's zoom, so they keep their size on screen. */
+  --zoom: 1;
+}
+
+.hotspot-stage-marking {
+  cursor: crosshair;
+  /* No double-tap zoom on the picture: two quick taps are two taps. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.hotspot-stage:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.hotspot-image {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  /* The hairline is drawn over the picture's edge, never beside it: a border would shift the picture
+     inside the frame the areas and marks are placed in. */
+  outline: 0.5px solid var(--separator);
+  outline-offset: -0.5px;
+  border-radius: var(--radius-sm);
+  /* Transparent PNG and SVG drawings are usually made for a white page. */
+  background: #fff;
+  -webkit-user-drag: none;
+}
+
+.hotspot-areas {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Each area clips its own line (AreaShape), so half of it shows: a 2px line inside the edge. */
+.hotspot-area {
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.hotspot-area-found {
+  fill: color-mix(in srgb, var(--picture-correct) 22%, transparent);
+  stroke: var(--picture-correct);
+}
+
+.hotspot-area-missed {
+  fill: color-mix(in srgb, var(--picture-correct) 12%, transparent);
+  stroke: var(--picture-correct);
+  stroke-dasharray: 6 4;
+}
+
+/* A ring with a dot at its exact point and a white edge, so it shows on any picture. */
+.hotspot-mark,
+.hotspot-pointer {
+  position: absolute;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(calc(1 / var(--zoom)));
+  pointer-events: none;
+}
+
+.hotspot-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hotspot-mark-placed {
+  background: rgb(255 255 255 / 0.55);
+  box-shadow:
+    inset 0 0 0 2.5px var(--picture-tint),
+    0 0 0 2px #fff;
+}
+
+.hotspot-mark-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--picture-tint);
+}
+
+.hotspot-mark-right,
+.hotspot-mark-wrong {
+  color: #fff;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.hotspot-mark-right {
+  background: var(--picture-correct);
+}
+
+.hotspot-mark-wrong {
+  background: var(--picture-wrong);
+}
+
+.hotspot-mark-number {
+  position: absolute;
+  top: -8px;
+  right: -9px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--paper-850, #1f1c18);
+  box-shadow: 0 0 0 1.5px #fff;
+  color: #fff;
+  font: var(--weight-semibold) var(--size-caption-2) / 18px var(--font-ui);
+  text-align: center;
+}
+
+/* Where the keyboard would place a mark: the same ring, dashed. */
+.hotspot-pointer {
+  border: 2px dashed var(--picture-tint);
+  box-shadow: 0 0 0 2px #fff;
+  background: rgb(255 255 255 / 0.35);
+}
+
+.hotspot-credit {
+  margin: -4px 0 0;
+  font: var(--text-caption);
+  color: var(--text-2);
+  text-align: center;
+}
+
+.hotspot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.hotspot-status {
+  font: var(--text-footnote);
+  color: var(--text-2);
+  /* Beside the zoom buttons on a phone the line wraps; never leave one word alone below. */
+  text-wrap: pretty;
+}
+
+.hotspot-actions {
+  display: flex;
+  gap: 16px;
+  margin-left: auto;
+}
+
+.hotspot-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--tint);
+  font: var(--weight-semibold) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hotspot-action:hover {
+  color: var(--tint-pressed);
+}
+
+.hotspot-action:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.hotspot-legend {
+  /* The legend shows the marks and areas in the colors the picture has them. */
+  --picture-correct: var(--sage-600);
+  --picture-wrong: var(--brick-600);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hotspot-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-mono);
+  color: var(--text-2);
+}
+
+.hotspot-key-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.hotspot-key-mark-right {
+  background: var(--picture-correct);
+}
+
+.hotspot-key-mark-wrong {
+  background: var(--picture-wrong);
+}
+
+.hotspot-key-area {
+  box-sizing: border-box;
+  width: 16px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--picture-correct);
+  /* As the area looks on a picture, which is usually white: it reads on a dark page too. */
+  background: color-mix(in srgb, var(--picture-correct) 22%, #fff);
+}
+
+.hotspot-key-area-missed {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--picture-correct) 12%, #fff);
+}
+
+/* The notes sit straight under the legend, without the rule a passage puts above them. */
+.hotspot-notes {
+  margin: 4px 0 0;
+  padding: 0;
+  border-top: none;
+}
+
+/* The full-screen viewer (HotspotViewer.tsx), in the image viewer's dialog. */
+.hotspot-viewer-bar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hotspot-viewer-title {
+  margin: 0;
+  font: var(--text-headline);
+  color: var(--text-1);
+}
+
+.hotspot-viewer-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 0 calc(12px + env(safe-area-inset-bottom));
+}
+
+/* Every touch here is the viewer's own: a pinch zooms the picture, never the page. */
+.hotspot-viewer-port {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.hotspot-viewer-canvas {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+.hotspot-viewer-canvas .hotspot-frame,
+.hotspot-viewer-canvas .hotspot-stage {
+  width: 100%;
+  height: 100%;
+}
+
+.hotspot-viewer-canvas .hotspot-image {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+}
+
+.hotspot-viewer-canvas .hotspot-stage-marking {
+  touch-action: none;
+}
+
+.hotspot-viewer-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 var(--gutter-phone);
+}
+
+.hotspot-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hotspot-zoom-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--tint);
+  cursor: pointer;
+}
+
+.hotspot-zoom-button:disabled {
+  color: var(--text-4);
+  cursor: default;
+}
+
+.hotspot-zoom-button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.hotspot-zoom-level {
+  min-width: 4ch;
+  font: var(--text-footnote);
+  color: var(--text-2);
+  text-align: center;
+}
+
+.hotspot-viewer-hint {
+  margin: 0;
+  padding: 0 var(--gutter-phone);
+  font: var(--text-footnote);
+  color: var(--text-2);
+  text-align: center;
+}
