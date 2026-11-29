@@ -1,0 +1,332 @@
+/* Import's marking tool (MarkPicture.tsx, MarkCanvas.tsx): the picture on one side, the words on
+   the other on a wide screen, one over the other on a phone. */
+.mark-tool {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (min-width: 900px) {
+  .mark-tool {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* The picture stays in view while the words beside it scroll. */
+  .mark-picture {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.mark-picture,
+.mark-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mark-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mark-stage {
+  position: relative;
+  align-self: center;
+  max-width: 100%;
+  line-height: 0;
+  border-radius: var(--radius-sm);
+  cursor: crosshair;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mark-stage:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.mark-image {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  /* The hairline is drawn over the picture's edge, never beside it: a border would shift the picture
+     inside the frame the areas and marks are placed in. */
+  outline: 0.5px solid var(--separator);
+  outline-offset: -0.5px;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  -webkit-user-drag: none;
+}
+
+.mark-layer {
+  /* Over the picture the light theme's accent holds in both themes, as on the answer screens. */
+  --picture-tint: var(--accent-600);
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+/* Each area clips its own line (AreaShape), so half of each width here shows, inside the edge,
+   as the answer screens draw it. */
+.mark-area {
+  fill: color-mix(in srgb, var(--picture-tint) 10%, transparent);
+  stroke: color-mix(in srgb, var(--picture-tint) 55%, transparent);
+  stroke-width: 3px;
+  cursor: move;
+}
+
+.mark-area-active {
+  fill: color-mix(in srgb, var(--picture-tint) 18%, transparent);
+  stroke: var(--picture-tint);
+  stroke-width: 4px;
+}
+
+.mark-area-selected {
+  fill: color-mix(in srgb, var(--picture-tint) 26%, transparent);
+}
+
+.mark-area-preview {
+  stroke-dasharray: 6 4;
+}
+
+/* A place's number on each of its areas, as on its card. */
+.mark-badge {
+  pointer-events: none;
+}
+
+.mark-badge circle {
+  fill: var(--picture-tint);
+  stroke: #fff;
+  stroke-width: 1.5px;
+}
+
+.mark-badge text {
+  fill: #fff;
+  font: var(--weight-bold) 12px / 1 var(--font-ui);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.mark-outline {
+  fill: none;
+  stroke: var(--picture-tint);
+  stroke-width: 2px;
+  stroke-dasharray: 6 4;
+}
+
+.mark-corner {
+  fill: #fff;
+  stroke: var(--picture-tint);
+  stroke-width: 2px;
+}
+
+.mark-corner-first {
+  fill: color-mix(in srgb, var(--picture-tint) 25%, #fff);
+}
+
+.mark-handle {
+  fill: #fff;
+  stroke: var(--picture-tint);
+  stroke-width: 2px;
+}
+
+.mark-outline-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.mark-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mark-tool-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text-1);
+  font: var(--weight-medium) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
+  cursor: pointer;
+}
+
+.mark-tool-chip[aria-checked="true"] {
+  background: var(--tint-soft);
+  color: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--tint-soft-border);
+  font-weight: var(--weight-semibold);
+}
+
+.mark-tool-chip:focus-visible,
+.mark-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.mark-note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mark-link {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--tint);
+  font: var(--weight-semibold) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
+  cursor: pointer;
+}
+
+.mark-link:disabled {
+  color: var(--text-4);
+  cursor: default;
+}
+
+.mark-remove-area {
+  margin-top: -8px;
+}
+
+/* A smaller pick once the picture is on screen above it. */
+.mark-pick-again {
+  min-height: 56px;
+  padding: 10px 14px;
+}
+
+.mark-place {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 0.5px var(--separator-strong);
+}
+
+.mark-place-active {
+  box-shadow: inset 0 0 0 2px var(--tint);
+}
+
+.mark-place-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -10px 0 -10px;
+}
+
+.mark-place-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--text-headline);
+  color: var(--text-1);
+}
+
+.mark-place-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--text-on-tint);
+  font: var(--weight-bold) var(--size-caption-1) / 1 var(--font-ui);
+}
+
+.mark-place .field-hint {
+  margin: -4px 0 0;
+}
+
+/* login.css makes every button full width; these sit at the size of their words. */
+.mark-fields .btn {
+  align-self: flex-start;
+  width: auto;
+  gap: 6px;
+}
+
+/* Above the tool while it marks a question of the pasted or chosen file. */
+.mark-filling {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--tint-soft);
+  box-shadow: inset 0 0 0 0.5px var(--tint-soft-border);
+}
+
+.mark-filling-copy {
+  flex: 1 1 280px;
+  margin: 0;
+  font: var(--text-subhead);
+  color: var(--text-1);
+}
+
+.mark-filling .btn {
+  width: auto;
+}
+
+/* The check result's hot spot pictures (FileHotspots.tsx). */
+.file-hotspots {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.file-hotspot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 0.5px var(--separator-strong);
+}
+
+.file-hotspot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -10px 0;
+}
+
+.file-hotspot-name {
+  font: var(--text-headline);
+  color: var(--text-1);
+}
+
+.file-hotspot-ask {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text-1);
+}
+
+.file-hotspot-stage {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+  line-height: 0;
+}
+
+.file-hotspot-image {
+  max-height: 260px;
+}
+
+.file-hotspot .field-hint {
+  margin: 0;
+}

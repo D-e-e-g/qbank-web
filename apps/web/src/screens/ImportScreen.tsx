@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ApiError,
   api,
@@ -18,13 +18,29 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { TextField } from "../components/TextField";
 import { courseLine, courseName, kindWords } from "../course/pages";
 import { useFrozen } from "../frozen";
+import { fileHotspots, withQuestion, type FileHotspot } from "../import/fill";
+import { FileHotspots } from "../import/FileHotspots";
+import { questionFile, type MarkDraft } from "../import/marking";
+import { MarkPicture } from "../import/MarkPicture";
 import { MakeHub } from "../make/MakeHub";
 import type { FolderChoice } from "../make/states";
 import { folderPath, readImportPreset, useSearch } from "../router";
 import { Screen } from "../shell/Screen";
 import { ShellLink } from "../shell/ShellLink";
 
-type SourceMode = "paste" | "file";
+type SourceMode = "paste" | "file" | "mark";
+
+/**
+ * A hot spot question of the pasted or chosen file, open in the marking tool: its place in the file,
+ * the file as it was when the tool opened, the way it came in, and a count that starts the tool
+ * afresh each time a question is opened.
+ */
+interface Filling {
+  question: FileHotspot;
+  base: string;
+  back: "paste" | "file";
+  opened: number;
+}
 
 /** What the menu offers besides her courses and topics: a new course, or a new topic. */
 const NEW_COURSE = "new";
@@ -42,6 +58,9 @@ export function ImportScreen() {
   const [preset] = useState(() => readImportPreset(search));
   const [mode, setMode] = useState<SourceMode>("paste");
   const [source, setSource] = useState("");
+  // The file the marking tool writes, kept apart so a pasted file is still there after a switch back.
+  const [marked, setMarked] = useState("");
+  const [filling, setFilling] = useState<Filling | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [courseId, setCourseId] = useState(preset?.courseId ?? NEW_COURSE);
@@ -62,6 +81,9 @@ export function ImportScreen() {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const { courses, topics } = courseMenu(catalog);
+  // While a question of the file is open in the tool, its places go into that file, which is checked whole.
+  const file = mode === "mark" && filling === null ? marked : source;
+  const hotspots = useMemo(() => (report ? fileHotspots(source) : []), [report, source]);
   // Until the catalog is ready nothing says whether the picked course is one of the account's, so
   // the form offers neither the menu nor a new course, and Import waits: a course not known yet is
   // not a new one.
@@ -92,11 +114,31 @@ export function ImportScreen() {
     setFolder({ kind: "unsorted" });
   };
 
+  const fromMarking = useCallback((draft: MarkDraft) => {
+    setMarked(questionFile(draft) ?? "");
+    setReport(null);
+  }, []);
+
+  const intoFile = useCallback(
+    (draft: MarkDraft) => {
+      if (!filling) return;
+      setSource(withQuestion(filling.base, filling.question.index, draft) ?? filling.base);
+      setReport(null);
+    },
+    [filling],
+  );
+
+  const markInFile = (question: FileHotspot) => {
+    setFilling((last) => ({ question, base: source, back: mode === "file" || last?.back === "file" ? "file" : "paste", opened: (last?.opened ?? 0) + 1 }));
+    setMode("mark");
+    window.scrollTo({ top: 0 });
+  };
+
   const check = () => {
     setError(null);
     setCopied(false);
     setBusy(true);
-    void api<ImportReport>("/api/imports/check", { method: "POST", json: { source } })
+    void api<ImportReport>("/api/imports/check", { method: "POST", json: { source: file } })
       .then((next) => {
         setReport(next);
         if (!titleEdited && next.title) setTitle(next.title);
@@ -115,7 +157,7 @@ export function ImportScreen() {
     setConflict(null);
     setError(null);
     setBusy(true);
-    const json: Record<string, unknown> = { source, decision };
+    const json: Record<string, unknown> = { source: file, decision };
     if (title.trim()) json.title = title.trim();
     if (newTopic) {
       json.newTopic = { title: topicTitle.trim() };
@@ -209,10 +251,40 @@ export function ImportScreen() {
         options={[
           { value: "paste", label: "Paste JSON" },
           { value: "file", label: "Choose file" },
+          { value: "mark", label: "Mark a picture" },
         ]}
-        onChange={setMode}
+        onChange={(next) => {
+          setMode(next);
+          setFilling(null);
+          setReport(null);
+        }}
       />
-      {mode === "paste" ? (
+      {/* Kept while hidden, so a picture being marked survives a look at the other two ways. */}
+      <div hidden={mode !== "mark" || filling !== null}>
+        <MarkPicture onDraft={fromMarking} />
+      </div>
+      {mode === "mark" && filling ? (
+        <>
+          <div className="mark-filling">
+            <p className="mark-filling-copy">
+              Question {filling.question.index + 1} of the {filling.back === "file" ? "chosen file" : "pasted file"}.{" "}
+              {filling.back === "file" ? "What you change here goes into the copy being imported, not the file on your device." : "What you change here goes into it."} Check file checks the whole file.
+            </p>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setMode(filling.back);
+                setFilling(null);
+                check();
+              }}
+            >
+              Back to the file
+            </Button>
+          </div>
+          <MarkPicture key={filling.opened} start={filling.question} onDraft={intoFile} />
+        </>
+      ) : null}
+      {mode === "mark" ? null : mode === "paste" ? (
         <TextField
           label="Paste JSON"
           multiline
@@ -362,6 +434,9 @@ export function ImportScreen() {
           ))}
         </ul>
       ) : null}
+      {report && (mode !== "mark" || filling) ? (
+        <FileHotspots questions={hotspots.filter((question) => question.index !== filling?.question.index)} report={report} onMark={markInFile} />
+      ) : null}
       {error ? <p className="form-error">{error}</p> : null}
 
       {report?.ok === true ? (
@@ -369,7 +444,7 @@ export function ImportScreen() {
           Import
         </Button>
       ) : (
-        <Button fullWidth disabled={busy || source.trim() === ""} onClick={check}>
+        <Button fullWidth disabled={busy || file.trim() === ""} onClick={check}>
           Check file
         </Button>
       )}

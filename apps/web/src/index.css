@@ -10,5 +10,7 @@
 @import "./content.css";
 @import "./practice/practice.css";
 @import "./practice/highlight/highlight.css";
+@import "./practice/hotspot.css";
+@import "./import/marking.css";
 @import "./exam/exam.css";
 @import "./make/make.css";

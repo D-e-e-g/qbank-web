@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { Markable } from "./highlight/Markable";
@@ -94,20 +94,8 @@ function ExhibitImages({ images }: { images: QuestionImage[] }) {
 
 /** The image at full screen. Pinch to zoom further; tap outside it, Close, or Escape to go back. */
 function ImageViewer({ image, onClose }: { image: QuestionImage; onClose: () => void }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   // Width over height, once the image loads, so it can grow to fill the screen with its white backing.
   const [ratio, setRatio] = useState<number | null>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    dialog.showModal();
-    // Focus the dialog rather than Close, so a tap does not light up a focus ring.
-    dialog.focus();
-    return () => {
-      dialog.close();
-    };
-  }, []);
 
   // A tap on the empty space around the image goes back, like the backdrop of a sheet.
   const closeOnEmptySpace = (event: MouseEvent<HTMLElement>) => {
@@ -115,20 +103,17 @@ function ImageViewer({ image, onClose }: { image: QuestionImage; onClose: () => 
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="exhibit-viewer"
-      aria-label={image.alt}
-      tabIndex={-1}
+    <ViewerDialog
+      label={image.alt}
       onClose={onClose}
-      onClick={closeOnEmptySpace}
-    >
-      <div className="exhibit-viewer-bar">
+      onEmptySpace={closeOnEmptySpace}
+      bar={
         <Button variant="plain" className="exhibit-viewer-close" onClick={onClose}>
           <Icon name="x" size={20} />
           Close
         </Button>
-      </div>
+      }
+    >
       <div className="exhibit-viewer-body" onClick={closeOnEmptySpace}>
         <div className="exhibit-viewer-frame" onClick={closeOnEmptySpace}>
           <img
@@ -144,6 +129,44 @@ function ImageViewer({ image, onClose }: { image: QuestionImage; onClose: () => 
         </div>
         {image.caption ? <p className="exhibit-viewer-caption">{image.caption}</p> : null}
       </div>
+    </ViewerDialog>
+  );
+}
+
+/**
+ * The full-screen viewer a picture opens in: a modal dialog over the whole screen with a bar at the
+ * top. Escape closes it. The hot spot question opens its picture in the same viewer to mark it.
+ */
+export function ViewerDialog({
+  label,
+  bar,
+  children,
+  onClose,
+  onEmptySpace,
+}: {
+  label: string;
+  bar: ReactNode;
+  children: ReactNode;
+  onClose: () => void;
+  onEmptySpace?: (event: MouseEvent<HTMLElement>) => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    // Focus the dialog rather than its first button, so a tap does not light up a focus ring.
+    dialog.focus();
+    return () => {
+      dialog.close();
+    };
+  }, []);
+
+  return (
+    <dialog ref={dialogRef} className="exhibit-viewer" aria-label={label} tabIndex={-1} onClose={onClose} onClick={onEmptySpace}>
+      <div className="exhibit-viewer-bar">{bar}</div>
+      {children}
     </dialog>
   );
 }

@@ -4,6 +4,7 @@
 
 import type { SetRun } from "../api";
 import type { components } from "../api-schema";
+import { readHotspotBody, readMark, type HotspotBody, type HotspotMarks, type HotspotPoint } from "./hotspot";
 
 type Schemas = components["schemas"];
 
@@ -27,7 +28,8 @@ export type Question =
   | ({ type: "match" } & Schemas["MatchBody"])
   | ({ type: "matrix" } & Schemas["MatrixBody"])
   | ({ type: "matrixmulti" } & Schemas["MatrixMultiBody"])
-  | ({ type: "cloze" } & Schemas["ClozeBody"]);
+  | ({ type: "cloze" } & Schemas["ClozeBody"])
+  | ({ type: "hotspot" } & HotspotBody);
 
 export const FORMAT_LABELS: Record<QuestionType, string> = {
   single: "Single answer",
@@ -39,6 +41,7 @@ export const FORMAT_LABELS: Record<QuestionType, string> = {
   matrix: "Matrix",
   matrixmulti: "Matrix, check all that fit",
   cloze: "Drop-down",
+  hotspot: "Hot spot",
 };
 
 export interface PracticeTerm {
@@ -117,7 +120,8 @@ export type Draft =
   | { type: "match"; choices: readonly (string | null)[] }
   | { type: "matrix"; choices: readonly (string | null)[] }
   | { type: "matrixmulti"; choices: readonly (readonly string[])[] }
-  | { type: "cloze"; choices: readonly (number | null)[] };
+  | { type: "cloze"; choices: readonly (number | null)[] }
+  | { type: "hotspot"; marks: HotspotMarks };
 
 export function readPracticeSet(body: unknown): LoadedSet | null {
   if (!isRecord(body) || typeof body.id !== "string" || typeof body.courseId !== "string" || typeof body.title !== "string") {
@@ -168,6 +172,7 @@ export function makeLayout(question: Question): Layout {
     case "highlight":
     case "matrix":
     case "matrixmulti":
+    case "hotspot":
       return { kind: "plain" };
   }
 }
@@ -192,6 +197,8 @@ export function initialDraft(question: Question, layout: Layout): Draft {
       return { type: "matrixmulti", choices: question.rows.map(() => []) };
     case "cloze":
       return { type: "cloze", choices: question.cloze.blanks.map(() => null) };
+    case "hotspot":
+      return { type: "hotspot", marks: question.spots.map(() => null) };
   }
 }
 
@@ -229,6 +236,7 @@ export function readLayout(question: Question, value: unknown): Layout {
     case "highlight":
     case "matrix":
     case "matrixmulti":
+    case "hotspot":
       return { kind: "plain" };
   }
 }
@@ -258,6 +266,19 @@ export function draftFromResponse(question: Question, value: unknown): Draft | n
       return Array.isArray(value.choices) && value.choices.every((choice) => choice === null || typeof choice === "number")
         ? { type: "cloze", choices: value.choices as (number | null)[] }
         : null;
+    case "hotspot": {
+      // One slot for each place: the saved marks in order, then empty slots for any left unplaced.
+      // Only as many marks as places count, the first placed, as the server grades them.
+      if (!Array.isArray(value.marks)) return null;
+      const marks: (HotspotPoint | null)[] = [];
+      for (const item of value.marks.slice(0, question.spots.length)) {
+        const point = readMark(item);
+        if (!point) return null;
+        marks.push(point);
+      }
+      while (marks.length < question.spots.length) marks.push(null);
+      return { type: "hotspot", marks };
+    }
   }
 }
 
@@ -286,6 +307,12 @@ export function toResponse(draft: Draft): Answer | null {
     case "cloze":
       if (draft.choices.some((choice) => choice === null)) return null;
       return { type: "cloze", choices: [...draft.choices] };
+    case "hotspot": {
+      // As many marks as places: every slot needs one.
+      const marks = draft.marks.filter((mark) => mark !== null);
+      if (marks.length === 0 || marks.length < draft.marks.length) return null;
+      return { type: "hotspot", marks: marks.map(([x, y]) => [x, y]) };
+    }
   }
 }
 
@@ -467,6 +494,10 @@ function readQuestion(type: string, body: Record<string, unknown>): Question | n
     case "cloze": {
       const cloze = readCloze(body.cloze);
       return cloze ? { type, cloze } : null;
+    }
+    case "hotspot": {
+      const hotspot = readHotspotBody(body);
+      return hotspot ? { type, ...hotspot } : null;
     }
     default:
       return null;

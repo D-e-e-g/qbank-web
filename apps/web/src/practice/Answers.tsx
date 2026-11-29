@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Icon } from "../components/Icon";
 import { Markable } from "./highlight/Markable";
+import { HotspotAnswer } from "./HotspotAnswer";
 import {
   choiceLetter,
   clozeParts,
@@ -151,6 +152,18 @@ export function AnswerArea({
               type: "cloze",
               choices: draft.choices.map((choice, index) => (index === blank ? value : choice)),
             });
+          }}
+        />
+      );
+    case "hotspot":
+      if (draft.type !== "hotspot") return null;
+      return (
+        <HotspotAnswer
+          question={question}
+          marks={draft.marks}
+          revealed={revealed}
+          onMarks={(marks) => {
+            onDraft({ type: "hotspot", marks });
           }}
         />
       );
