@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../components/Icon";
-import { foundBy, marksLine, markStates, type HotspotBody, type HotspotMarks } from "./hotspot";
+import { foundBy, marksLine, markStates, sameAs, type HotspotBody, type HotspotMarks } from "./hotspot";
 import { HotspotPicture } from "./HotspotPicture";
 import { HotspotViewer } from "./HotspotViewer";
 
@@ -73,6 +73,7 @@ function HotspotResult({ question, marks }: { question: HotspotBody; marks: Hots
   const finders = foundBy(spots, marks);
   const found = finders.map((finder) => finder !== null);
   const states = markStates(spots, marks);
+  const repeats = sameAs(spots, marks);
   const several = marks.length > 1;
   const rightMarks = states.some((state, index) => state === "right" && marks[index] !== null);
   const wrongMarks = marks.flatMap((mark, index) => (mark !== null && states[index] === "wrong" ? [index] : []));
@@ -111,7 +112,7 @@ function HotspotResult({ question, marks }: { question: HotspotBody; marks: Hots
           ? wrongMarks.map((index) => (
               <li key={`mark-${String(index)}`} className="segment-note segment-note-wrong">
                 <span className="choice-text">Mark {index + 1}</span>
-                <span className="choice-tag">Not on a right place</span>
+                <span className="choice-tag">{repeats[index] ? `Same place as mark ${String(repeats[index])}, no extra point` : "Not on a right place"}</span>
               </li>
             ))
           : null}

@@ -217,6 +217,25 @@ export function clampPoint(x: number, y: number): HotspotPoint {
   return [keep(x), keep(y)];
 }
 
+/** The mark the keyboard pointer is on: within half a step of 1% each way. */
+export function markAtPoint(marks: HotspotMarks, point: HotspotPoint): number | null {
+  const index = marks.findIndex((mark) => mark !== null && Math.abs(mark[0] - point[0]) < 0.005 && Math.abs(mark[1] - point[1]) < 0.005);
+  return index === -1 ? null : index;
+}
+
+/**
+ * Where the keyboard pointer starts. With one place it is on the mark, which Enter moves. With
+ * several it is the middle of the picture, or a step right of it until no mark is under it, so
+ * Enter places the next mark and never picks one up unasked.
+ */
+export function startPointer(marks: HotspotMarks): HotspotPoint {
+  const placed = marks[0];
+  if (marks.length === 1 && placed) return placed;
+  let point = clampPoint(0.5, 0.5);
+  for (let step = 1; markAtPoint(marks, point) !== null; step += 1) point = clampPoint(0.5 + step * 0.01, 0.5);
+  return point;
+}
+
 /** A position as a screen reader says it: "64% across, 59% down". */
 export function positionText([x, y]: HotspotPoint): string {
   return `${String(Math.round(x * 100))}% across, ${String(Math.round(y * 100))}% down`;
@@ -242,7 +261,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** What a mark shows: being placed, or once checked, on a right place or on none. */
 export type MarkState = "placed" | "right" | "wrong";
 
-/** For each mark, whether it is on a right place. */
+/** For each mark, whether it found a right place: a later mark on a place already found earns nothing. */
 export function markStates(spots: readonly HotspotSpot[], marks: HotspotMarks): MarkState[] {
-  return marks.map((mark) => (mark !== null && spotAt(spots, mark) !== null ? "right" : "wrong"));
+  const finders = foundBy(spots, marks);
+  return marks.map((_, index) => (finders.includes(index + 1) ? "right" : "wrong"));
+}
+
+/** For each mark that found no place but is on one, the number of the mark that found it first; otherwise null. */
+export function sameAs(spots: readonly HotspotSpot[], marks: HotspotMarks): (number | null)[] {
+  const finders = foundBy(spots, marks);
+  return marks.map((mark, index) => {
+    if (mark === null || finders.includes(index + 1)) return null;
+    const spot = spotAt(spots, mark);
+    return spot === null ? null : (finders[spot] ?? null);
+  });
 }

@@ -5,7 +5,7 @@
 // JSON is set aside, and a file that is a bare list is the questions themselves.
 
 import { pictureUrl, readArea, type HotspotArea } from "../practice/hotspot";
-import { pictureOf, spotsOf, type MarkDraft, type Place, type PictureSource } from "./marking";
+import { emptyPlace, pictureOf, spotsOf, type MarkDraft, type Place, type PictureSource } from "./marking";
 
 /** A hot spot question as the file writes it, as far as it can be read. */
 export interface FileHotspot {
@@ -80,28 +80,65 @@ export function fileHotspots(raw: string): FileHotspot[] {
   });
 }
 
+/** The question as the marking tool opens it: the file's words, picture and places, or one empty place. */
+export function startDraft(question: FileHotspot): MarkDraft {
+  return {
+    topic: question.topic,
+    ask: question.ask,
+    rationale: question.rationale,
+    alt: question.alt,
+    credit: question.credit,
+    picture: question.picture?.source ?? null,
+    places: question.places.length > 0 ? question.places : [emptyPlace()],
+  };
+}
+
 /**
- * The file with the question at `index` as the marking tool now has it: its ask, topic, rationale,
- * picture and places. Every other field of the file and of the question stays as written. The file
- * comes back as plain JSON, its fence set aside; null when the question is not there.
+ * The file with `question` as the marking tool now has it. Only what the tool changed is written:
+ * its ask, topic, rationale, picture fields and each edited place. A place left as it opened keeps
+ * the file's own spot, every area as written. Every other field of the file and of the question
+ * stays as written. Until something changes the file comes back as it is; after, as plain JSON,
+ * its fence set aside. Null when the question is not there.
  */
-export function withQuestion(raw: string, index: number, draft: MarkDraft): string | null {
+export function withQuestion(raw: string, question: FileHotspot, draft: MarkDraft): string | null {
   const parsed = parse(raw);
-  const original = parsed?.list[index];
+  const original = parsed?.list[question.index];
   if (!parsed || !isRecord(original)) return null;
-  const question: Record<string, unknown> = { ...original };
-  setText(question, "ask", draft.ask);
-  setText(question, "topic", draft.topic);
-  setText(question, "rationale", draft.rationale);
+  const begin = startDraft(question);
+  if (same(draft, begin)) return raw;
+  const next: Record<string, unknown> = { ...original };
+  for (const key of ["ask", "topic", "rationale"] as const) {
+    if (draft[key] !== begin[key]) setText(next, key, draft[key]);
+  }
   if (draft.picture) {
     // The picture's other fields stay; its source is the one the tool has, in "src" or "svg".
     const picture: Record<string, unknown> = isRecord(original.picture) ? { ...original.picture } : {};
-    for (const key of ["src", "svg", "alt", "credit"]) Reflect.deleteProperty(picture, key);
-    question.picture = { ...picture, ...pictureOf(draft.picture, draft) };
+    const written = pictureOf(draft.picture, draft);
+    if (!same(draft.picture, begin.picture)) {
+      for (const key of ["src", "svg"]) Reflect.deleteProperty(picture, key);
+      Object.assign(picture, draft.picture);
+    }
+    for (const key of ["alt", "credit"] as const) {
+      if (draft[key] === begin[key]) continue;
+      if (written[key] === undefined) Reflect.deleteProperty(picture, key);
+      else picture[key] = written[key];
+    }
+    next.picture = picture;
   }
-  question.spots = spotsOf(draft.places);
-  parsed.list[index] = question;
+  const spots = Array.isArray(original.spots) ? (original.spots as unknown[]) : [];
+  const kept = new Set<number>();
+  next.spots = draft.places.map((place) => {
+    const at = question.places.findIndex((opened, index) => !kept.has(index) && same(opened, place));
+    if (at === -1) return spotsOf([place])[0];
+    kept.add(at);
+    return spots[at];
+  });
+  parsed.list[question.index] = next;
   return JSON.stringify(parsed.root, null, 2);
+}
+
+function same(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 /** Sets a text field, or leaves it out when it is empty, as a file that never had it. */

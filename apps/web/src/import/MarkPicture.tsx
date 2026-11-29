@@ -4,7 +4,7 @@ import { Icon } from "../components/Icon";
 import { TextField } from "../components/TextField";
 import type { HotspotPoint } from "../practice/hotspot";
 import { MarkCanvas, type Selection } from "./MarkCanvas";
-import type { FileHotspot } from "./fill";
+import { startDraft, type FileHotspot } from "./fill";
 import { emptyPlace, MAX_PLACES, questionFile, sizeText, type MarkDraft, type Place, type Tool } from "./marking";
 import { PictureError, preparePicture, type PreparedPicture } from "./shrink";
 
@@ -32,12 +32,13 @@ export function MarkPicture({ start = null, onDraft }: { start?: FileHotspot | n
   const [fileName, setFileName] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [alt, setAlt] = useState(start?.alt ?? "");
-  const [credit, setCredit] = useState(start?.credit ?? "");
-  const [topic, setTopic] = useState(start?.topic ?? "");
-  const [ask, setAsk] = useState(start?.ask ?? "");
-  const [rationale, setRationale] = useState(start?.rationale ?? "");
-  const [places, setPlaces] = useState<Place[]>(() => (start && start.places.length > 0 ? start.places : [emptyPlace()]));
+  const [begin] = useState(() => (start ? startDraft(start) : null));
+  const [alt, setAlt] = useState(begin?.alt ?? "");
+  const [credit, setCredit] = useState(begin?.credit ?? "");
+  const [topic, setTopic] = useState(begin?.topic ?? "");
+  const [ask, setAsk] = useState(begin?.ask ?? "");
+  const [rationale, setRationale] = useState(begin?.rationale ?? "");
+  const [places, setPlaces] = useState<Place[]>(() => begin?.places ?? [emptyPlace()]);
   // The first place with no area yet, which is the one a question from the file was opened to mark.
   const [active, setActive] = useState(() => Math.max(0, start?.places.findIndex((place) => place.areas.length === 0) ?? 0));
   const [selected, setSelected] = useState<Selection | null>(null);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foundBy, inArea, marksLine, markStates, onPicture, pictureUrl, positionText, readHotspotBody, spotAt, tapMarks, type HotspotArea, type HotspotSpot } from "./hotspot";
+import { foundBy, inArea, marksLine, markStates, onPicture, pictureUrl, positionText, markAtPoint, readHotspotBody, sameAs, spotAt, startPointer, tapMarks, type HotspotArea, type HotspotSpot } from "./hotspot";
 import { clampView, fitSize } from "./hotspot-view";
 import { draftFromResponse, initialDraft, makeLayout, readLayout, toResponse, type Question } from "./model";
 // The server's own scoring cases for this type (packages/questions/conformance in the server, at
@@ -56,6 +56,25 @@ describe("grading as the screen draws it", () => {
 
   it("counts two marks on one place as that place found once", () => {
     expect(foundBy(spots, [[0.5, 0.3], [0.55, 0.3]])).toEqual([1, null]);
+    expect(markStates(spots, [[0.5, 0.3], [0.55, 0.3]])).toEqual(["right", "wrong"]);
+    expect(sameAs(spots, [[0.5, 0.3], [0.55, 0.3]])).toEqual([null, 1]);
+    expect(sameAs(spots, [[0.5, 0.3], [0.05, 0.05]])).toEqual([null, null]);
+  });
+});
+
+describe("startPointer", () => {
+  it("starts on the one mark of a one-place question, and in the middle while it has none", () => {
+    expect(startPointer([[0.2, 0.3]])).toEqual([0.2, 0.3]);
+    expect(startPointer([null])).toEqual([0.5, 0.5]);
+  });
+
+  it("with several places, starts off every placed mark, so Enter places a mark and picks none up", () => {
+    expect(startPointer([[0.2, 0.3], null])).toEqual([0.5, 0.5]);
+    const marks = [[0.5, 0.5], [0.51, 0.5], null] as const;
+    const start = startPointer(marks);
+    expect(start).toEqual([0.52, 0.5]);
+    expect(markAtPoint(marks, start)).toBeNull();
+    expect(tapMarks(marks, start, markAtPoint(marks, start))).toEqual([[0.5, 0.5], [0.51, 0.5], [0.52, 0.5]]);
   });
 });
 

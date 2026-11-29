@@ -122,7 +122,7 @@ export function ImportScreen() {
   const intoFile = useCallback(
     (draft: MarkDraft) => {
       if (!filling) return;
-      setSource(withQuestion(filling.base, filling.question.index, draft) ?? filling.base);
+      setSource(withQuestion(filling.base, filling.question, draft) ?? filling.base);
       setReport(null);
     },
     [filling],

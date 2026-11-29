@@ -46,6 +46,18 @@ describe("the hot spot answer area", () => {
     expect(text).not.toContain("Zoom in");
   });
 
+  it("after checking, shows a second mark on a place already found as earning nothing", () => {
+    const html = render([[0.2, 0.4], [0.21, 0.4]], true);
+    const text = words(html);
+    expect(html.match(/hotspot-mark-right/g)).toHaveLength(1);
+    expect(html.match(/hotspot-mark-wrong/g)).toHaveLength(1);
+    expect(text).toContain("Your mark, not right");
+    expect(text).toContain("Temple, left of the picture Mark 1 - Correct");
+    expect(text).toContain("Mark 2 Same place as mark 1, no extra point");
+    expect(text).not.toContain("Not on a right place");
+    expect(text).toContain("Temple, right of the picture Missed");
+  });
+
   it("with one place, says Your mark and The right place", () => {
     const one: HotspotBody = { picture: question.picture, spots: [question.spots[0] ?? { label: "", areas: [] }] };
     const right = words(render([[0.2, 0.4]], true, one));

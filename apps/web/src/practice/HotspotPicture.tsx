@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 import { Icon } from "../components/Icon";
-import { clampPoint, onPicture, positionText, tapMarks, type HotspotArea, type HotspotMarks, type HotspotPicture, type HotspotPoint, type HotspotSpot, type MarkState } from "./hotspot";
+import { clampPoint, markAtPoint, onPicture, positionText, startPointer, tapMarks, type HotspotArea, type HotspotMarks, type HotspotPicture, type HotspotPoint, type HotspotSpot, type MarkState } from "./hotspot";
 import { markNear, pointFromClient, useSize } from "./hotspot-view";
 
 /**
@@ -63,7 +63,7 @@ export function HotspotPicture({
   const key = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!marking) return;
     const step = event.shiftKey ? 0.05 : 0.01;
-    const from = pointer ?? marks.findLast((mark) => mark !== null) ?? ([0.5, 0.5] as const);
+    const from = pointer ?? startPointer(marks);
     const moves: Record<string, readonly [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     const move = moves[event.key];
     if (move) {
@@ -95,6 +95,12 @@ export function HotspotPicture({
         style={{ "--zoom": String(zoom) } as CSSProperties}
         onClick={click}
         onKeyDown={key}
+        onFocus={(event) => {
+          if (!marking || event.target !== event.currentTarget || !event.currentTarget.matches(":focus-visible")) return;
+          const start = startPointer(marks);
+          setPointer(start);
+          setSaid(pointerText(marks, start));
+        }}
         onBlur={() => {
           setPointer(null);
         }}
@@ -169,12 +175,6 @@ function Shape({ area, width, height, className, clipPath }: { area: HotspotArea
   }
 }
 
-
-/** The mark the keyboard pointer is on: within half a step of 1% each way. */
-function markAtPoint(marks: HotspotMarks, point: HotspotPoint): number | null {
-  const index = marks.findIndex((mark) => mark !== null && Math.abs(mark[0] - point[0]) < 0.005 && Math.abs(mark[1] - point[1]) < 0.005);
-  return index === -1 ? null : index;
-}
 
 function pointerText(marks: HotspotMarks, point: HotspotPoint): string {
   const on = markAtPoint(marks, point);
