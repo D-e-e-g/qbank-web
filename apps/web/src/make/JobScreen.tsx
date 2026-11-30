@@ -5,7 +5,7 @@ import { ConfirmSheet } from "../components/ConfirmSheet";
 import { Icon } from "../components/Icon";
 import { MoreMenu } from "../components/Menu";
 import { TextField } from "../components/TextField";
-import { FORMAT_LABELS } from "../practice/model";
+import { FORMAT_LABELS, questionTitle } from "../practice/model";
 import { folderPath, makePath, navigate } from "../router";
 import { Screen } from "../shell/Screen";
 import { ShellLink } from "../shell/ShellLink";
@@ -465,7 +465,7 @@ function Samples({
                 >
                   <span className="position-mark">{number}</span>
                   <span className="review-copy">
-                    <span className="review-topic">{question.topic}</span>
+                    <span className="review-topic question-title">{questionTitle(question)}</span>
                     <span className="review-meta">{[FORMAT_LABELS[question.type], question.cj].filter((part) => part !== null && part !== "").join(" · ")}</span>
                   </span>
                 </button>

@@ -876,6 +876,11 @@ li:last-child .review-row,
   color: var(--text-1);
 }
 
+/* A question's title in a list (questionTitle): a word too long for the row, such as a link, wraps inside it. */
+.question-title {
+  overflow-wrap: anywhere;
+}
+
 .review-meta {
   font: var(--text-footnote);
   color: var(--text-3);

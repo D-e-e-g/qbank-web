@@ -6,7 +6,7 @@ import { kindWords } from "../course/pages";
 import { navigate } from "../router";
 import { AnswerArea } from "../practice/Answers";
 import { RationaleImages, StemExhibits } from "../practice/Exhibits";
-import { FORMAT_LABELS, draftFromResponse, hasText, initialDraft, readLayout, type LoadedQuestion } from "../practice/model";
+import { FORMAT_LABELS, draftFromResponse, hasText, initialDraft, questionTitle, readLayout, type LoadedQuestion } from "../practice/model";
 import { MeterList, ScoreSummary } from "../practice/ResultCharts";
 import type { LoadedExam } from "./ExamScreen";
 import { foldersText, practiceFoldersText } from "./names";
@@ -110,7 +110,7 @@ function ResultQuestion({ question, item, position }: { question: LoadedQuestion
       <summary>
         <span className="order-pos">{position}</span>
         <span className="result-question-copy">
-          <span className="choice-text">{question.topic || question.publicId}</span>
+          <span className="choice-text question-title">{questionTitle(question)}</span>
           <span className="course-meta">
             {FORMAT_LABELS[question.question.type]} · {item.points} of {item.maxPoints}
           </span>

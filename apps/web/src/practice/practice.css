@@ -1305,6 +1305,22 @@
   text-align: right;
 }
 
+/* On a narrow screen a long mark, such as "Guessed - Not correct", would leave the title a sliver beside it, so it goes under. */
+.runner-results:not(.runner-wide) .result-question summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: 4px;
+}
+
+.runner-results:not(.runner-wide) .result-question .order-pos {
+  grid-row: span 2;
+}
+
+.runner-results:not(.runner-wide) .result-mark {
+  grid-column: 2;
+  text-align: left;
+}
+
 .result-mark-correct {
   color: var(--correct-text);
 }
