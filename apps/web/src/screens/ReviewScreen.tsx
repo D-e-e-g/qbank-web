@@ -10,6 +10,7 @@ import { useCourseVersion } from "../course/deletion";
 import { courseName } from "../course/pages";
 import { useCourse, useCourseNaming } from "../course/useCourse";
 import { useFrozen } from "../frozen";
+import { questionTitle } from "../practice/model";
 import { navigate } from "../router";
 import { Screen } from "../shell/Screen";
 import { ShellLink } from "../shell/ShellLink";
@@ -175,7 +176,7 @@ function clearTitle(count: number, container: string): string {
 function QuestionCopy({ question, course }: { question: ReviewQuestion; course: CourseDetail | null }) {
   return (
     <span className="review-copy">
-      <span className="review-topic">{question.topic}</span>
+      <span className="review-topic question-title">{questionTitle(question)}</span>
       <span className="review-meta">
         {course ? folderLabel(course, question.folderId, question.folderName) : question.folderName} · {question.format}
       </span>

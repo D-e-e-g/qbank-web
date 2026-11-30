@@ -10,7 +10,7 @@ import { Markable, MarkingProvider } from "./highlight/Markable";
 import { QuestionMeta } from "./highlight/QuestionMeta";
 import { RationaleImages, StemExhibits } from "./Exhibits";
 import { scoreOf } from "./attempt";
-import { FORMAT_LABELS, hasRationale, hasText, toggleStrike, toResponse } from "./model";
+import { FORMAT_LABELS, hasRationale, hasText, questionTitle, toggleStrike, toResponse } from "./model";
 import { NewRunNotice } from "./NewRunNotice";
 import { openPractice } from "./open";
 import type { PracticeSource } from "./source";
@@ -345,7 +345,7 @@ function Results({ session, wide, closeLabel, onClose }: { session: Session; wid
                     <summary>
                       <span className="order-pos">{index + 1}</span>
                       <span className="result-question-copy">
-                        <span className="choice-text">{question.topic || question.publicId}</span>
+                        <span className="choice-text question-title">{questionTitle(question)}</span>
                         <span className="course-meta">
                           {FORMAT_LABELS[question.question.type]}
                           {score ? ` · ${String(score.points)} of ${String(score.maxPoints)}` : ""}

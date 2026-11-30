@@ -387,6 +387,25 @@ export function hasText(text: string): boolean {
   return text.trim() !== "";
 }
 
+/** Long enough to tell questions apart: one line in a wide list, a few on a phone. */
+const TITLE_LIMIT = 60;
+
+/**
+ * What a list calls a question: its topic, or without one its own words, the stem or else the ask, as one
+ * line cut at a word. Never its publicId, which only names it within its question file.
+ */
+export function questionTitle({ topic, stem = "", ask = "" }: { topic: string; stem?: string; ask?: string }): string {
+  const line = [topic, stem, ask].map((text) => text.replace(/\s+/g, " ").trim()).find((text) => text !== "") ?? "";
+  // Counted in characters, so a cut never splits one in half.
+  const characters = Array.from(line);
+  if (characters.length <= TITLE_LIMIT) return line;
+  // One past the limit shows whether a word ends right at it.
+  const head = characters.slice(0, TITLE_LIMIT + 1).join("");
+  const end = head.lastIndexOf(" ");
+  const cut = end > 0 ? head.slice(0, end) : characters.slice(0, TITLE_LIMIT).join("");
+  return `${cut.replace(/[\s.,;:-]+$/, "")}…`;
+}
+
 /** Whether the question has anything to show under Rationale: its text or an image placed with it. */
 export function hasRationale(loaded: LoadedQuestion): boolean {
   return hasText(loaded.rationale) || loaded.images.some((image) => image.at === "rationale");
