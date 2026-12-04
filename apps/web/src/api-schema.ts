@@ -4251,7 +4251,7 @@ export interface paths {
         put?: never;
         /**
          * Record an answer
-         * @description Only the user account can record an answer. The server scores it and saves her progress in the same transaction. Repeating the same clientAttemptId returns the saved attempt and does not count it again. The admin is refused even when the question exists. An exam answer names its exam as studySessionId: it is taken only while that exam is running, for a question it drew, once per question. An exam-bank question is answered only on an exam (400 exam_only without one) and never enters Review. Any other answer sent with no studySessionId joins its set's sitting (GET /api/practice-sets/{id}) by itself: the one open when it arrives, whenever she gave it, or a new one. It is saved and counted whether or not it joins one.
+         * @description Only the user account can record an answer. The server scores it and saves her progress in the same transaction. Repeating the same clientAttemptId returns the saved attempt and does not count it again. The admin is refused even when the question exists. An exam answer names its exam as studySessionId: it is taken while that exam is running or in its grace, for a question it drew, once per question. An exam answer the device held while it had no connection also sends `givenAt`, when she gave it: it is taken when she gave it before the exam's `endsAt`, however late it arrives, and once the exam has ended (an exam the server ran whose time ran out) the exam is scored again with it, so its result, Exam setup's past exams, Review and the course's numbers all count it. An exam-bank question is answered only on an exam (400 exam_only without one) and never enters Review. Any other answer sent with no studySessionId joins its set's sitting (GET /api/practice-sets/{id}) by itself: the one open when it arrives, whenever she gave it, or a new one. It is saved and counted whether or not it joins one.
          */
         post: {
             parameters: {
@@ -4320,7 +4320,7 @@ export interface paths {
                         "application/json": components["schemas"]["AttemptError"];
                     };
                 };
-                /** @description That clientAttemptId was already saved with a different answer, the exam has ended, or the question was already answered on this exam. */
+                /** @description That clientAttemptId was already saved with a different answer, the exam has ended (`exam_finished`; with `givenAt`, she gave it at or after the end, or the exam ended before its time did), or the question was already answered on this exam. */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -5421,6 +5421,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/courses/{id}/exam-pools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What an exam over each folder draws from, by question id
+         * @description For a device that starts exams on its own copy of the course: for every folder Exam setup lists, the question ids an exam over it draws from with pool `all` and with pool `wrong`, read exactly as POST /api/courses/{id}/exams reads them when it starts an exam, with `rules`. Draw as POST does: the plan in proportion to each folder's pool (ExamSetup.preview shows it worked out), then a shuffle within each folder and of the whole. It writes nothing. Exam setup does not carry the ids, so its frequent reads stay small.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Each folder's pools. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamPools"];
+                    };
+                };
+                /** @description Sign in. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamError"];
+                    };
+                };
+                /** @description The request was refused. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamError"];
+                    };
+                };
+                /** @description The request was refused. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamError"];
+                    };
+                };
+                /** @description Sign-in is not configured. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exams/{id}": {
         parameters: {
             query?: never;
@@ -5490,7 +5567,99 @@ export interface paths {
                 };
             };
         };
-        put?: never;
+        /**
+         * Record an exam taken on the phone
+         * @description For an exam taken without a connection and sent once it is over: the phone draws it by the rules of POST /api/courses/{id}/exams, times it on its own clock, and sends it whole, under the id (a UUID) it chose when the exam started. The server is the record. It checks that the exam is well formed: the course is the account's, deleted or not (else 404 `course_not_found`); 1 to 40 questions (`exam_size`), none twice, also not as two versions of one question (`repeated_question`); each question in a set of that course, of any version, deleted or not (`question_not_in_course`); at least one folder (`no_folders`), each the course's (`folder_not_found`); and each answer for a question on the exam (`question_not_in_exam`), one per question, each with a clientAttemptId of its own (`repeated_answer`). Any of these is a 400 and nothing is saved. It does not draw the exam again, so a pool that changed while the phone was offline never refuses it. The time limit is the server's own, 90 seconds a question (60 minutes for 40), never the phone's: a finish after the start plus the limit is recorded as a `timeout` at that moment, a finish before the start is the start, and a finish in the server's future moves the exam back, start and all, keeping the time used. Every answer is scored again by the scorer of POST /api/attempts. One it refuses, or whose clientAttemptId the account already used for another answer, is left out and named in `leftOutAnswers`, and its question reads as Not answered: one bad answer never loses the exam. The answers are dated when they arrive, as answers sent late from a device are, and `receivedAt` is when the exam arrived. The exam, its answers and the account's progress are stored in one transaction, under the same lock as every answer: Review, the course's numbers and Wrong questions count each answer as any answer counts (an exam-bank question never enters Review), and an answer to a set, folder or course deleted meanwhile counts once Undo brings it back, as any such answer does. The exam arrives ended, so it never ends, replaces or waits for an exam running on the server. The same id sent again answers 200 with the exam as it was recorded and writes nothing, also when the exam was deleted since (it stays deleted); an id that another exam has (one the server ran, or another account's) is refused with 409 `exam_id_taken`. The answer is the exam with its result, as GET /api/exams/{id} reads it, also when its course was deleted meanwhile, which hides the exam from that read until Undo. The admin's session is refused with 403 `admin_read_only`, a temporary password with 403 `must_change_password`, and a store account without Cloud with 403 `cloud_required`.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecordExam"];
+                };
+            };
+            responses: {
+                /** @description This exam id was already recorded: the exam as it was, with nothing written. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecordedExam"];
+                    };
+                };
+                /** @description The exam was recorded, ended, with the result the server scored. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecordedExam"];
+                    };
+                };
+                /** @description It is not well formed. Nothing was saved. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamError"];
+                    };
+                };
+                /** @description Sign in. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamError"];
+                    };
+                };
+                /** @description The request was refused. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamError"];
+                    };
+                };
+                /** @description `course_not_found`: the course is not the account's. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamError"];
+                    };
+                };
+                /** @description `exam_id_taken`: another exam has this id. Nothing was saved. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamError"];
+                    };
+                };
+                /** @description Sign-in is not configured. */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamError"];
+                    };
+                };
+            };
+        };
         post?: never;
         /**
          * Delete a past exam
@@ -9811,6 +9980,11 @@ export interface components {
             shuffle?: unknown;
             /** Format: uuid */
             studySessionId?: string;
+            /**
+             * Format: date-time
+             * @description When she gave the answer, for an exam answer the device held while it had no connection and sends once it can: by the server's clock as the exam's runner counts it (Exam.serverNow plus the time since). The answer is taken when she gave it before the exam's `endsAt`, also after the exam has ended, as long as it is an exam the server ran whose time ran out; then the exam is scored again with it. One given at or after `endsAt` is refused with 409 `exam_finished`, also in the exam's grace, and so is any answer to an exam that ended before its time did (she finished or left it, or a new exam replaced it), to one taken on the phone (PUT /api/exams/{id}), or to one she deleted (404 `exam_not_found`). A time in the server's future counts as now, and one before the exam started as its start. The answer is dated when it arrives either way (`answeredAt`), so between devices the latest to reach the server is the latest. Read only with studySessionId; without it, an exam answer is taken only while the exam is running or in its grace, as before.
+             */
+            givenAt?: string;
             /** @description True from a Review runner: the answer counts in a sitting of its set that is open, and never opens one, so reviewing a question does not read as beginning its set again. Practice runners leave it out. */
             fromReview?: boolean;
         };
@@ -9828,6 +10002,7 @@ export interface components {
         ReviewQuestion: {
             /** Format: uuid */
             questionId: string;
+            /** @description What the row calls the question: its topic from the file, or without one its own text (the stem, else the ask) as one line of at most 200 characters. Never its publicId. */
             topic: string;
             /** @description Legacy: the question's own week, from its file. Use folderName. */
             weekLabel: string;
@@ -10080,7 +10255,7 @@ export interface components {
             byTopic: components["schemas"]["TopicStanding"][];
         };
         TopicStanding: {
-            /** @description The topic, exactly as the question files name it (ReviewQuestion.topic); not a study topic. Empty for questions whose file named none. */
+            /** @description The topic, exactly as the question files name it; not a study topic. Empty for questions whose file named none, which a Review row calls by their own text (ReviewQuestion.topic). */
             topic: string;
             /** @description The course's current questions on this topic, practice and exam bank, leaving out the sets she deleted. */
             questionCount: number;
@@ -10576,9 +10751,11 @@ export interface components {
             points: number | null;
             maxPoints: number | null;
             minutesUsed: number | null;
+            /** @description When QBank received it, for an exam taken on the phone without a connection and sent once it was over (PUT /api/exams/{id}). Null for an exam the server ran. */
+            receivedAt: string | null;
         };
         /**
-         * @description Where the exam stands on the server's clock; read it in place of `finishedAt` being null. `running`: before `endsAt`. `grace`: its time has run out, so no time is left, and for 30 seconds an answer sent before the end is still taken; it ends when the user's app asks (POST /api/exams/{id}/finish) or once the grace is over. `ended`: it has ended, with `finishedAt`, `endReason` and its score. An exam whose time is up (past `endsAt` and the grace) reads as `ended` for every reader, as a `timeout` at `endsAt`, whether or not its end is recorded yet.
+         * @description Where the exam stands on the server's clock; read it in place of `finishedAt` being null. `running`: before `endsAt`. `grace`: its time has run out, so no time is left, and for 30 seconds an answer sent before the end is still taken; it ends when the user's app asks (POST /api/exams/{id}/finish) or once the grace is over. `ended`: it has ended, with `finishedAt`, `endReason` and its score. An exam whose time is up (past `endsAt` and the grace) reads as `ended` for every reader, as a `timeout` at `endsAt`, whether or not its end is recorded yet. The result of one that ended as a `timeout` can still change: an answer the device held while it had no connection, given before `endsAt`, counts when it arrives (POST /api/attempts with `givenAt`).
          * @enum {string}
          */
         ExamStatus: "running" | "grace" | "ended";
@@ -10629,6 +10806,31 @@ export interface components {
             error: string;
             message: string;
         };
+        ExamPools: {
+            /** Format: uuid */
+            courseId: string;
+            /** @description The folders ExamSetup.folders lists, in the same order: every folder with a current question. */
+            folders: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /**
+                 * Format: uuid
+                 * @description Its page (CourseDetail.exams), or null when it is on none.
+                 */
+                examPageId: string | null;
+                /**
+                 * @description `exam` when the folder has an exam bank, `practice` when its exams use its practice questions.
+                 * @enum {string}
+                 */
+                source: "exam" | "practice";
+                /** @description Every question an exam over this folder can draw with pool `all`: its exam bank's questions when it has one, otherwise its practice questions. In no set order: the draw shuffles them. */
+                questionIds: string[];
+                /** @description Of those, the ones an exam with pool `wrong` draws: her last answer was not fully right, or, for an exam twin, her last answer to its practice twin was not fully right and she has not answered the twin fully right since. */
+                wrongQuestionIds: string[];
+            }[];
+            rules: components["schemas"]["ExamRules"];
+        };
         Exam: {
             /** Format: uuid */
             id: string;
@@ -10652,6 +10854,8 @@ export interface components {
             finishedAt: string | null;
             /** @enum {string|null} */
             endReason: "finished" | "left" | "timeout" | null;
+            /** @description When QBank received it, for an exam taken on the phone without a connection and sent once it was over (PUT /api/exams/{id}). Null for an exam the server ran. */
+            receivedAt: string | null;
             serverNow: string;
             questions: components["schemas"]["ExamQuestion"][];
             answeredQuestionIds: string[];
@@ -10753,6 +10957,68 @@ export interface components {
              * @description The running exam she confirmed ending (ExamSetup.inProgress.id), or null when the screen read that none is running. Either way, an exam running that she did not confirm is refused with 409 `exam_in_progress` and nothing changes. Leave it out only as an app from before it does: then the running exam ends unasked.
              */
             replaces?: string | null;
+        };
+        RecordedExam: components["schemas"]["Exam"] & {
+            /** @description The answers sent that the exam does not count, each with why. Its question reads as Not answered, in `result` as everywhere. Empty when every answer counts. */
+            leftOutAnswers: components["schemas"]["LeftOutAnswer"][];
+        };
+        LeftOutAnswer: {
+            /** Format: uuid */
+            clientAttemptId: string;
+            /** Format: uuid */
+            questionId: string;
+            /** @description Why it does not count: `invalid_response`, the scorer's refusal, as POST /api/attempts gives it; `attempt_conflict`, the account already used that clientAttemptId for another answer; on a repeat of a recorded exam, `not_recorded` for an answer it was recorded without, and `question_not_in_exam`. */
+            error: string;
+            message: string;
+        };
+        RecordExam: {
+            /**
+             * Format: uuid
+             * @description The course it was over: one of the account's, deleted or not.
+             */
+            courseId: string;
+            /** @description The folders it was over (CourseDetail.folders), at least one, each the course's, deleted or not. */
+            folderIds: string[];
+            /** @description The names of those folders as the phone saw them, as Exam.weeks keeps them. */
+            weeks: string[];
+            /** @enum {string} */
+            pool: "all" | "wrong";
+            /** @description The names of the folders (weeks before folders) that had no exam bank, so the exam drew their practice questions. Null when the course had no exam bank at all (every folder used its practice questions), as on every exam from before exam banks. */
+            practiceWeeks: string[] | null;
+            /** @description Its questions in exam order: 1 to 40 (ExamRules.maxQuestions), none twice, each from a set of the course, of any version, deleted or not. */
+            questionIds: string[];
+            /**
+             * Format: date-time
+             * @description When it started, by the phone's clock.
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description When it ended, by the phone's clock.
+             */
+            finishedAt: string;
+            /** @enum {string} */
+            endReason: "finished" | "left" | "timeout";
+            /** @description The answers she gave, at most one per question. A question with none reads as Not answered. */
+            answers: components["schemas"]["PhoneExamAnswer"][];
+        };
+        PhoneExamAnswer: {
+            /**
+             * Format: uuid
+             * @description The answer's own id, as on POST /api/attempts: unique in the account.
+             */
+            clientAttemptId: string;
+            /**
+             * Format: uuid
+             * @description A question of `questionIds`, answered once.
+             */
+            questionId: string;
+            /** @description Her answer: an Answer in the question's format, scored by the server as POST /api/attempts scores it. One the scorer refuses is left out (`leftOutAnswers`), and the rest of the exam is recorded. */
+            response?: unknown;
+            /** @default false */
+            guessed: boolean;
+            /** @description The order she saw, as on POST /api/attempts. */
+            shuffle?: unknown;
         };
         FinishExam: {
             /** @enum {string} */

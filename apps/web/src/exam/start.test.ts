@@ -26,6 +26,7 @@ const running: ExamSummary = {
   points: null,
   maxPoints: null,
   minutesUsed: null,
+  receivedAt: null,
 };
 
 /** Answers the next request with `status` and `body`, and keeps what was sent. */
