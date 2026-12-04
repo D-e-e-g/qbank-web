@@ -24,6 +24,7 @@ const running: ExamSummary = {
   points: null,
   maxPoints: null,
   minutesUsed: null,
+  receivedAt: null,
 };
 
 /** As an API from before `status` sends it. */
