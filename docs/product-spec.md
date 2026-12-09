@@ -109,6 +109,7 @@ The clickable wireframes from the planning phase are the reference for every sta
 
 - Email and password, "Forgot password?", and "Sign up".
 - **Forgot password?** explains that the owner resets it from his admin account. The app sends no email.
+- **To the iPhone app:** under the form, two quiet lines for someone this screen cannot sign in. "New to QBank? Get it on the App Store." links to the app's App Store page, in a new tab. "Signed up with Apple? Open QBank on your iPhone." is for an account made with Sign in with Apple, which has no password; the web has no Sign in with Apple. Only this screen shows them, not Sign up, Forgot password?, or Choose a new password.
 - **Staying signed in:** the app stays signed in on each device until she signs out.
 - **Where she lands:** the course she used last. Home is one tap back.
 
