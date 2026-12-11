@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CourseDetail, CourseExam, CourseFolder, ExamSummary, PageBadge, SetSummary } from "../api";
+import type { CourseDetail, CourseExam, CourseFolder, ExamLength, ExamSummary, PageBadge, SetSummary } from "../api";
 import {
   BADGE_CHOICES,
   PAGE_BADGES,
@@ -61,6 +61,8 @@ const detail = {
   exams: [exam1, exam2],
 } as unknown as CourseDetail;
 
+const RULES = { lengths: [20, 40, 60, "all"] as ExamLength[], allMaxQuestions: 1000 };
+
 describe("a page's lines", () => {
   it("counts its folders, sets, and questions", () => {
     expect(pageRowMeta(detail, exam1)).toBe("2 folders · 39 questions");
@@ -93,14 +95,17 @@ describe("the exam draw line", () => {
   });
 
   it("says the one question as one, and All N questions for more", () => {
-    expect(examDrawLine({ questionCount: 1, folders: [drawn(1)] })).toBe("The 1 question in this folder, or wrong questions only.");
-    expect(examDrawLine({ questionCount: 3, folders: [drawn(3)] })).toBe("All 3 questions in this folder, or wrong questions only.");
-    expect(examDrawLine({ questionCount: 9, folders: [drawn(3), drawn(3), drawn(3)] })).toBe("All 9 questions in these 3 folders, or wrong questions only.");
-    expect(examDrawLine({ questionCount: 26, folders: [drawn(26, "exam")] })).toBe("All 26 questions in its exam banks, or wrong questions only.");
+    expect(examDrawLine({ questionCount: 1, folders: [drawn(1)] }, RULES)).toBe("The 1 question in this folder, or wrong questions only.");
+    expect(examDrawLine({ questionCount: 3, folders: [drawn(3)] }, RULES)).toBe("All 3 questions in this folder, or wrong questions only.");
+    expect(examDrawLine({ questionCount: 9, folders: [drawn(3), drawn(3), drawn(3)] }, RULES)).toBe("All 9 questions in these 3 folders, or wrong questions only.");
+    expect(examDrawLine({ questionCount: 20, folders: [drawn(20, "exam")] }, RULES)).toBe("All 20 questions in its exam banks, or wrong questions only.");
   });
 
-  it("keeps the shorter draw when the exam takes fewer than the folders hold", () => {
-    expect(examDrawLine({ questionCount: 40, folders: [drawn(100), drawn(117)] })).toBe("40 questions from the 217 in these 2 folders, or wrong questions only.");
+  it("offers another length when one would draw a different number", () => {
+    expect(examDrawLine({ questionCount: 26, folders: [drawn(26, "exam")] }, RULES)).toBe("All 26 questions in its exam banks, another length, or wrong questions only.");
+    expect(examDrawLine({ questionCount: 40, folders: [drawn(100), drawn(117)] }, RULES)).toBe(
+      "40 questions from the 217 in these 2 folders, another length, or wrong questions only.",
+    );
   });
 });
 

@@ -27,8 +27,8 @@ sync across her iPhone, iPad, and Mac.
   hot spot question, with the picture shrunk to the sharpest size under
   300 KB. A file whose hot spot question leaves a place unmarked opens that
   question in the tool from the check result.
-- **Timed exams** drawn from the folders she picks, in proportion to each
-  folder. A folder can have its own exam-only question bank, and an exam can be
+- **Timed exams** of 20, 40, or 60 questions, or all of them, drawn from the
+  folders she picks, in proportion to each folder. A folder can have its own exam-only question bank, and an exam can be
   limited to the questions she got wrong.
 - **Review** keeps every practice question she missed or marked "I'm guessing"
   until she gets it right; exam questions she gets wrong come back in a

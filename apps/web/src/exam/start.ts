@@ -1,4 +1,4 @@
-import { ApiError, api, type ExamPool, type ExamSummary, type ExamView } from "../api";
+import { ApiError, api, type ExamLength, type ExamPool, type ExamSummary, type ExamView } from "../api";
 import { openExam } from "./status";
 
 /**
@@ -9,10 +9,14 @@ export type RunningExam = { known: false } | { known: true; exam: ExamSummary | 
 
 export const NOT_KNOWN: RunningExam = { known: false };
 
-/** What starts an exam: the folders and the pool, from Exam setup or a twin job's `exam`. */
+/**
+ * What starts an exam: the folders and the pool, from Exam setup or a twin job's `exam`, and the
+ * length Exam setup picked. Without one the server draws its default length (ExamRules.maxQuestions).
+ */
 export interface ExamChoice {
   folderIds: string[];
   pool: ExamPool;
+  length?: ExamLength;
 }
 
 /**
@@ -24,7 +28,7 @@ export type StartOutcome = { kind: "started"; exam: ExamView } | { kind: "runnin
 
 export async function startExam(courseId: string, choice: ExamChoice, replaces: string | null): Promise<StartOutcome> {
   try {
-    const exam = await api<ExamView>(`/api/courses/${courseId}/exams`, { method: "POST", json: { folderIds: choice.folderIds, pool: choice.pool, replaces } });
+    const exam = await api<ExamView>(`/api/courses/${courseId}/exams`, { method: "POST", json: { folderIds: choice.folderIds, pool: choice.pool, length: choice.length, replaces } });
     return { kind: "started", exam };
   } catch (caught) {
     const running = runningRefusal(caught);

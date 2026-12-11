@@ -97,7 +97,7 @@ test.describe("an exam whose time runs out while Exam setup is open", () => {
     await page.getByRole("checkbox", { name: /^Week 1 / }).check();
     const started = page.waitForRequest((request) => request.url().endsWith(`/api/courses/${courseId}/exams`) && request.method() === "POST");
     await page.getByRole("button", { name: "Start exam" }).click();
-    expect((await started).postDataJSON()).toEqual({ folderIds: [expect.any(String)], pool: "all", replaces: null });
+    expect((await started).postDataJSON()).toEqual({ folderIds: [expect.any(String)], pool: "all", length: 40, replaces: null });
     await expect(page.getByRole("dialog", { name: "Start a new exam?" })).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/course/${courseId}/exam/[0-9a-f-]{36}$`));
     await expect(page.getByRole("button", { name: "End exam" })).toBeVisible();

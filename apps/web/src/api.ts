@@ -53,6 +53,10 @@ export type ExamPool = ExamSummary["pool"];
 export type ExamSummary = Schemas["ExamSummary"];
 export type ExamSetup = Schemas["ExamSetup"];
 export type ExamSetupFolder = ExamSetup["folders"][number];
+/** What every exam follows: the lengths to offer, the default one, and the time each question gets. */
+export type ExamRules = Schemas["ExamRules"];
+/** How many questions an exam draws: 20, 40 or 60, or `all` of the ticked folders' questions. */
+export type ExamLength = Schemas["ExamLength"];
 /** What an exam over some folders would draw from each, and its time, worked out as starting it does. */
 export type ExamPreview = Schemas["ExamPreview"];
 export type ExamResult = Schemas["ExamResult"];

@@ -78,6 +78,16 @@ describe("startExam", () => {
     expect(outcome).toEqual({ kind: "started", exam: { id: "e1", courseId: COURSE } });
   });
 
+  it("sends the length Exam setup picked, and leaves it out for the server's default otherwise", async () => {
+    const request = answer(201, { id: "e3", courseId: COURSE });
+    await startExam(COURSE, { folderIds: [FOLDER], pool: "all", length: 60 }, null);
+    expect(request.sent()).toStrictEqual({ folderIds: [FOLDER], pool: "all", length: 60, replaces: null });
+    await startExam(COURSE, { folderIds: [FOLDER], pool: "all", length: "all" }, null);
+    expect(request.sent()).toStrictEqual({ folderIds: [FOLDER], pool: "all", length: "all", replaces: null });
+    await startExam(COURSE, { folderIds: [FOLDER], pool: "all" }, null);
+    expect(request.sent()).toStrictEqual({ folderIds: [FOLDER], pool: "all", replaces: null });
+  });
+
   it("sends the id of the running exam the user confirmed ending", async () => {
     const request = answer(201, { id: "e2", courseId: COURSE });
     await startExam(COURSE, { folderIds: [FOLDER], pool: "all" }, running.id);
