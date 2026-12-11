@@ -252,7 +252,7 @@ function StartExam({ course, page, setup }: { course: CourseDetail; page: Course
   // The server leaves out a folder with no question, so the plan names the folders an exam can draw from.
   const preview = setup?.courseExams.find((item) => item.courseExamId === page.id)?.preview ?? null;
   const pool = preview?.folders ?? [];
-  if (preview === null || pool.length === 0) return null;
+  if (setup === null || preview === null || pool.length === 0) return null;
   // Twins are what the next exam draws from, not a place to open, so this stays a line under the draw.
   const twins = examTwinsLine(pageFolders(course, page.id));
   return (
@@ -269,7 +269,7 @@ function StartExam({ course, page, setup }: { course: CourseDetail; page: Course
         <Icon name="timer" size={18} />
         Start exam
       </ShellLink>
-      <p className="folder-note">{examDrawLine(preview)}</p>
+      <p className="folder-note">{examDrawLine(preview, setup.rules)}</p>
       {twins === "" ? null : (
         <p className="folder-bank">
           <Icon name="timer" size={16} />

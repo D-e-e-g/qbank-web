@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, api, type ExamSetup, type ExamSummary, type TwinJob, type TwinJobStep, type TwinSet } from "../api";
+import { ApiError, api, type ExamRules, type ExamSetup, type ExamSummary, type TwinJob, type TwinJobStep, type TwinSet } from "../api";
 import { useCatalogCourse } from "../catalog";
 import { Button } from "../components/Button";
 import { ConfirmSheet } from "../components/ConfirmSheet";
@@ -7,6 +7,7 @@ import { Icon } from "../components/Icon";
 import { courseLine, courseName } from "../course/pages";
 import { Screen } from "../shell/Screen";
 import { ShellLink } from "../shell/ShellLink";
+import { lengthFrom, lengthText } from "./length";
 import { ReplaceExamSheet } from "./ReplaceExamSheet";
 import { NOT_KNOWN, type RunningExam } from "./start";
 import { openExam } from "./status";
@@ -15,9 +16,10 @@ import { useExamStart } from "./useExamStart";
 
 /**
  * A twin job: QBank writing exam twins of the folders and pool she picked on Exam setup. It shows
- * what the job does, its three steps as they go, and once the twins are filed, starts the exam on them.
+ * what the job does, its three steps as they go, and once the twins are filed, starts the exam on them
+ * at the length picked on Exam setup (`askedLength`, from the address), or the default length without one.
  */
-export function TwinJobScreen({ courseId, jobId }: { courseId: string; jobId: string }) {
+export function TwinJobScreen({ courseId, jobId, askedLength }: { courseId: string; jobId: string; askedLength: string | null }) {
   const [job, setJob] = useState<TwinJob | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -25,6 +27,8 @@ export function TwinJobScreen({ courseId, jobId }: { courseId: string; jobId: st
   // Start waits until it is known, so a read that failed or has not returned never ends it unasked.
   const [running, setRunning] = useState<RunningExam>(NOT_KNOWN);
   const [runningError, setRunningError] = useState<string | null>(null);
+  // The exam rules, read with the exam in progress, to know which lengths the server offers.
+  const [rules, setRules] = useState<ExamRules | null>(null);
   const [stopping, setStopping] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
   const learnRunning = useCallback((exam: ExamSummary | null) => {
@@ -32,6 +36,7 @@ export function TwinJobScreen({ courseId, jobId }: { courseId: string; jobId: st
   }, []);
   const examStart = useExamStart(learnRunning);
   const done = job?.status === "done";
+  const length = rules === null ? null : lengthFrom(rules, askedLength);
   // Home's card says whether it is a course or a topic, which the job does not.
   const course = useCatalogCourse(courseId);
 
@@ -75,6 +80,7 @@ export function TwinJobScreen({ courseId, jobId }: { courseId: string; jobId: st
         .then((setup) => {
           if (cancel) return;
           setRunningError(null);
+          setRules(setup.rules);
           setRunning({ known: true, exam: openExam(setup.inProgress, Date.now()) });
         })
         .catch((caught: unknown) => {
@@ -105,10 +111,10 @@ export function TwinJobScreen({ courseId, jobId }: { courseId: string; jobId: st
   };
 
   const start = () => {
-    if (job?.exam == null) return;
+    if (job?.exam == null || length === null) return;
     setActionError(null);
-    // The job's exam goes as it is: the folders the twins are in, and the pool the user picked.
-    examStart.start(job.course.id, job.exam, running);
+    // The job's exam goes as it is: the folders the twins are in, and the pool the user picked, at the length shown.
+    examStart.start(job.course.id, { ...job.exam, length }, running);
   };
 
   const keepGoing = useCallback(() => {
@@ -138,11 +144,12 @@ export function TwinJobScreen({ courseId, jobId }: { courseId: string; jobId: st
           {actionError ? <p className="form-error">{actionError}</p> : null}
           {examStart.error ? <p className="form-error">{examStart.error}</p> : null}
           {done && runningError ? <p className="form-error">{runningError}</p> : null}
+          {done && length !== null ? <p className="exam-summary-note">{lengthText(length)}</p> : null}
           {done ? (
             <Button
               fullWidth
               className="btn-lg"
-              disabled={examStart.starting || job.exam === null || !running.known}
+              disabled={examStart.starting || job.exam === null || !running.known || length === null}
               onClick={start}
             >
               Start exam on the twins

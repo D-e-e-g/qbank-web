@@ -202,6 +202,50 @@ test.describe("exam", () => {
     await expect(rows.first()).toContainText("Exam");
   });
 
+  test("she picks the length: 20, 60, or all of the ticked folders' questions at 1.5 minutes each, and the exam starts at that length", async ({ page }) => {
+    await signIn(page);
+    const courseId = await importCourse(page, { "Week 1": 22, "Week 2": 27, "Week 3": 37 });
+
+    await page.goto(`/course/${courseId}/exam`);
+    const lengths = page.getByRole("tablist", { name: "Exam length" });
+    await expect(lengths.getByRole("tab")).toHaveText(["20", "40", "60", "All"]);
+    await expect(lengths.getByRole("tab", { name: "40" })).toHaveAttribute("aria-selected", "true");
+    await tickFolder(page, "Week 1");
+    await tickFolder(page, "Week 2");
+    await tickFolder(page, "Week 3");
+    const count = page.locator(".exam-summary-count");
+    const time = page.locator(".exam-summary-time");
+    await expect(count).toHaveText("40 questions");
+    await expect(time).toHaveText("in 60 minutes");
+
+    await lengths.getByRole("tab", { name: "20" }).click();
+    await expect(count).toHaveText("20 questions");
+    await expect(time).toHaveText("in 30 minutes");
+
+    await lengths.getByRole("tab", { name: "All" }).click();
+    await expect(count).toHaveText("86 questions");
+    await expect(time).toHaveText("in 129 minutes");
+    await expect(page.getByText("22 from Week 1 · 27 from Week 2 · 37 from Week 3 · All of them at 1.5 minutes each.")).toBeVisible();
+
+    // Fewer than the length picked: all of them, at 1.5 minutes each.
+    await lengths.getByRole("tab", { name: "60" }).click();
+    await page.getByRole("checkbox", { name: /^Week 3 / }).uncheck();
+    await expect(count).toHaveText("49 questions");
+    await expect(time).toHaveText("in 73.5 minutes");
+    await expect(page.getByText("22 from Week 1 · 27 from Week 2 · Fewer than 60, so it’s all of them at 1.5 minutes each.")).toBeVisible();
+
+    await tickFolder(page, "Week 3");
+    await expect(count).toHaveText("60 questions");
+    await expect(time).toHaveText("in 90 minutes");
+    await page.getByRole("button", { name: "Start exam" }).click();
+    await expect(page.getByText("1 of 60", { exact: true })).toBeVisible();
+    await expect(page.getByRole("timer")).toHaveAccessibleName(/^(90:00|89:\d\d) left$/);
+
+    await page.getByRole("button", { name: "End exam" }).click();
+    await page.getByRole("dialog", { name: "End the exam now?" }).getByRole("button", { name: "End exam" }).click();
+    await expect(page.getByRole("heading", { name: "0 of 60 fully right" })).toBeVisible();
+  });
+
   test("skipped questions come back at the end, and Finish exam then ends it", async ({ page }) => {
     await signIn(page);
     const courseId = await importCourse(page, { "Week 1": 3, "Week 2": 2 });

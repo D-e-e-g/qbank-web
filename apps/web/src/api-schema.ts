@@ -5263,7 +5263,7 @@ export interface paths {
         };
         /**
          * Exam setup: the course's folders and her exams
-         * @description Every folder with a current question: how many questions an exam over it draws from (its exam bank when it has one, otherwise its practice questions), how many of those she last answered not fully right, and which source it uses. Then the user's exam in this course that has not ended (`inProgress`: `running`, or in its `grace`) and their ended exams, newest first. An exam whose time is up (past `endsAt` and the 30-second grace) is among the ended ones for every reader, as a `timeout` at `endsAt` with its score: the user's own read records that end first; the admin's read writes nothing and works the same end out from the saved answers. Then what every exam follows (`rules`), what each page would draw (`courseExams`), and, when `folderIds` (or legacy `weeks`) are given, what starting an exam over them would draw (`preview`), worked out as POST does.
+         * @description Every folder with a current question: how many questions an exam over it draws from (its exam bank when it has one, otherwise its practice questions), how many of those she last answered not fully right, and which source it uses. Then the user's exam in this course that has not ended (`inProgress`: `running`, or in its `grace`) and their ended exams, newest first. An exam whose time is up (past `endsAt` and the 30-second grace) is among the ended ones for every reader, as a `timeout` at `endsAt` with its score: the user's own read records that end first; the admin's read writes nothing and works the same end out from the saved answers. Then what every exam follows (`rules`), what each page would draw (`courseExams`), and, when `folderIds` (or legacy `weeks`) are given, what starting an exam over them would draw (`preview`), at the `length` asked for (40 when left out), worked out as POST does.
          */
         get: {
             parameters: {
@@ -5272,6 +5272,8 @@ export interface paths {
                     weeks?: string[];
                     /** @description The pool for `preview`: `all` (the default) or `wrong`. */
                     pool?: "all" | "wrong";
+                    /** @description The length for `preview`, as POST takes it: `20`, `40` (the default), `60` or `all`. */
+                    length?: "20" | "40" | "60" | "all";
                     /** @description Folders to preview an exam over; repeat it for each folder (`?folderIds=...&folderIds=...`). With it, the answer has `preview`. Not with `weeks`. */
                     folderIds?: string[];
                 };
@@ -5333,7 +5335,7 @@ export interface paths {
         put?: never;
         /**
          * Start an exam over the folders she ticked
-         * @description Draws up to 40 questions only from the sets in the ticked folders, in proportion to each folder's size, with 60 minutes for 40 or 1.5 minutes per question when the folders hold fewer. A folder with an exam bank gives its exam-bank questions; a folder without one gives its practice questions, and once the course has any exam bank the exam lists such folders in practiceWeeks. With pool `wrong`, only the questions she last answered not fully right are drawn: practice questions, exam-bank questions, and the exam twins of practice questions she got wrong (the one practice question of the same folder whose id the exam question names in twinOf) until she answers the twin fully right; a ticked folder with none is refused with `no_wrong_questions`. Send `folderIds`, or legacy `weeks` (folder names, each meaning every folder of that name), not both; with neither, it is refused with `no_folders`. A folder the course does not have is refused with `folder_not_found`, one with no questions with `folder_empty`, and a name no folder with questions has with `week_not_found`. A running exam of hers ends first, recorded as `left`, as `replaces` allows: send the running exam's id once she has confirmed ending it, or null when the screen read that none is running. When an exam is running that `replaces` does not name (null names none), it is refused with 409 `exam_in_progress` naming the running exam in `inProgress`, and nothing changes: ask her ("Start a new exam?") and send its id. Without `replaces`, as from an app from before it, the running exam ends unasked. An exam in its `grace` still counts as running here, and ending it records a `timeout` at its end time. An exam whose time is up (past the grace) is not running: it ends as a timeout whatever `replaces` says. Answers go to POST /api/attempts with this exam's id as studySessionId. The admin's session is refused with 403 `admin_read_only`.
+         * @description Draws `length` questions (20, 40 or 60; 40 when left out) or `all` of them, only from the sets in the ticked folders, in proportion to each folder's size; when the folders hold fewer than the length, the exam is all of them. Each question drawn gets 1.5 minutes, so 40 get 60 minutes. A folder with an exam bank gives its exam-bank questions; a folder without one gives its practice questions, and once the course has any exam bank the exam lists such folders in practiceWeeks. With pool `wrong`, only the questions she last answered not fully right are drawn: practice questions, exam-bank questions, and the exam twins of practice questions she got wrong (the one practice question of the same folder whose id the exam question names in twinOf) until she answers the twin fully right; a ticked folder with none is refused with `no_wrong_questions`. Send `folderIds`, or legacy `weeks` (folder names, each meaning every folder of that name), not both; with neither, it is refused with `no_folders`. A folder the course does not have is refused with `folder_not_found`, one with no questions with `folder_empty`, and a name no folder with questions has with `week_not_found`. A running exam of hers ends first, recorded as `left`, as `replaces` allows: send the running exam's id once she has confirmed ending it, or null when the screen read that none is running. When an exam is running that `replaces` does not name (null names none), it is refused with 409 `exam_in_progress` naming the running exam in `inProgress`, and nothing changes: ask her ("Start a new exam?") and send its id. Without `replaces`, as from an app from before it, the running exam ends unasked. An exam in its `grace` still counts as running here, and ending it records a `timeout` at its end time. An exam whose time is up (past the grace) is not running: it ends as a timeout whatever `replaces` says. Answers go to POST /api/attempts with this exam's id as studySessionId. The admin's session is refused with 403 `admin_read_only`.
          */
         post: {
             parameters: {
@@ -5569,7 +5571,7 @@ export interface paths {
         };
         /**
          * Record an exam taken on the phone
-         * @description For an exam taken without a connection and sent once it is over: the phone draws it by the rules of POST /api/courses/{id}/exams, times it on its own clock, and sends it whole, under the id (a UUID) it chose when the exam started. The server is the record. It checks that the exam is well formed: the course is the account's, deleted or not (else 404 `course_not_found`); 1 to 40 questions (`exam_size`), none twice, also not as two versions of one question (`repeated_question`); each question in a set of that course, of any version, deleted or not (`question_not_in_course`); at least one folder (`no_folders`), each the course's (`folder_not_found`); and each answer for a question on the exam (`question_not_in_exam`), one per question, each with a clientAttemptId of its own (`repeated_answer`). Any of these is a 400 and nothing is saved. It does not draw the exam again, so a pool that changed while the phone was offline never refuses it. The time limit is the server's own, 90 seconds a question (60 minutes for 40), never the phone's: a finish after the start plus the limit is recorded as a `timeout` at that moment, a finish before the start is the start, and a finish in the server's future moves the exam back, start and all, keeping the time used. Every answer is scored again by the scorer of POST /api/attempts. One it refuses, or whose clientAttemptId the account already used for another answer, is left out and named in `leftOutAnswers`, and its question reads as Not answered: one bad answer never loses the exam. The answers are dated when they arrive, as answers sent late from a device are, and `receivedAt` is when the exam arrived. The exam, its answers and the account's progress are stored in one transaction, under the same lock as every answer: Review, the course's numbers and Wrong questions count each answer as any answer counts (an exam-bank question never enters Review), and an answer to a set, folder or course deleted meanwhile counts once Undo brings it back, as any such answer does. The exam arrives ended, so it never ends, replaces or waits for an exam running on the server. The same id sent again answers 200 with the exam as it was recorded and writes nothing, also when the exam was deleted since (it stays deleted); an id that another exam has (one the server ran, or another account's) is refused with 409 `exam_id_taken`. The answer is the exam with its result, as GET /api/exams/{id} reads it, also when its course was deleted meanwhile, which hides the exam from that read until Undo. The admin's session is refused with 403 `admin_read_only`, a temporary password with 403 `must_change_password`, and a store account without Cloud with 403 `cloud_required`.
+         * @description For an exam taken without a connection and sent once it is over: the phone draws it by the rules of POST /api/courses/{id}/exams, times it on its own clock, and sends it whole, under the id (a UUID) it chose when the exam started. The server is the record. It checks that the exam is well formed: the course is the account's, deleted or not (else 404 `course_not_found`); at least 1 question (`exam_size`; more than 1000 is a 400 `invalid_request`), none twice, also not as two versions of one question (`repeated_question`); each question in a set of that course, of any version, deleted or not (`question_not_in_course`); at least one folder (`no_folders`), each the course's (`folder_not_found`); and each answer for a question on the exam (`question_not_in_exam`), one per question, each with a clientAttemptId of its own (`repeated_answer`). Any of these is a 400 and nothing is saved. It does not draw the exam again, so a pool that changed while the phone was offline never refuses it. The time limit is the server's own, 90 seconds for each question it asks whatever its length (60 minutes for 40), never the phone's: a finish after the start plus the limit is recorded as a `timeout` at that moment, a finish before the start is the start, and a finish in the server's future moves the exam back, start and all, keeping the time used. Every answer is scored again by the scorer of POST /api/attempts. One it refuses, or whose clientAttemptId the account already used for another answer, is left out and named in `leftOutAnswers`, and its question reads as Not answered: one bad answer never loses the exam. The answers are dated when they arrive, as answers sent late from a device are, and `receivedAt` is when the exam arrived. The exam, its answers and the account's progress are stored in one transaction, under the same lock as every answer: Review, the course's numbers and Wrong questions count each answer as any answer counts (an exam-bank question never enters Review), and an answer to a set, folder or course deleted meanwhile counts once Undo brings it back, as any such answer does. The exam arrives ended, so it never ends, replaces or waits for an exam running on the server. The same id sent again answers 200 with the exam as it was recorded and writes nothing, also when the exam was deleted since (it stays deleted); an id that another exam has (one the server ran, or another account's) is refused with 409 `exam_id_taken`. The answer is the exam with its result, as GET /api/exams/{id} reads it, also when its course was deleted meanwhile, which hides the exam from that read until Undo. The admin's session is refused with 403 `admin_read_only`, a temporary password with 403 `must_change_password`, and a store account without Cloud with 403 `cloud_required`.
          */
         put: {
             parameters: {
@@ -9185,7 +9187,7 @@ export interface components {
             questionCount: number;
             /** @description How many questions an exam over every week draws from: each week's exam bank, or its practice questions when it has none. */
             examQuestionCount: number;
-            /** @description The time an exam over every week gets: 60 minutes for 40 questions, or 1.5 minutes a question when there are fewer (see ExamSetup.rules). */
+            /** @description The time an exam over every week gets at the default length: 60 minutes for 40 questions, or 1.5 minutes a question when there are fewer (see ExamSetup.rules). */
             examTimeLimitSeconds: number;
             /** @description Legacy: how many folder names hold practice sets, so two folders with the same name count once. Use folderCount. */
             weekCount: number;
@@ -10760,13 +10762,19 @@ export interface components {
          */
         ExamStatus: "running" | "grace" | "ended";
         ExamRules: {
-            /** @description The most questions an exam draws (40). */
+            /** @description The most questions an exam started without a `length` draws (40): the default length. */
             maxQuestions: number;
             /** @description The time for an exam of maxQuestions (60 minutes). */
             fullTimeSeconds: number;
-            /** @description The time per question when the folders hold fewer than maxQuestions, so the exam is all of them (1.5 minutes). */
+            /** @description The time each question drawn gets, whatever the length (1.5 minutes). */
             secondsPerQuestion: number;
+            /** @description The lengths an exam can be started with, in the order to offer them: 20, 40, 60, `all`. */
+            lengths: components["schemas"]["ExamLength"][];
+            /** @description The most questions an exam of length `all` draws (1000), and the most any exam asks. A larger pool is drawn in proportion, as for the other lengths. */
+            allMaxQuestions: number;
         };
+        /** @description How many questions an exam draws: 20, 40 or 60, or `all` of the questions in the ticked folders, up to ExamRules.allMaxQuestions (1000). When the folders hold fewer than the length, the exam is all of them. Each question drawn gets 90 seconds. */
+        ExamLength: 20 | 40 | 60 | "all";
         ExamPreview: {
             /** @description The folders it draws from, in the course's order (CourseDetail.folders). A folder the course does not have, or that holds no question in the pool, is left out; starting an exam with it is refused. */
             folders: {
@@ -10952,6 +10960,7 @@ export interface components {
              * @enum {string}
              */
             pool: "all" | "wrong";
+            length?: components["schemas"]["ExamLength"] & unknown;
             /**
              * Format: uuid
              * @description The running exam she confirmed ending (ExamSetup.inProgress.id), or null when the screen read that none is running. Either way, an exam running that she did not confirm is refused with 409 `exam_in_progress` and nothing changes. Leave it out only as an app from before it does: then the running exam ends unasked.
@@ -10985,7 +10994,7 @@ export interface components {
             pool: "all" | "wrong";
             /** @description The names of the folders (weeks before folders) that had no exam bank, so the exam drew their practice questions. Null when the course had no exam bank at all (every folder used its practice questions), as on every exam from before exam banks. */
             practiceWeeks: string[] | null;
-            /** @description Its questions in exam order: 1 to 40 (ExamRules.maxQuestions), none twice, each from a set of the course, of any version, deleted or not. */
+            /** @description Its questions in exam order: as many as the length it was drawn at (ExamRules.lengths), at least 1 and at most 1000, none twice, each from a set of the course, of any version, deleted or not. */
             questionIds: string[];
             /**
              * Format: date-time

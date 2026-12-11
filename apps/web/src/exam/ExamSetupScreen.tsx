@@ -3,6 +3,7 @@ import {
   ApiError,
   api,
   type CourseDetail,
+  type ExamLength,
   type ExamSetup,
   type ExamSetupFolder,
   type ExamSummary,
@@ -23,10 +24,12 @@ import { courseLine, courseName, type ExamPreset } from "../course/pages";
 import { useCourseVersion } from "../course/deletion";
 import { useCourse, useCourseNaming } from "../course/useCourse";
 import { when } from "../when";
+import { ExamPlan } from "./ExamPlan";
+import { defaultLength, lengthFrom, lengthKey } from "./length";
 import { PastExamList } from "./PastExamList";
 import { ReplaceExamSheet } from "./ReplaceExamSheet";
 import { NOT_KNOWN, type RunningExam } from "./start";
-import { foldersText, minutesText, practiceFoldersText } from "./names";
+import { foldersText, practiceFoldersText } from "./names";
 import { minutesLeft, openExam } from "./status";
 import { canTwin, courseTwinJobs, listsTwinJobs, twinJobMeta, twinJobPath, twinJobState, twinJobTitle } from "./twins";
 import { useExamStart } from "./useExamStart";
@@ -47,6 +50,8 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set(preset?.folderIds ?? []));
   const [wrongOnly, setWrongOnly] = useState(false);
+  // The length she picked; until she picks one, the server's default (ExamRules.maxQuestions).
+  const [chosen, setChosen] = useState<ExamLength | null>(null);
   // Read again when starting finds an exam running that this setup did not show, so it shows.
   const [reread, setReread] = useState(0);
   const learnRunning = useCallback(() => {
@@ -59,14 +64,20 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
   const [twinJobs, setTwinJobs] = useState<TwinJob[] | null>(null);
   const [twinning, setTwinning] = useState(false);
   // A refusal is about the folders and pool it was asked for, so it shows only until she changes them.
-  const [twinError, setTwinError] = useState<{ path: string; message: string } | null>(null);
+  const [twinError, setTwinError] = useState<{ choice: string; message: string } | null>(null);
   const error = examStart.error ?? loadError;
   // A deleted past exam, or one brought back, changes the list and her Wrong questions, so the setup is read again.
   const version = useCourseVersion(courseId);
   // The server works out the exam over the ticked folders, so the setup is read again as she ticks.
   // The first read already asks for the folders the exam page ticked.
-  const path = setupPath(courseId, ticked, wrongOnly);
+  const path = setupPath(courseId, ticked, wrongOnly, chosen);
+  // Twins take the folders and pool, not the length, so a refusal stays while she changes the length.
+  const twinChoice = setupPath(courseId, ticked, wrongOnly, null);
   const setup = loaded?.setup ?? null;
+  const rules = setup?.rules ?? null;
+  const length = chosen ?? (rules === null ? null : defaultLength(rules));
+  // The length the plan on screen was worked out at, from the address it was read at, which lags the one picked until the next read.
+  const planLength = loaded === null || rules === null ? null : lengthFrom(rules, new URLSearchParams(loaded.path.split("?")[1] ?? "").get("length"));
   // Whether an exam is running is known once a setup was read, from that read and its status since:
   // on a screen left open, an exam whose time is up is no longer the one in progress. The setup is
   // then read again, and the server lists that exam with its score.
@@ -131,14 +142,14 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
   const drawnByFolder = new Map((preview?.folders ?? []).map((folder) => [folder.id, folder.drawn]));
   // Folders without an exam bank, named only once the course has one.
   const fallback = preview?.practiceWeeks ?? [];
-  const rules = setup?.rules ?? null;
   const noneWrong = folders.every((folder) => folder.wrongCount === 0);
   // The folders the exam page ticked that this course can still draw from.
   const presetCount = preset === null ? 0 : folders.filter((folder) => preset.folderIds.includes(folder.id) && folder.questionCount > 0).length;
   const label = (id: string, name: string) => (detail ? folderLabel(detail, id, name) : name);
 
   const start = () => {
-    examStart.start(courseId, { folderIds: picked.map((folder) => folder.id), pool: wrongOnly ? "wrong" : "all" }, running);
+    const choice = { folderIds: picked.map((folder) => folder.id), pool: wrongOnly ? ("wrong" as const) : ("all" as const) };
+    examStart.start(courseId, length === null ? choice : { ...choice, length }, running);
   };
 
   // Instead of an exam on these questions, QBank writes exam twins of them; its page follows the job.
@@ -148,11 +159,11 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
     const json = { courseId, folderIds: picked.map((folder) => folder.id), pool: wrongOnly ? "wrong" : "all" };
     void api<TwinJob>("/api/twin-jobs", { method: "POST", json })
       .then((job) => {
-        navigate(twinJobPath(courseId, job.id));
+        navigate(twinJobPath(courseId, job.id, length));
       })
       .catch((caught: unknown) => {
         setTwinning(false);
-        setTwinError({ path, message: caught instanceof ApiError ? caught.message : "Could not start the exam twins." });
+        setTwinError({ choice: twinChoice, message: caught instanceof ApiError ? caught.message : "Could not start the exam twins." });
       });
   };
 
@@ -240,26 +251,24 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
       ) : null}
       {folders.length > 0 ? (
         <div className="exam-summary" aria-live="polite" aria-busy={updating || undefined}>
-          {preview ? (
-            <p className="exam-summary-head">
-              <span className="exam-summary-count">
-                {preview.questionCount} {preview.questionCount === 1 ? "question" : "questions"}
-              </span>
-              <span className="exam-summary-time">in {minutesText(preview.timeLimitSeconds)}</span>
-            </p>
+          {rules !== null && length !== null ? (
+            <ExamPlan
+              rules={rules}
+              length={length}
+              planLength={planLength ?? length}
+              onLength={setChosen}
+              preview={preview}
+              split={
+                picked.length === 0
+                  ? wrongOnly
+                    ? noneWrong
+                      ? `No wrong questions in this ${words.container} right now.`
+                      : "Tick at least one folder with wrong questions."
+                    : "Tick at least one folder."
+                  : (preview?.folders ?? []).map((folder) => `${String(folder.drawn)} from ${label(folder.id, folder.name)}`).join(" · ")
+              }
+            />
           ) : null}
-          <p className="exam-summary-split">
-            {picked.length === 0
-              ? wrongOnly
-                ? noneWrong
-                  ? `No wrong questions in this ${words.container} right now.`
-                  : "Tick at least one folder with wrong questions."
-                : "Tick at least one folder."
-              : (preview?.folders ?? []).map((folder) => `${String(folder.drawn)} from ${label(folder.id, folder.name)}`).join(" · ")}
-            {preview && rules && preview.questionCount < rules.maxQuestions
-              ? ` · Fewer than ${String(rules.maxQuestions)}, so it’s all of them at ${minutesText(rules.secondsPerQuestion)} each.`
-              : ""}
-          </p>
           {fallback.length > 0 ? <p className="exam-summary-split">{practiceFoldersText(fallback, "before")}</p> : null}
           <p className="exam-summary-note">Feedback comes at the end. Leaving midway ends the exam and scores what you answered.</p>
           <Button
@@ -276,7 +285,7 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
                 Or QBank writes a new exam twin of each {wrongOnly ? "wrong question" : "question"} in the folders you tick, and you take the exam on the
                 twins. Your questions stay as they are.
               </p>
-              {twinError?.path === path ? <p className="form-error">{twinError.message}</p> : null}
+              {twinError?.choice === twinChoice ? <p className="form-error">{twinError.message}</p> : null}
               <Button variant="secondary" fullWidth className="btn-lg" disabled={picked.length === 0 || starting || twinning} onClick={guard(twin)}>
                 Write exam twins
               </Button>
@@ -336,7 +345,7 @@ function TwinJobs({ courseId, jobs }: { courseId: string; jobs: readonly TwinJob
               type="button"
               className="review-row"
               onClick={() => {
-                navigate(twinJobPath(courseId, job.id));
+                navigate(twinJobPath(courseId, job.id, null));
               }}
             >
               <span className="review-copy">
@@ -374,12 +383,14 @@ function PastExams({ courseId, exams }: { courseId: string; exams: ExamSummary[]
 
 /**
  * The setup's address. With folders ticked it also asks for `preview`, the exam over them, from all
- * their questions or only the wrong ones. The order of the folders does not matter to the server.
+ * their questions or only the wrong ones, at the length she picked (the server's default until she
+ * picks one). The order of the folders does not matter to the server.
  */
-function setupPath(courseId: string, ticked: ReadonlySet<string>, wrongOnly: boolean): string {
+function setupPath(courseId: string, ticked: ReadonlySet<string>, wrongOnly: boolean, length: ExamLength | null): string {
   if (ticked.size === 0) return `/api/courses/${courseId}/exams`;
   const folders = [...ticked].sort().map((id): [string, string] => ["folderIds", id]);
-  const query = new URLSearchParams([...folders, ["pool", wrongOnly ? "wrong" : "all"]]);
+  const picked: [string, string][] = length === null ? [] : [["length", lengthKey(length)]];
+  const query = new URLSearchParams([...folders, ["pool", wrongOnly ? "wrong" : "all"], ...picked]);
   return `/api/courses/${courseId}/exams?${query.toString()}`;
 }
 

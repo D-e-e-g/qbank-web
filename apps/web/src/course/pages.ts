@@ -1,4 +1,5 @@
-import type { CourseDetail, CourseExam, CourseFolder, CourseKind, ExamPreview, ExamSummary, PageBadge } from "../api";
+import type { CourseDetail, CourseExam, CourseFolder, CourseKind, ExamPreview, ExamRules, ExamSummary, PageBadge } from "../api";
+import { otherLengthsDiffer } from "../exam/length";
 import { pageFolders, setsProgress, type FolderProgress } from "./folders";
 
 /**
@@ -65,12 +66,14 @@ export function examTwinsLine(folders: readonly CourseFolder[]): string {
 }
 
 /**
- * Under Start exam, from the server's plan over the page's folders.
- * "All 26 questions in this folder, or wrong questions only."
+ * Under Start exam, from the server's plan over the page's folders at the default length, and the
+ * other choices Exam setup offers: another length when one would draw a different number.
+ * "40 questions from the 217 in these 5 folders, another length, or wrong questions only."
+ * "All 26 questions in this folder, another length, or wrong questions only." (20 draws 20 of them)
+ * Every length the same: "All 12 questions in this folder, or wrong questions only."
  * One question: "The 1 question in this folder, or wrong questions only."
- * Fewer than the folders hold: "40 questions from the 217 in these 5 folders, or wrong questions only."
  */
-export function examDrawLine(preview: Pick<ExamPreview, "questionCount" | "folders">): string {
+export function examDrawLine(preview: Pick<ExamPreview, "questionCount" | "folders">, rules: Pick<ExamRules, "lengths" | "allMaxQuestions">): string {
   const pool = preview.folders;
   const total = pool.reduce((sum, folder) => sum + folder.questionCount, 0);
   const where = pool.every((folder) => folder.source === "exam") ? "its exam banks" : pool.length === 1 ? "this folder" : `these ${String(pool.length)} folders`;
@@ -80,7 +83,7 @@ export function examDrawLine(preview: Pick<ExamPreview, "questionCount" | "folde
       : total === 1
         ? `The 1 question in ${where}`
         : `All ${String(total)} questions in ${where}`;
-  return `${draw}, or wrong questions only.`;
+  return otherLengthsDiffer(rules, preview.questionCount, total) ? `${draw}, another length, or wrong questions only.` : `${draw}, or wrong questions only.`;
 }
 
 /** Her finished exams that belong to a page: the server names the page that holds all their folders. */

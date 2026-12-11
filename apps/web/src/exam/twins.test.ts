@@ -85,8 +85,10 @@ describe("twin jobs", () => {
     expect(isRunning(job({ status: "done" }))).toBe(false);
   });
 
-  it("has its own page under the course", () => {
-    expect(twinJobPath(COURSE, "6a1f0b8e-2c4d-4e6f-8a0b-1c2d3e4f5a6b")).toBe(`/course/${COURSE}/twins/6a1f0b8e-2c4d-4e6f-8a0b-1c2d3e4f5a6b`);
+  it("has its own page under the course, carrying the length picked on Exam setup when there is one", () => {
+    expect(twinJobPath(COURSE, "6a1f0b8e-2c4d-4e6f-8a0b-1c2d3e4f5a6b", null)).toBe(`/course/${COURSE}/twins/6a1f0b8e-2c4d-4e6f-8a0b-1c2d3e4f5a6b`);
+    expect(twinJobPath(COURSE, "6a1f0b8e-2c4d-4e6f-8a0b-1c2d3e4f5a6b", 60)).toBe(`/course/${COURSE}/twins/6a1f0b8e-2c4d-4e6f-8a0b-1c2d3e4f5a6b?length=60`);
+    expect(twinJobPath(COURSE, "6a1f0b8e-2c4d-4e6f-8a0b-1c2d3e4f5a6b", "all")).toBe(`/course/${COURSE}/twins/6a1f0b8e-2c4d-4e6f-8a0b-1c2d3e4f5a6b?length=all`);
   });
 });
 
