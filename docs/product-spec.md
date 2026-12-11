@@ -183,7 +183,7 @@ A study topic is a course with no semester, for questions that are not one of he
 - A folder with no sets says "No sets yet. Import a question file here, or move sets here from another folder." and has an **Import here** button under it, which opens the same place as +.
 - **Sets:** each set row shows its status: "7 of 12 answered · Continue" for a set she left midway, "Done Sep 24 · 13 of 17 fully right", "7 of 12 answered" after she chose Start over, or "Imported today", and "Imported by your agent" under it when her agent imported it with its key. Tapping a set opens it in the practice runner, which goes back to the folder.
 - **Select** puts a check circle on each set; a bar at the bottom then offers **Delete** and **Move N sets**, which opens **Move to**: the course's folders grouped by exam page, the current one marked "Here now", or a **New folder**. A set moves with every older version of it, and her answers and progress move with it.
-- A set that was replaced by a re-import shows a **Restore** button; Restore asks before bringing the previous version back.
+- A set that was replaced by a re-import shows a **Restore** button with the line "An earlier version is kept." beside it, so it reads as optional; Restore asks before bringing the previous version back.
 - A folder with an exam bank says so in one line under its sets: "Exam twins: 14 questions, exams only". Exam sets are not listed.
 
 ### Delete and Undo
