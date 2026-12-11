@@ -112,7 +112,7 @@ export function AppShell({ role }: { role: Role }) {
               ) : detail?.kind === "exam" ? (
                 <ExamSetupScreen key={search} courseId={detail.courseId} preset={preset} />
               ) : detail?.kind === "twins" ? (
-                <TwinJobScreen key={detail.jobId} courseId={detail.courseId} jobId={detail.jobId} />
+                <TwinJobScreen key={detail.jobId} courseId={detail.courseId} jobId={detail.jobId} askedLength={new URLSearchParams(search).get("length")} />
               ) : (
                 // Keyed by the query, so Import opened from a folder ("Import here") starts with that folder picked.
                 // Connect an agent drops the ?code= it opened with once it has read it, which must not start it over.

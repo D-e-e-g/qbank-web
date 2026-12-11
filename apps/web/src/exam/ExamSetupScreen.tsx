@@ -25,7 +25,7 @@ import { useCourseVersion } from "../course/deletion";
 import { useCourse, useCourseNaming } from "../course/useCourse";
 import { when } from "../when";
 import { ExamPlan } from "./ExamPlan";
-import { defaultLength, lengthKey } from "./length";
+import { defaultLength, lengthFrom, lengthKey } from "./length";
 import { PastExamList } from "./PastExamList";
 import { ReplaceExamSheet } from "./ReplaceExamSheet";
 import { NOT_KNOWN, type RunningExam } from "./start";
@@ -45,7 +45,7 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
   // Her exam pages and folder order, to group the folders as she sees them.
   const { course: detail, error: detailError } = useCourse(courseId);
   const { words } = useCourseNaming(courseId, detail);
-  const [loaded, setLoaded] = useState<{ path: string; length: ExamLength | null; setup: ExamSetup } | null>(null);
+  const [loaded, setLoaded] = useState<{ path: string; setup: ExamSetup } | null>(null);
   const [slowPath, setSlowPath] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set(preset?.folderIds ?? []));
@@ -76,8 +76,8 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
   const setup = loaded?.setup ?? null;
   const rules = setup?.rules ?? null;
   const length = chosen ?? (rules === null ? null : defaultLength(rules));
-  // The length the plan on screen was worked out at, which lags the one picked until the next read.
-  const planLength = loaded === null || rules === null ? null : (loaded.length ?? defaultLength(rules));
+  // The length the plan on screen was worked out at, from the address it was read at, which lags the one picked until the next read.
+  const planLength = loaded === null || rules === null ? null : lengthFrom(rules, new URLSearchParams(loaded.path.split("?")[1] ?? "").get("length"));
   // Whether an exam is running is known once a setup was read, from that read and its status since:
   // on a screen left open, an exam whose time is up is no longer the one in progress. The setup is
   // then read again, and the server lists that exam with its score.
@@ -101,7 +101,7 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
       .then((body) => {
         if (cancel) return;
         setLoadError(null);
-        setLoaded({ path, length: chosen, setup: body });
+        setLoaded({ path, setup: body });
       })
       .catch((caught: unknown) => {
         if (!cancel) setLoadError(caught instanceof ApiError ? caught.message : "Could not load the exam setup.");
@@ -110,7 +110,7 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
       cancel = true;
       clearTimeout(slow);
     };
-  }, [path, chosen, version, reread]);
+  }, [path, version, reread]);
 
   useEffect(() => {
     let cancel = false;
@@ -159,7 +159,7 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
     const json = { courseId, folderIds: picked.map((folder) => folder.id), pool: wrongOnly ? "wrong" : "all" };
     void api<TwinJob>("/api/twin-jobs", { method: "POST", json })
       .then((job) => {
-        navigate(twinJobPath(courseId, job.id));
+        navigate(twinJobPath(courseId, job.id, length));
       })
       .catch((caught: unknown) => {
         setTwinning(false);
@@ -345,7 +345,7 @@ function TwinJobs({ courseId, jobs }: { courseId: string; jobs: readonly TwinJob
               type="button"
               className="review-row"
               onClick={() => {
-                navigate(twinJobPath(courseId, job.id));
+                navigate(twinJobPath(courseId, job.id, null));
               }}
             >
               <span className="review-copy">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExamLength, ExamRules } from "../api";
-import { defaultLength, drawnAt, lengthKey, lengthNote, lengthOf, lengthOptions, otherLengthsDiffer } from "./length";
+import { defaultLength, drawnAt, lengthFrom, lengthKey, lengthNote, lengthOf, lengthOptions, lengthText, otherLengthsDiffer } from "./length";
 
 const RULES: ExamRules = { maxQuestions: 40, fullTimeSeconds: 3600, secondsPerQuestion: 90, lengths: [20, 40, 60, "all"], allMaxQuestions: 1000 };
 
@@ -17,6 +17,18 @@ describe("lengths", () => {
       { value: "all", label: "All" },
     ]);
     for (const length of RULES.lengths) expect(lengthOf(lengthKey(length))).toBe(length);
+  });
+
+  it("reads a length from an address when the server offers it, and the default 40 otherwise", () => {
+    expect(lengthFrom(RULES, "20")).toBe(20);
+    expect(lengthFrom(RULES, "60")).toBe(60);
+    expect(lengthFrom(RULES, "all")).toBe("all");
+    for (const key of [null, "", "50", "All", "40.0", "1000"]) expect(lengthFrom(RULES, key)).toBe(40);
+  });
+
+  it("says a length in words", () => {
+    expect(lengthText(40)).toBe("40 questions");
+    expect(lengthText("all")).toBe("All questions");
   });
 
   it("starts at the server's default length", () => {

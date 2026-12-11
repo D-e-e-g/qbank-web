@@ -18,6 +18,16 @@ export function defaultLength(rules: Pick<ExamRules, "maxQuestions" | "lengths">
   return rules.lengths.find((length) => length === rules.maxQuestions) ?? rules.lengths[0] ?? "all";
 }
 
+/** The length a key from an address names, when the server offers it; otherwise, or with no key, the default length. */
+export function lengthFrom(rules: Pick<ExamRules, "maxQuestions" | "lengths">, key: string | null): ExamLength {
+  return rules.lengths.find((length) => lengthKey(length) === key) ?? defaultLength(rules);
+}
+
+/** The length in words, as the twin page says what its exam draws: "40 questions" or "All questions". */
+export function lengthText(length: ExamLength): string {
+  return length === "all" ? "All questions" : `${String(length)} questions`;
+}
+
 /** The choices, in the order the server says to offer them: "20", "40", "60", "All". */
 export function lengthOptions(rules: Pick<ExamRules, "lengths">): { value: LengthKey; label: string }[] {
   return rules.lengths.map((length) => ({ value: lengthKey(length), label: length === "all" ? "All" : String(length) }));

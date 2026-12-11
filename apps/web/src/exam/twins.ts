@@ -1,13 +1,15 @@
-import type { QuestionMakerStatus, TwinJob, TwinJobStep } from "../api";
+import type { ExamLength, QuestionMakerStatus, TwinJob, TwinJobStep } from "../api";
 import type { IconName } from "../components/Icon";
+import { lengthKey } from "./length";
 import { foldersText } from "./names";
 
 /** How often a running twin job is read again. It never waits for her, so this only moves its steps along. */
 export const TWIN_POLL_MS = 2000;
 
-/** The address of a twin job's page. */
-export function twinJobPath(courseId: string, jobId: string): string {
-  return `/course/${courseId}/twins/${jobId}`;
+/** The address of a twin job's page, with the length picked on Exam setup for its exam, or none when opened from her list. */
+export function twinJobPath(courseId: string, jobId: string, length: ExamLength | null): string {
+  const path = `/course/${courseId}/twins/${jobId}`;
+  return length === null ? path : `${path}?length=${lengthKey(length)}`;
 }
 
 /** The Twin option shows only while the server says this account may make questions now. */

@@ -214,10 +214,11 @@ test.describe("exam twins", () => {
     ]);
     await openSetup(page, course);
     await expect(page.getByText("Or QBank writes a new exam twin of each wrong question in the folders you tick")).toBeVisible();
+    await page.getByRole("tablist", { name: "Exam length" }).getByRole("tab", { name: "20" }).click();
     await page.getByRole("button", { name: "Write exam twins" }).click();
 
-    // The same course, folders, and pool as the exam.
-    await expect(page).toHaveURL(`/course/${course.id}/twins/${JOB_ID}`);
+    // The same course, folders, and pool as the exam, and the length she picked for its page.
+    await expect(page).toHaveURL(`/course/${course.id}/twins/${JOB_ID}?length=20`);
     expect(seen.started).toEqual([{ courseId: course.id, folderIds: [course.folders["Week 5"]], pool: "wrong" }]);
     await expect(page.getByRole("heading", { name: "Exam twins", level: 1 })).toBeVisible();
     await expect(page.getByText("QBank writes exam twins of 2 wrong questions in Week 5.")).toBeVisible();
@@ -231,6 +232,7 @@ test.describe("exam twins", () => {
     await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0);
     await expect(page.getByRole("list", { name: "Filed" })).toContainText("Harder A exam");
     await expect(page.getByRole("list", { name: "Filed" })).toContainText("Week 5 · 2 questions · Twins of Harder A");
+    await expect(page.getByText("Exam length: 20 questions")).toBeVisible();
 
     // Found again from Exam setup after she leaves.
     await page.getByRole("link", { name: "Exam", exact: true }).click();
@@ -240,11 +242,13 @@ test.describe("exam twins", () => {
     await expect(twins).toContainText("Ready");
     await twins.getByRole("button").click();
     await expect(page).toHaveURL(`/course/${course.id}/twins/${JOB_ID}`);
+    // Opened from her list, without the length picked, the exam is the default length, and says so.
+    await expect(page.getByText("Exam length: 40 questions")).toBeVisible();
 
     const started = page.waitForRequest((request) => request.url().endsWith(`/api/courses/${course.id}/exams`) && request.method() === "POST");
     await page.getByRole("button", { name: "Start exam on the twins" }).click();
     // No exam was running, and the request says so.
-    expect((await started).postDataJSON()).toEqual({ folderIds: [course.folders["Week 5"]], pool: "all", replaces: null });
+    expect((await started).postDataJSON()).toEqual({ folderIds: [course.folders["Week 5"]], pool: "all", length: 40, replaces: null });
     await expect(page).toHaveURL(new RegExp(`/course/${course.id}/exam/[0-9a-f-]{36}$`));
     await expect(page.getByRole("button", { name: "End exam" })).toBeVisible();
   });
@@ -259,7 +263,7 @@ test.describe("exam twins", () => {
     // The read of the running exam fails: Start stays off instead of ending it unasked.
     const setupPath = `**/api/courses/${course.id}/exams`;
     await page.route(setupPath, (route) => (route.request().method() === "GET" ? route.abort("internetdisconnected") : route.fallback()));
-    await page.goto(`/course/${course.id}/twins/${JOB_ID}`);
+    await page.goto(`/course/${course.id}/twins/${JOB_ID}?length=all`);
     const start = page.getByRole("button", { name: "Start exam on the twins" });
     await expect(page.getByText("Could not check for an exam in progress. Trying again.")).toBeVisible();
     await expect(start).toBeDisabled();
@@ -273,7 +277,7 @@ test.describe("exam twins", () => {
     await expect(sheet).toContainText("The exam in progress ends now.");
     const started = page.waitForRequest((request) => request.url().endsWith(`/api/courses/${course.id}/exams`) && request.method() === "POST");
     await sheet.getByRole("button", { name: "Start new exam" }).click();
-    expect((await started).postDataJSON()).toEqual({ folderIds: [course.folders["Week 5"]], pool: "all", replaces: runningId });
+    expect((await started).postDataJSON()).toEqual({ folderIds: [course.folders["Week 5"]], pool: "all", length: "all", replaces: runningId });
     await expect(page).toHaveURL(new RegExp(`/course/${course.id}/exam/[0-9a-f-]{36}$`));
     await expect(page.getByRole("button", { name: "End exam" })).toBeVisible();
   });
