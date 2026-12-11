@@ -481,5 +481,5 @@ jobs:
             ssh -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts" \
               -o HostKeyAlias=deag-apps \
-              "nclex@$DEPLOY_HOST" deploy "$GITHUB_SHA" "$IMAGE"
+              "deag@$DEPLOY_HOST" deploy "$GITHUB_SHA" "$IMAGE"
           rm -f "$key" "$known_hosts"
