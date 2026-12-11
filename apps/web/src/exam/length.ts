@@ -23,9 +23,9 @@ export function lengthFrom(rules: Pick<ExamRules, "maxQuestions" | "lengths">, k
   return rules.lengths.find((length) => lengthKey(length) === key) ?? defaultLength(rules);
 }
 
-/** The length in words, as the twin page says what its exam draws: "40 questions" or "All questions". */
+/** The length in words, as a ceiling, since the twin page reads no plan: "Up to 40 questions" or "All questions". */
 export function lengthText(length: ExamLength): string {
-  return length === "all" ? "All questions" : `${String(length)} questions`;
+  return length === "all" ? "All questions" : `Up to ${String(length)} questions`;
 }
 
 /** The choices, in the order the server says to offer them: "20", "40", "60", "All". */

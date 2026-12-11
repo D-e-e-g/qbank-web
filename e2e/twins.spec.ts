@@ -232,7 +232,7 @@ test.describe("exam twins", () => {
     await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0);
     await expect(page.getByRole("list", { name: "Filed" })).toContainText("Harder A exam");
     await expect(page.getByRole("list", { name: "Filed" })).toContainText("Week 5 · 2 questions · Twins of Harder A");
-    await expect(page.getByText("Exam length: 20 questions")).toBeVisible();
+    await expect(page.getByText("Up to 20 questions", { exact: true })).toBeVisible();
 
     // Found again from Exam setup after she leaves.
     await page.getByRole("link", { name: "Exam", exact: true }).click();
@@ -243,7 +243,7 @@ test.describe("exam twins", () => {
     await twins.getByRole("button").click();
     await expect(page).toHaveURL(`/course/${course.id}/twins/${JOB_ID}`);
     // Opened from her list, without the length picked, the exam is the default length, and says so.
-    await expect(page.getByText("Exam length: 40 questions")).toBeVisible();
+    await expect(page.getByText("Up to 40 questions", { exact: true })).toBeVisible();
 
     const started = page.waitForRequest((request) => request.url().endsWith(`/api/courses/${course.id}/exams`) && request.method() === "POST");
     await page.getByRole("button", { name: "Start exam on the twins" }).click();

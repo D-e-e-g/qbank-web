@@ -144,7 +144,7 @@ export function TwinJobScreen({ courseId, jobId, askedLength }: { courseId: stri
           {actionError ? <p className="form-error">{actionError}</p> : null}
           {examStart.error ? <p className="form-error">{examStart.error}</p> : null}
           {done && runningError ? <p className="form-error">{runningError}</p> : null}
-          {done && length !== null ? <p className="exam-summary-note">Exam length: {lengthText(length)}</p> : null}
+          {done && length !== null ? <p className="exam-summary-note">{lengthText(length)}</p> : null}
           {done ? (
             <Button
               fullWidth

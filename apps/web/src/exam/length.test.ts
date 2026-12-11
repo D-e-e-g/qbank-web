@@ -26,8 +26,10 @@ describe("lengths", () => {
     for (const key of [null, "", "50", "All", "40.0", "1000"]) expect(lengthFrom(RULES, key)).toBe(40);
   });
 
-  it("says a length in words", () => {
-    expect(lengthText(40)).toBe("40 questions");
+  it("says a length in words, as a ceiling", () => {
+    expect(lengthText(20)).toBe("Up to 20 questions");
+    expect(lengthText(40)).toBe("Up to 40 questions");
+    expect(lengthText(60)).toBe("Up to 60 questions");
     expect(lengthText("all")).toBe("All questions");
   });
 
