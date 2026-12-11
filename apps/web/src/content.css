@@ -500,8 +500,12 @@ label.list-row:active {
   visibility: hidden;
 }
 
-/* A restorable set's Restore button, under its title. */
+/* A restorable set's Restore button and its note, under its title. */
 .list-row-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   margin-top: -4px;
   padding: 0 16px 12px;
 }

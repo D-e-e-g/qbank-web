@@ -207,12 +207,16 @@ export function FolderScreen({ courseId, folderId }: { courseId: string; folderI
                         <Button
                           variant="secondary"
                           aria-label={`Restore the previous “${set.title}”`}
+                          aria-describedby={`restore-note-${set.id}`}
                           onClick={guard(() => {
                             setRestore(set);
                           })}
                         >
                           Restore
                         </Button>
+                        <span id={`restore-note-${set.id}`} className="list-meta">
+                          An earlier version is kept.
+                        </span>
                       </div>
                     ) : null}
                   </li>

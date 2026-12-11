@@ -103,6 +103,9 @@ test.describe("phone import", () => {
     await expect(page.getByRole("heading", { name: "Replaced" })).toBeVisible();
     await page.getByRole("link", { name: "Open Unsorted" }).click();
     await expect(page.getByText("Replaced today · 3 questions")).toBeVisible();
+    await expect(page.getByRole("button", { name: `Restore the previous “${title}”` })).toHaveAccessibleDescription(
+      "An earlier version is kept.",
+    );
 
     await page.getByRole("button", { name: `Restore the previous “${title}”` }).click();
     await dialog.getByRole("button", { name: "Cancel" }).click();
