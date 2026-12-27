@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { errors, expect, type Browser, type Page } from "@playwright/test";
 
 export const STUDENT_EMAIL = "student@example.com";
 export const STUDENT_PASSWORD = "student-pass-1";
@@ -26,9 +26,28 @@ export async function newAccount(browser: Browser, label: string): Promise<FakeA
   return account;
 }
 
+/**
+ * Loads "/", and loads it once more if WebKit lost the first load.
+ *
+ * The site's Cross-Origin-Opener-Policy makes a new page's first load move to another process. On a
+ * busy machine WebKit can cancel that move and drop the load without an error: the page stays on
+ * about:blank for good, so no timeout is long enough (https://bugs.webkit.org/show_bug.cgi?id=325840).
+ * A load that is only slow is not lost: the slowest seen under heavy load took 4.9 seconds, and most
+ * take under 1. So 10 seconds with the page still blank means lost. Anything else fails as usual.
+ */
+async function loadHome(page: Page): Promise<void> {
+  try {
+    await page.goto("/", { waitUntil: "commit", timeout: 10_000 });
+  } catch (error) {
+    if (!(error instanceof errors.TimeoutError) || page.url() !== "about:blank") throw error;
+    await page.goto("/", { waitUntil: "commit" });
+  }
+  await page.waitForLoadState("load");
+}
+
 /** Signs in with a password. */
 export async function signIn(page: Page, email = STUDENT_EMAIL, password = STUDENT_PASSWORD): Promise<void> {
-  await page.goto("/");
+  await loadHome(page);
   await signInHere(page, email, password);
 }
 
