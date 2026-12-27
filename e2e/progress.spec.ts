@@ -157,13 +157,19 @@ test.describe("progress and review", () => {
       await adminPage.goto(`/course/${courseId}/review`);
       await expect(adminPage.getByText("Viewing student@example.com")).toBeVisible();
       await expect(adminPage.getByText("Perfusion", { exact: true })).toBeVisible();
+      const note = adminPage.getByRole("status").getByText("This is a frozen view of student@example.com. Nothing here can be changed.");
       await adminPage.getByRole("button", { name: "Clear the review list" }).click();
-      await expect(adminPage.getByText("This is a frozen view of", { exact: false })).toBeVisible();
+      await expect(note).toBeVisible();
       await expect(adminPage.getByRole("dialog")).toHaveCount(0);
+      // Dismissed, so the note after Check answer is that button's own. On a wide screen the note
+      // also sits over Check answer, and a tap there would wait the 6 seconds until it closes.
+      await adminPage.getByRole("button", { name: "Dismiss" }).click();
+      await expect(note).toHaveCount(0);
       await adminPage.getByRole("button", { name: "Practice this question (shuffled)" }).click();
       await adminPage.getByRole("radio", { name: WRONG, exact: true }).click();
+      await expect(note).toHaveCount(0);
       await adminPage.getByRole("button", { name: "Check answer" }).click();
-      await expect(adminPage.getByText("This is a frozen view of", { exact: false })).toBeVisible();
+      await expect(note).toBeVisible();
       expect(await reviewCount(studentPage, courseId)).toBe(1);
       const adminPlace = (await (await adminPage.request.get("/api/me/place")).json()) as { courseId: string | null };
       expect(adminPlace.courseId).toBeNull();
