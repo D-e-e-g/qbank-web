@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { ADMIN_EMAIL, ADMIN_PASSWORD, signIn } from "./sign-in";
+import { ADMIN_EMAIL, ADMIN_PASSWORD, firstLoad, signIn } from "./sign-in";
 
 // A practice set remembers where she left it, on the server: it opens at the first question she has
 // not answered, on any device, and Start over begins it again. Her answers are never touched.
@@ -160,7 +160,7 @@ test.describe("a set remembers where she left it", () => {
     const url = page.url();
     const reopened = await page.context().newPage();
     await page.close();
-    await reopened.goto(url);
+    await firstLoad(reopened, url);
     await expectOnQuestion(reopened, 4, 6);
 
     // Close the runner, and tap the set's row.

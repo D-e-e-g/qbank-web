@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { signIn } from "./sign-in";
+import { firstLoad, signIn } from "./sign-in";
 
 // The qbank-server commit the API's contract is pinned from. Its image is the API under test.
 const pin = JSON.parse(readFileSync(new URL("../apps/web/contract/pin.json", import.meta.url), "utf8")) as { commit: string };
@@ -100,7 +100,7 @@ test("the Look control keeps its own style, one line per label", async ({ page }
 
 test("match device follows the system", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
+  await firstLoad(page);
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "auto");
   await expect.poll(() => canvas(page)).toBe("rgb(12, 12, 11)");
@@ -110,7 +110,7 @@ test("match device follows the system", async ({ page }) => {
 });
 
 test("the app is installable", async ({ page }) => {
-  await page.goto("/");
+  await firstLoad(page);
 
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
   await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
