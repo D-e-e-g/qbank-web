@@ -1,8 +1,8 @@
 import { expect, test } from "./fixtures";
-import { ADMIN_EMAIL, ADMIN_PASSWORD, newAccount, signIn, signInHere, STUDENT_EMAIL, STUDENT_PASSWORD } from "./sign-in";
+import { ADMIN_EMAIL, ADMIN_PASSWORD, firstLoad, newAccount, signIn, signInHere, STUDENT_EMAIL, STUDENT_PASSWORD } from "./sign-in";
 
 test("the sign-in screen asks for a password only and does not send email", async ({ page }) => {
-  await page.goto("/");
+  await firstLoad(page);
 
   await expect(page.getByRole("heading", { name: "Qbank" })).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();

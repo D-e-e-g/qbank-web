@@ -27,7 +27,7 @@ export async function newAccount(browser: Browser, label: string): Promise<FakeA
 }
 
 /**
- * Loads "/", and loads it once more if WebKit lost the first load.
+ * A new page's first load, of "/" unless told otherwise, loaded once more if WebKit lost it.
  *
  * The site's Cross-Origin-Opener-Policy makes a new page's first load move to another process. On a
  * busy machine WebKit can cancel that move and drop the load without an error: the page stays on
@@ -35,19 +35,19 @@ export async function newAccount(browser: Browser, label: string): Promise<FakeA
  * A load that is only slow is not lost: the slowest seen under heavy load took 4.9 seconds, and most
  * take under 1. So 10 seconds with the page still blank means lost. Anything else fails as usual.
  */
-async function loadHome(page: Page): Promise<void> {
+export async function firstLoad(page: Page, address = "/"): Promise<void> {
   try {
-    await page.goto("/", { waitUntil: "commit", timeout: 10_000 });
+    await page.goto(address, { waitUntil: "commit", timeout: 10_000 });
   } catch (error) {
     if (!(error instanceof errors.TimeoutError) || page.url() !== "about:blank") throw error;
-    await page.goto("/", { waitUntil: "commit" });
+    await page.goto(address, { waitUntil: "commit" });
   }
   await page.waitForLoadState("load");
 }
 
 /** Signs in with a password. */
 export async function signIn(page: Page, email = STUDENT_EMAIL, password = STUDENT_PASSWORD): Promise<void> {
-  await loadHome(page);
+  await firstLoad(page);
   await signInHere(page, email, password);
 }
 
