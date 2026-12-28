@@ -17,7 +17,8 @@ export function ScoreSummary({
   right: number;
   partial: number;
   missed: number;
-  guessed: number;
+  /** Answers marked as a guess. The demo has no guess box, so it has none to show. */
+  guessed?: number;
   /** An exam's questions left unanswered. Practice has none to show. */
   unanswered?: number;
 }) {
@@ -31,8 +32,8 @@ export function ScoreSummary({
     { tone: "right", label: "Fully right", count: right },
     { tone: "partial", label: "Partly right", count: partial },
     { tone: "missed", label: "Missed", count: missed },
-    { tone: "guess", label: "Guessed", count: guessed },
   ];
+  if (guessed !== undefined) tiles.push({ tone: "guess", label: "Guessed", count: guessed });
   if (unanswered !== undefined) tiles.push({ tone: "none", label: "Not answered", count: unanswered });
   const shown = parts.filter((part) => part.count > 0);
   return (

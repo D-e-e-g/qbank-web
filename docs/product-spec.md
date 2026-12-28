@@ -111,6 +111,14 @@ The clickable wireframes from the planning phase are the reference for every sta
 - **Forgot password?** explains that the owner resets it from his admin account. The app sends no email.
 - **Staying signed in:** the app stays signed in on each device until she signs out.
 - **Where she lands:** the course she used last. Home is one tap back.
+- **Try 3 sample questions**, under Sign in, opens the public demo (see [Sample questions](#sample-questions)). Only this screen links to it.
+
+### Sample questions
+
+- `/demo` on the web is open to anyone, with no account: three fixed questions about reading tables and a graph: one single answer, one select-all with the usual partial credit, and one hot spot that asks for one place. It opens on question 1, under the title "Sample questions".
+- It uses the practice screen's own question, choices, strike-out, hot spot picture with **Zoom in**, **Check answer**, explanations and results. It has no "I'm guessing", which feeds Review, and no highlighter, whose color the device keeps. The results have **Start over** and **Leave the demo**.
+- **It stands outside the signed-in app.** The address is matched before the session is asked for, so it is the same page whether or not someone is signed in. It makes no API call, and saves nothing on the server or the device: a reload or Start over forgets the answers.
+- **Its questions are public,** answer key included. Each was written for the demo about invented numbers, and the hot spot's graph is drawn by the demo's own code. Imported, commercial or course questions never go in it, nor a rewording of one.
 
 ### Sign up
 
@@ -322,7 +330,7 @@ The look is generated in Claude Design from this PRD before the build's first sc
 
 ## Question formats and scoring
 
-The app ports the existing runner's formats and scoring unchanged into the server's question package (`packages/questions` in D-E-A-G/qbank-server). The server scores every answer and returns the status and points it saved with the feedback text to show ("Partly correct", "2 of 3 points", and the format's scoring rule); no client scores an answer, so the web screens and a native app both show the server's result instead of re-implementing the rules.
+The app ports the existing runner's formats and scoring unchanged into the server's question package (`packages/questions` in D-E-A-G/qbank-server). The server scores every answer and returns the status and points it saved with the feedback text to show ("Partly correct", "2 of 3 points", and the format's scoring rule); no client scores an account's answer (the [public demo](#sample-questions) scores its own three samples by the same rules), so the web screens and a native app both show the server's result instead of re-implementing the rules.
 
 | Type | Name in the app | She does | Points | Fully right when |
 |---|---|---|---|---|
@@ -423,7 +431,7 @@ The deploy job reaches the droplet inside the owner's Tailscale network, for the
 - **No open sign-up.** Only an email on the owner's sign-up list can make an account, and only a user account; the admin account comes from the setup command. A refused sign-up says nothing about which emails are on the list, and repeated tries are rate-limited like sign-in. Each account sees only its own questions (see [Users](#users)).
 - **Workers never hold production secrets.** The owner creates the DigitalOcean and Cloudflare accounts and keeps their API tokens, the server's SSH keys, the database password, and the backup bucket's key himself. He runs or approves every OpenTofu change to the real server, and he puts the deploy's secrets into GitHub Actions himself. Workers are told variable names, never values, and deploy by merging, not by holding credentials.
 - **Tests never touch her account.** Tests and local development run against seeded fake users and a throwaway database.
-- **No real course content in the repo.** Question banks are imported into the running app, not committed. Fixtures use invented questions.
+- **No real course content in the repo.** Question banks are imported into the running app, not committed. Fixtures and the public demo use invented questions.
 - **Her account is hers to delete:** Delete account in Settings, on the web or in the iPhone app, removes her user account and everything in it for good, after her current password (see [Settings](#settings)).
 - **Where her data goes:** the Postgres database on the droplet in DigitalOcean's New York region, DigitalOcean's weekly backups of that droplet, and the nightly dumps in a private R2 bucket. No email, analytics, or other outside service receives her data.
 - **The server is locked down:** only ports 80 and 443 answer the internet, and only Caddy listens there; SSH takes keys only, from the owner's address or his Tailscale network only, with no root login; Postgres has no port outside Docker's internal network; security updates install automatically; `fail2ban` blocks repeated failed logins.
@@ -520,6 +528,8 @@ Made by the owner on 2026-09-27, except where a later date is given. Later worke
 34. **An eraser, and a finger highlights by swiping (2026-11-14, changing the gesture and the "no mode" of 33):** a highlight made by mistake could only be taken off whole, by a tap, so the pen's tray gains an Eraser after the three colors: with it picked, a drag or swipe clears the marks under it, word by word, and picking a color goes back to highlighting. A tap on a mark still erases it whichever is picked. On a touch screen the hold before a drag is gone: scrolling a long question is up and down, highlighting runs along the words, and highlighting happens on the words while scrolling can start beside them, so a finger's swipe along the words marks at once, a swipe up or down scrolls even over words, and a swipe that starts beside the text scrolls. The Apple Pencil and the mouse mark at once in any direction. The pen keeps the eraser on the device as it keeps its color. A pen that is turned on before a finger can highlight was the other way, kept in reserve in case direction alone proved unreliable. The web and the iPhone and iPad app follow the same rules. Nothing on the server changes.
 
 35. **Hot spot questions (2026-11-28):** a tenth format, `hotspot`, shown as "Hot spot": the learner marks the right place on a picture ("Where is the forehead on this face?"), as NCLEX hot spot items ask, for any subject. A question may ask for one place or several, with a point for each place found and no minus points: all found is Correct, some is Partly correct, none is Not correct. A mark counts only when its exact point is inside the drawn area or on its line, with no tolerance added, so the area shown after checking is the area graded. Any picture may be used, up to 300 KB, with an optional credit; it is stored in the question body as stem pictures are. In this release the right areas are drawn with **Mark a picture** on the web's Import. Existing questions, sets, folders and progress are not changed. The iPhone app ships the format first, then the server and the web together, since the web cannot open a set holding a format it does not know.
+
+36. **A public demo (2026-12-28):** the web app is worth showing to people who have no account, but every screen stopped at sign-in. Now `/demo` lets anyone answer three sample questions in the browser: a single answer, a select-all and a hot spot, so a visitor sees more than multiple choice. Opening sign-up was not chosen: it would give strangers an invited user's account, with storage and the owner's view of it, and needs its own account rules, limits and privacy work first. A tour of still screens was not chosen either, because it cannot score an answer. The demo is web-only; the iPhone app already has sample practice. Sign-up, accounts and the server are unchanged.
 
 ## Open questions
 

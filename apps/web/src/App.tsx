@@ -3,12 +3,22 @@ import { bindSessionEnd } from "./api";
 import { ApiError, readSession } from "./login/api";
 import { ChoosePassword, LoginScreen } from "./login/LoginScreen";
 import { AuthFrame } from "./login/ui";
+import { DemoScreen } from "./demo/DemoScreen";
 import { SessionProvider } from "./login/session";
+import { DEMO_PATH, usePathname } from "./router";
 import { applySessionNotice, forgetThisDevice, type Gate } from "./session-end";
 import { AppShell } from "./shell/AppShell";
 import { forgetPalette, paletteOf, showPalette } from "./theme";
 
+/**
+ * The demo is chosen by its address before anything asks for the session, so it never learns
+ * whether someone is signed in. Every other address goes through the account.
+ */
 export function App() {
+  return usePathname() === DEMO_PATH ? <DemoScreen /> : <AccountApp />;
+}
+
+function AccountApp() {
   const [gate, setGate] = useState<Gate>({ status: "loading" });
 
   useEffect(() => {

@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { DEMO_PATH } from "../router";
+import { ShellLink } from "../shell/ShellLink";
 import { ApiError, changePassword, signInWithPassword, signUp, type Account } from "./api";
 import { AuthFrame, Button, TextField } from "./ui";
 
@@ -148,6 +150,9 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: (user: Account) => voi
         <Button type="submit" disabled={busy}>
           Sign in
         </Button>
+        <ShellLink to={DEMO_PATH} className="btn btn-lg btn-secondary" current={false}>
+          Try 3 sample questions
+        </ShellLink>
         <Button
           variant="plain"
           onClick={() => {

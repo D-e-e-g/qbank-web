@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from "react";
 
+/** The public demo. App serves it before it asks who is signed in; the head script in index.html names it too. */
+export const DEMO_PATH = "/demo";
+
 export function normalizePath(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith("/")) return pathname.slice(0, -1);
   return pathname;

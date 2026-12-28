@@ -1,0 +1,27 @@
+/* The public demo (/demo). The question and its results are the practice runner's own (practice.css). */
+
+/* Spaced as .runner-column spaces its parts. */
+.demo-question {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Focused by the screen, never by a tap or Tab, so a ring would mark nothing the user can press. */
+.demo-question:focus,
+.demo-result-title:focus {
+  outline: none;
+}
+
+.demo-note {
+  margin: 0;
+  font: var(--text-subhead);
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+.demo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
