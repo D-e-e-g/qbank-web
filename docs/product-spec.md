@@ -109,9 +109,9 @@ The clickable wireframes from the planning phase are the reference for every sta
 
 - Email and password, "Forgot password?", and "Sign up".
 - **Forgot password?** explains that the owner resets it from his admin account. The app sends no email.
-- **Try 3 sample questions**, under Sign in, opens the public demo (see [Sample questions](#sample-questions)). Only this screen links to it.
 - **Staying signed in:** the app stays signed in on each device until she signs out.
 - **Where she lands:** the course she used last. Home is one tap back.
+- **Try 3 sample questions**, under Sign in, opens the public demo (see [Sample questions](#sample-questions)). Only this screen links to it.
 
 ### Sample questions
 
