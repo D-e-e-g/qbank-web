@@ -115,10 +115,10 @@ The clickable wireframes from the planning phase are the reference for every sta
 
 ### Sample questions
 
-- `/demo` on the web is open to anyone, with no account: three fixed questions about reading simple tables, two single answer and one select-all with the usual partial credit. It opens on question 1, under the title "Sample questions".
-- It uses the practice screen's own question, choices, strike-out, **Check answer**, explanations and results. It has no "I'm guessing", which feeds Review, and no highlighter, whose color the device keeps. The results have **Start over** and **Leave the demo**.
+- `/demo` on the web is open to anyone, with no account: three fixed questions about reading tables and a graph: one single answer, one select-all with the usual partial credit, and one hot spot that asks for one place. It opens on question 1, under the title "Sample questions".
+- It uses the practice screen's own question, choices, strike-out, hot spot picture with **Zoom in**, **Check answer**, explanations and results. It has no "I'm guessing", which feeds Review, and no highlighter, whose color the device keeps. The results have **Start over** and **Leave the demo**.
 - **It stands outside the signed-in app.** The address is matched before the session is asked for, so it is the same page whether or not someone is signed in. It makes no API call, and saves nothing on the server or the device: a reload or Start over forgets the answers.
-- **Its questions are public,** answer key included. Each was written for the demo about invented numbers. Imported, commercial or course questions never go in it, nor a rewording of one.
+- **Its questions are public,** answer key included. Each was written for the demo about invented numbers, and the hot spot's graph is drawn by the demo's own code. Imported, commercial or course questions never go in it, nor a rewording of one.
 
 ### Sign up
 
@@ -529,7 +529,7 @@ Made by the owner on 2026-09-27, except where a later date is given. Later worke
 
 35. **Hot spot questions (2026-11-28):** a tenth format, `hotspot`, shown as "Hot spot": the learner marks the right place on a picture ("Where is the forehead on this face?"), as NCLEX hot spot items ask, for any subject. A question may ask for one place or several, with a point for each place found and no minus points: all found is Correct, some is Partly correct, none is Not correct. A mark counts only when its exact point is inside the drawn area or on its line, with no tolerance added, so the area shown after checking is the area graded. Any picture may be used, up to 300 KB, with an optional credit; it is stored in the question body as stem pictures are. In this release the right areas are drawn with **Mark a picture** on the web's Import. Existing questions, sets, folders and progress are not changed. The iPhone app ships the format first, then the server and the web together, since the web cannot open a set holding a format it does not know.
 
-36. **A public demo (2026-12-28):** the web app is worth showing to people who have no account, but every screen stopped at sign-in. Now `/demo` lets anyone answer three sample questions in the browser. Opening sign-up was not chosen: it would give strangers an invited user's account, with storage and the owner's view of it, and needs its own account rules, limits and privacy work first. A tour of still screens was not chosen either, because it cannot score an answer. The demo is web-only; the iPhone app already has sample practice. Sign-up, accounts and the server are unchanged.
+36. **A public demo (2026-12-28):** the web app is worth showing to people who have no account, but every screen stopped at sign-in. Now `/demo` lets anyone answer three sample questions in the browser: a single answer, a select-all and a hot spot, so a visitor sees more than multiple choice. Opening sign-up was not chosen: it would give strangers an invited user's account, with storage and the owner's view of it, and needs its own account rules, limits and privacy work first. A tour of still screens was not chosen either, because it cannot score an answer. The demo is web-only; the iPhone app already has sample practice. Sign-up, accounts and the server are unchanged.
 
 ## Open questions
 

@@ -117,7 +117,7 @@ function DemoRun({ wide, again, onStartOver }: { wide: boolean; again: boolean; 
       }
     >
       <div className="demo-question" ref={question} tabIndex={-1}>
-        {index === 0 ? <p className="demo-note">Three sample questions about reading simple tables. No account needed, and nothing is saved.</p> : null}
+        {index === 0 ? <p className="demo-note">Three sample questions about reading tables and a graph. No account needed, and nothing is saved.</p> : null}
         <QuestionMeta format={FORMAT_LABELS[loaded.question.type]} topic={loaded.topic} />
         <p className="runner-stem">{loaded.stem}</p>
         <StemExhibits loaded={loaded} />

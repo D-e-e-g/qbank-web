@@ -2,6 +2,7 @@
 // no server behind it, so it scores its own samples here, by the server's rules and in its words
 // (qbank-server packages/questions/src/score.ts).
 
+import { foundBy, readMark } from "../practice/hotspot";
 import type { Answer, Question } from "../practice/model";
 import type { Feedback } from "../practice/recordPracticeAnswer";
 
@@ -15,6 +16,12 @@ export function gradeSample(question: Question, answer: Answer): Feedback | null
     const wrong = answer.picks.length - right;
     const most = question.options.filter((option) => option.ok === true).length;
     return feedback(Math.max(0, right - wrong), most, "+1 for each correct choice, -1 for each wrong one");
+  }
+  if (question.type === "hotspot" && answer.type === "hotspot") {
+    const { spots } = question;
+    // Marks past the number of places never count, so marking everywhere earns nothing.
+    const found = foundBy(spots, answer.marks.slice(0, spots.length).map(readMark)).filter((mark) => mark !== null).length;
+    return feedback(found, spots.length, spots.length > 1 ? "+1 for each place found" : null);
   }
   return null;
 }

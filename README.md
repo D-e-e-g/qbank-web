@@ -6,8 +6,8 @@ student in an accelerated BSN program, and keeps her questions and answers in
 sync across her iPhone, iPad, and Mac.
 
 **[Try 3 sample questions](https://qbank.dimitrygallego.com/demo)** in the
-browser, with no account. They are about reading simple tables, and show how
-Qbank scores and explains an answer.
+browser, with no account. They are about reading tables and a graph, one of
+them a hot spot question, and show how Qbank scores and explains an answer.
 
 - **Practice sets in folders.** She imports a question file into a folder of
   its course (Unsorted unless she picks one), and arranges the folders herself:
