@@ -5,6 +5,10 @@ the exam nurses pass to get their license). It was made for one nursing
 student in an accelerated BSN program, and keeps her questions and answers in
 sync across her iPhone, iPad, and Mac.
 
+**[Try 3 sample questions](https://qbank.dimitrygallego.com/demo)** in the
+browser, with no account. They are about reading simple tables, and show how
+Qbank scores and explains an answer.
+
 - **Practice sets in folders.** She imports a question file into a folder of
   its course (Unsorted unless she picks one), and arranges the folders herself:
   rename them, move sets between them, put them in her own order, and gather
@@ -36,7 +40,8 @@ sync across her iPhone, iPad, and Mac.
   wrong-questions exam instead. **Terms** lists each course's definitions.
 - **Installable.** Added to the Home Screen or the Dock, it opens full screen,
   with an iPhone layout and an iPad and Mac layout, in light or dark.
-- **Private.** Only emails the owner approves can sign up. The owner has an
+- **Private.** Only emails the owner approves can sign up. The public demo is
+  three fixed questions that reach no account and save nothing. The owner has an
   admin account that sees each user account as its user does, frozen, and
   repairs it when something breaks. Delete account in Settings removes her user account and
   everything in it for good.

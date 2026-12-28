@@ -1,21 +1,24 @@
-import { useEffect, useReducer, useRef, useState, type Ref } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { ApiError, api } from "../api";
 import { Button } from "../components/Button";
 import { ConfirmSheet } from "../components/ConfirmSheet";
-import { Icon, type IconName } from "../components/Icon";
+import { Icon } from "../components/Icon";
 import { useFrozen } from "../frozen";
 import { navigate } from "../router";
 import { AnswerArea } from "./Answers";
 import { Markable, MarkingProvider } from "./highlight/Markable";
 import { QuestionMeta } from "./highlight/QuestionMeta";
-import { RationaleImages, StemExhibits } from "./Exhibits";
+import { StemExhibits } from "./Exhibits";
+import { Explanation } from "./Explanation";
+import { FeedbackBanner } from "./FeedbackBanner";
 import { scoreOf } from "./attempt";
-import { FORMAT_LABELS, hasRationale, hasText, questionTitle, toggleStrike, toResponse } from "./model";
+import { FORMAT_LABELS, hasText, toggleStrike, toResponse } from "./model";
 import { NewRunNotice } from "./NewRunNotice";
 import { openPractice } from "./open";
 import type { PracticeSource } from "./source";
-import { recordPracticeAnswer, type Feedback } from "./recordPracticeAnswer";
+import { recordPracticeAnswer } from "./recordPracticeAnswer";
 import { MeterList, ScoreSummary } from "./ResultCharts";
+import { ResultQuestions } from "./ResultQuestions";
 import { RunnerShell } from "./RunnerShell";
 import { answeredCount, nextIndex, pickedUpLine, progressStrip, practiceStep, startOverMessage, type Session } from "./session";
 
@@ -246,34 +249,7 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
           </span>
         </label>
       )}
-      {revealed ? (
-        <div className="runner-feedback">
-          {hasRationale(loaded) ? (
-            <section>
-              <h2 className="runner-kicker">Rationale</h2>
-              {hasText(loaded.rationale) ? <p className="runner-prose">{loaded.rationale}</p> : null}
-              <RationaleImages loaded={loaded} />
-            </section>
-          ) : null}
-          {hasText(loaded.takeaway) ? (
-            <section className="takeaway">
-              <h2 className="runner-kicker">Key takeaway</h2>
-              <p className="runner-prose">{loaded.takeaway}</p>
-            </section>
-          ) : null}
-          {loaded.terms.length > 0 ? (
-            <section>
-              <h2 className="runner-kicker">Terms in this question</h2>
-              {loaded.terms.map((term) => (
-                <div key={term.key} className="runner-term">
-                  <div className="runner-term-name">{term.term}</div>
-                  <p className="runner-term-meaning">{term.meaning}</p>
-                </div>
-              ))}
-            </section>
-          ) : null}
-        </div>
-      ) : null}
+      {revealed ? <Explanation loaded={loaded} /> : null}
       {askingStartOver ? (
         <ConfirmSheet
           title={`Start over ${session.title}?`}
@@ -334,42 +310,7 @@ function Results({ session, wide, closeLabel, onClose }: { session: Session; wid
             <h2 className="result-heading">By clinical judgment step</h2>
             <MeterList label="By clinical judgment step" rows={judgmentRows(session)} />
           </section>
-          <section className="result-section">
-            <h2 className="result-heading">Questions</h2>
-            <div className="result-list">
-              {session.questions.map((question, index) => {
-                const score = scores[index];
-                const guessed = session.attempts[index]?.guessed === true;
-                return (
-                  <details key={question.id} className="result-question">
-                    <summary>
-                      <span className="order-pos">{index + 1}</span>
-                      <span className="result-question-copy">
-                        <span className="choice-text question-title">{questionTitle(question)}</span>
-                        <span className="course-meta">
-                          {FORMAT_LABELS[question.question.type]}
-                          {score ? ` · ${String(score.points)} of ${String(score.maxPoints)}` : ""}
-                        </span>
-                      </span>
-                      <span className={score ? `result-mark result-mark-${guessed ? "guessed" : score.status}` : "result-mark"}>
-                        {score ? markText(score, guessed) : "Not answered"}
-                      </span>
-                    </summary>
-                    <div className="result-detail">
-                      {hasText(question.stem) ? <p className="runner-prose">{question.stem}</p> : null}
-                      <StemExhibits loaded={question} />
-                      <p className="runner-prose">
-                        <strong>{question.ask}</strong>
-                      </p>
-                      {hasText(question.rationale) ? <p className="runner-prose">{question.rationale}</p> : null}
-                      <RationaleImages loaded={question} />
-                      {hasText(question.takeaway) ? <p className="takeaway runner-prose">{question.takeaway}</p> : null}
-                    </div>
-                  </details>
-                );
-              })}
-            </div>
-          </section>
+          <ResultQuestions session={session} />
           <Button fullWidth onClick={onClose}>
             {closeLabel}
           </Button>
@@ -390,39 +331,6 @@ function judgmentRows(session: Session): { label: string; right: number; total: 
     groups.set(label, group);
   });
   return [...groups.entries()].map(([label, group]) => ({ label, right: group.right, total: group.total }));
-}
-
-function markText(score: Feedback, guessed: boolean): string {
-  return guessed ? `Guessed - ${score.label}` : score.label;
-}
-
-function statusIcon(status: Feedback["status"]): IconName {
-  if (status === "correct") return "circle-check";
-  if (status === "partial") return "circle-minus";
-  return "circle-x";
-}
-
-/** The banner the server's score fills in. The screen never scores the answer itself. */
-export function FeedbackBanner({
-  score,
-  guessed,
-  bannerRef,
-}: {
-  score: Feedback;
-  guessed: boolean;
-  bannerRef?: Ref<HTMLDivElement>;
-}) {
-  return (
-    <div className={`feedback feedback-${score.status}`} role="status" ref={bannerRef}>
-      <p className="feedback-label">
-        <Icon name={statusIcon(score.status)} />
-        {score.label}
-      </p>
-      {score.pointsText ? <p className="feedback-detail">{score.pointsText}</p> : null}
-      {score.ruleText ? <p className="feedback-detail">{score.ruleText}</p> : null}
-      {guessed ? <p className="feedback-detail">Flagged as a guess</p> : null}
-    </div>
-  );
 }
 
 function durationText(ms: number): string {

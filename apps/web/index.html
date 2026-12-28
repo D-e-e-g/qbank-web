@@ -38,7 +38,8 @@
         }
         document.documentElement.setAttribute("data-theme", look);
         try {
-          if (localStorage.getItem("qbank-palette") === "slate") {
+          // The public demo has no account, so it leaves the last account's scheme unread.
+          if (!/^\/demo\/?$/.test(location.pathname) && localStorage.getItem("qbank-palette") === "slate") {
             document.documentElement.setAttribute("data-palette", "slate");
           }
         } catch (error) {

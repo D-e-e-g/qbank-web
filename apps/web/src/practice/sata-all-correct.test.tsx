@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AnswerArea } from "./Answers";
 import { initialDraft, readPracticeSet, togglePick, toResponse, type Draft, type Layout, type LoadedQuestion, type LoadedSet } from "./model";
 import type { Feedback } from "./recordPracticeAnswer";
-import { FeedbackBanner } from "./PracticeScreen";
+import { FeedbackBanner } from "./FeedbackBanner";
 
 const RULE = "+1 for each correct choice, -1 for each wrong one";
 
