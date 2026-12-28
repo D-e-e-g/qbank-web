@@ -151,13 +151,15 @@ test("the demo can be answered from the keyboard, and the focus follows the ques
     }
     throw new Error("Tab did not reach it");
   };
+  const question = page.locator(".demo-question");
   const answers: [string, string][] = [
     ["Wednesday", "Next question"],
     ["More tomatoes were picked", "Next question"],
     ["Toasters", "See results"],
   ];
-  for (const [answer, next] of answers) {
-    // From the top of the question each time: Tab never has to go round the page to reach a choice.
+  for (const [index, [answer, next]] of answers.entries()) {
+    // The next question takes the focus, so Tab goes on from its top and not from the end of the page.
+    if (index > 0) await expect(question).toBeFocused();
     await tabTo(choice(page, answer));
     await page.keyboard.press("Space");
     await expect(choice(page, answer)).toHaveAttribute("aria-checked", "true");
@@ -170,5 +172,5 @@ test("the demo can be answered from the keyboard, and the focus follows the ques
   await tabTo(button(page, "Start over"));
   await page.keyboard.press("Enter");
   await expect(page.getByText("1 of 3", { exact: true })).toBeVisible();
-  await tabTo(choice(page, "Wednesday"));
+  await expect(question).toBeFocused();
 });
