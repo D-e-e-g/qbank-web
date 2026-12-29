@@ -136,8 +136,19 @@ const FORMATS: { raw: Record<string, unknown>; answer: (page: Page) => Promise<v
   },
 ];
 
-/** The notes under Answers: one for each choice, phrase or step, and one for each row, blank, pair or place. */
-const NOTES: Record<string, number> = { match: 2, matrix: 2, matrixmulti: 2, cloze: 2, hotspot: 1 };
+/** What each fixture has to answer with, a table's row words included, and its notes under Answers. */
+const COUNTS: Record<string, { answers: number; notes: number }> = {
+  single: { answers: 3, notes: 3 },
+  priority: { answers: 3, notes: 3 },
+  sata: { answers: 3, notes: 3 },
+  highlight: { answers: 3, notes: 3 },
+  order: { answers: 3, notes: 3 },
+  match: { answers: 2, notes: 2 },
+  matrix: { answers: 6, notes: 2 },
+  matrixmulti: { answers: 8, notes: 2 },
+  cloze: { answers: 2, notes: 2 },
+  hotspot: { answers: 2, notes: 1 },
+};
 
 interface Box {
   x: number;
@@ -155,10 +166,13 @@ async function places(page: Page): Promise<{ words: Box[]; answers: Box[] }> {
         return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
       }),
     );
-  return {
+  const found = {
     words: await boxes(".runner-stem, .runner-ask"),
     answers: await boxes(".choice, .passage-segment, .order-row, .picker, .matrix-label, .matrix-choice, .hotspot-stage, .hotspot-mark"),
   };
+  // Two empty lists are equal too, and would pass for answers that stayed.
+  expect(found.answers.length, "the answers found").toBeGreaterThan(0);
+  return found;
 }
 
 async function open(page: Page, questions: Record<string, unknown>[]): Promise<void> {
@@ -222,8 +236,9 @@ test.describe("the question's place around a check", () => {
       if (wide) await toTheEnd(page);
       const before = await places(page);
       expect(before.words).toHaveLength(2);
+      expect(before.answers, type).toHaveLength(COUNTS[type]?.answers ?? Number.NaN);
       await page.getByRole("button", { name: "Check answer" }).click();
-      await expect(page.getByRole("heading", { name: "Rationale" })).toBeAttached();
+      await expect(page.getByRole("heading", { name: "Rationale" })).toBeVisible();
       await expect(page.locator(".feedback-label")).toHaveText(/^(Not|Partly) correct$/);
       const after = await places(page);
       expect(after.words, type).toEqual(before.words);
@@ -231,7 +246,7 @@ test.describe("the question's place around a check", () => {
         expect(after.answers, type).toEqual(before.answers);
         const beside = page.getByRole("complementary", { name: "Explanation" });
         await expect(beside.getByRole("heading")).toHaveText(["Rationale", "Answers", "Key takeaway"]);
-        await expect(beside.getByRole("listitem")).toHaveCount(NOTES[type] ?? 3);
+        await expect(beside.getByRole("listitem")).toHaveCount(COUNTS[type]?.notes ?? Number.NaN);
         await expect(page.locator(".runner-part .choice-reason")).toHaveCount(0);
       } else {
         const corner = ({ answers }: { answers: Box[] }) => [answers[0]?.x, answers[0]?.y];
