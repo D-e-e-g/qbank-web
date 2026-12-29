@@ -195,18 +195,26 @@ test.describe("course page", () => {
     { where: "in the middle of the page", screen: PHONE, from: "Week 3", press: "Week 7", opens: true, scroll: "into view" },
     { where: "at the top of the page", screen: PHONE, from: "Week 1", press: "Week 2", opens: true, scroll: "none" },
     { where: "at the end of the page", screen: PHONE, from: "Week 7", press: "Week 7", opens: false, scroll: "to the end" },
+    { where: "at the end of a page that fits once its folder closes", screen: "just too short", from: "Week 7", press: "Week 7", opens: false, scroll: "to the end" },
     { where: "on a page that fits", screen: TALL_PHONE, from: "Week 1", press: "Week 2", opens: true, scroll: "none" },
   ]) {
     test(`on a phone one folder is open at a time, and the row she taps stays where it is ${where}`, async ({ page }) => {
-      await page.setViewportSize(screen);
+      await page.setViewportSize(typeof screen === "string" ? PHONE : screen);
       await signIn(page);
       const course = await sevenWeekCourse(page);
       await page.goto(`/course/${course.id}/folder/${course.folders[from] ?? ""}`);
       await expectFolderOpen(page, from);
 
+      const main = page.getByRole("main");
+      if (screen === "just too short") {
+        // 40 pixels of scroll, less than the open folder's sets take.
+        const over = await main.evaluate((element) => element.scrollHeight - element.clientHeight);
+        await page.setViewportSize({ width: PHONE.width, height: PHONE.height + over - 40 });
+        await expect.poll(() => main.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(40);
+        expect((await page.locator(".folder-sets").boundingBox())?.height).toBeGreaterThan(41);
+      }
       const row = folderRow(page, press);
       if (scroll === "into view") await row.scrollIntoViewIfNeeded();
-      const main = page.getByRole("main");
       const room = await main.evaluate((element, toEnd) => {
         if (toEnd) element.scrollTop = element.scrollHeight;
         return { above: element.scrollTop, all: element.scrollHeight - element.clientHeight };
@@ -220,6 +228,7 @@ test.describe("course page", () => {
       await row.click();
       await expect(row).toHaveAttribute("aria-expanded", String(opens));
       await expect(page.locator('.fold-head[aria-expanded="true"]')).toHaveCount(opens ? 1 : 0);
+      await expect(folderRow(page, from)).toHaveAttribute("aria-expanded", "false");
       const after = await row.boundingBox();
       if (before === null || after === null) throw new Error("the row is not drawn");
       expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
