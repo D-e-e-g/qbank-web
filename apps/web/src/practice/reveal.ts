@@ -18,3 +18,8 @@ export function revealState(selected: boolean, correct: boolean): Outcome {
   if (correct) return "missed";
   return "dim";
 }
+
+/** Names a choice's reason in the column beside the question, which shows one question at a time. */
+export function reasonId(original: number): string {
+  return `reason-${String(original)}`;
+}

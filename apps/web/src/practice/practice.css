@@ -118,6 +118,10 @@
   flex: 1;
 }
 
+.runner-notice {
+  margin-bottom: 10px;
+}
+
 .runner-footer-inner .feedback + .btn {
   flex: none;
   width: auto;
@@ -150,8 +154,10 @@
 }
 
 /* As wide as the question above it: half the row, less half the gap between the columns. */
+.runner-split .runner-notice > *,
 .runner-split .runner-footer-inner > .btn:only-child {
   flex: 0 0 calc(50% - 20px);
+  box-sizing: border-box;
 }
 
 .runner-split .runner-beside {
@@ -163,9 +169,22 @@
   box-shadow: var(--shadow-card);
 }
 
-/* The guess box leaves once checked. Its room stays, or a question scrolled to its end would drop. */
-.runner-split:has(.runner-beside) .runner-part {
-  padding-bottom: 60px;
+/* A question scrolled past its start keeps the explanation in sight. One taller than the screen
+   shows its end where the question ends. */
+.runner-split .runner-beside {
+  position: sticky;
+  top: 20px;
+}
+
+/* A scroll bar that takes room has it from the start, over the footer too, so both keep their lines. */
+.runner-split .runner-scroll,
+.runner-split .runner-footer {
+  scrollbar-gutter: stable;
+}
+
+/* A gutter is kept only by a box that clips. */
+.runner-split .runner-footer {
+  overflow: hidden;
 }
 
 @media (min-width: 960px) {
@@ -454,6 +473,7 @@
   min-width: 0;
 }
 
+.choice-outcome,
 .choice-strike {
   position: absolute;
   top: 4px;
@@ -462,6 +482,17 @@
   place-items: center;
   width: 44px;
   height: 44px;
+}
+
+.choice-correct .choice-outcome {
+  color: var(--correct);
+}
+
+.choice-wrong .choice-outcome {
+  color: var(--wrong);
+}
+
+.choice-strike {
   padding: 0;
   border: 0;
   border-radius: 9px;
@@ -536,6 +567,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  text-align: left;
   line-height: 1.35;
   cursor: pointer;
   transition:
@@ -803,7 +835,7 @@
   color: var(--correct-text);
 }
 
-/* One table. By default each row carries its choices by name; .matrix-narrow, and any matrix on a
+/* One table. By default each row carries its choices by name; .matrix-narrow, and .matrix-fits on a
    wide screen, puts the names across the top and a mark in each cell (the block after this one). */
 .matrix {
   min-width: 0;
@@ -922,19 +954,20 @@
 }
 
 .matrix-narrow,
-.runner-wide .matrix {
+.runner-wide .matrix-fits {
   --matrix-cell: 74px;
-  --matrix-grid: minmax(0, 1fr) repeat(var(--matrix-columns), minmax(44px, var(--matrix-cell)));
+  --matrix-grid: minmax(var(--matrix-words, 0px), 1fr) repeat(var(--matrix-columns), minmax(44px, var(--matrix-cell)));
 }
 
-.runner-wide .matrix:not(.matrix-narrow) {
+.runner-wide .matrix-fits:not(.matrix-narrow) {
   --matrix-cell: 112px;
+  --matrix-words: 140px;
 }
 
 .matrix-narrow .matrix-head,
 .matrix-narrow .matrix-row,
-.runner-wide .matrix-head,
-.runner-wide .matrix-row {
+.runner-wide .matrix-fits .matrix-head,
+.runner-wide .matrix-fits .matrix-row {
   display: grid;
   grid-template-columns: var(--matrix-grid);
   align-items: center;
@@ -943,7 +976,7 @@
 }
 
 .matrix-narrow .matrix-head,
-.runner-wide .matrix-head {
+.runner-wide .matrix-fits .matrix-head {
   background: var(--surface-sunken);
 }
 
@@ -957,12 +990,12 @@
 }
 
 .matrix-narrow .matrix-copy,
-.runner-wide .matrix-copy {
+.runner-wide .matrix-fits .matrix-copy {
   padding: 12px 14px;
 }
 
 .matrix-narrow .matrix-choices,
-.runner-wide .matrix-choices {
+.runner-wide .matrix-fits .matrix-choices {
   display: grid;
   grid-column: 2 / -1;
   grid-template-columns: subgrid;
@@ -971,7 +1004,7 @@
 }
 
 .matrix-narrow .matrix-choice,
-.runner-wide .matrix-choice {
+.runner-wide .matrix-fits .matrix-choice {
   position: relative;
   justify-content: center;
   min-height: 48px;
@@ -979,7 +1012,7 @@
 
 /* The column's head names the cell for the eye; a screen reader still hears it on each one. */
 .matrix-narrow .matrix-choice-label,
-.runner-wide .matrix-choice-label {
+.runner-wide .matrix-fits .matrix-choice-label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -998,8 +1031,9 @@
   flex-direction: column;
   align-items: flex-start;
   max-width: 100%;
-  margin: 0 2px;
-  vertical-align: middle;
+  /* Hung from the line's top, its 36px list in the middle of the line: centered, the correct answer opening under the list would lift it. */
+  margin: calc((2.6em - 36px) / 2) 2px 0;
+  vertical-align: top;
   line-height: normal;
 }
 

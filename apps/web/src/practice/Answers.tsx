@@ -1,9 +1,10 @@
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import { Icon } from "../components/Icon";
+import { useAtLeastWide } from "../shell/useAtLeastWide";
 import { Markable } from "./highlight/Markable";
 import { HotspotAnswer } from "./HotspotAnswer";
 import { ChoiceMark, ClozeNotes, CorrectAnswer, HighlightNotes } from "./Reasons";
-import { markText, orderResult, revealState } from "./reveal";
+import { markText, orderResult, reasonId, revealState } from "./reveal";
 import {
   choiceLetter,
   clozeParts,
@@ -227,6 +228,7 @@ function OptionList({
               role={multi ? "checkbox" : "radio"}
               aria-checked={selected}
               aria-disabled={out || undefined}
+              aria-describedby={revealed && wordsBeside && option.why ? reasonId(original) : undefined}
               className={[choiceClass(revealed, selected, correct), onStrike ? "choice-strikeable" : ""].filter(Boolean).join(" ")}
               onClick={() => {
                 if (!revealed && !out) onPick(original);
@@ -240,7 +242,7 @@ function OptionList({
                   : undefined
               }
             >
-              <ChoiceLetter letter={letter} badge={revealed && selected ? (correct ? "check" : "x") : null} />
+              <ChoiceLetter letter={letter} badge={revealed && selected ? (correct ? "check" : "x") : null} keepLetter={wordsBeside} />
               <span className="choice-body">
                 <span className="choice-text">
                   <Markable piece={`option:${String(original)}`} text={option.t} />
@@ -419,9 +421,14 @@ function MatchList({
 /** Column names this short leave room for the row's own words, two to a phone's width. */
 const SHORT_COLUMN = 14;
 
+/** The least a table keeps for a row's words, and for a column's name over its marks. */
+const ROW_WORDS = 140;
+const COLUMN_WORDS = 72;
+
 /**
  * A matrix as one table: the rows' findings, the column names across the top and a mark in each cell.
- * A phone keeps the table for two short columns; more, or longer names, go under each row by name.
+ * A phone keeps the table for two short columns; more, or longer names, go under each row by name,
+ * as they do on a wide screen where the question's column cannot hold them all.
  */
 function MatrixTable({
   id,
@@ -444,8 +451,14 @@ function MatrixTable({
   onPick: (row: number, column: string) => void;
 }) {
   const narrow = columns.length <= 2 && columns.every((column) => column.length <= SHORT_COLUMN);
+  const table = useRef<HTMLDivElement>(null);
+  const fits = useAtLeastWide(table, ROW_WORDS + columns.length * COLUMN_WORDS);
   return (
-    <div className={narrow ? "matrix matrix-narrow" : "matrix"} style={{ "--matrix-columns": String(columns.length) } as CSSProperties}>
+    <div
+      ref={table}
+      className={["matrix", narrow ? "matrix-narrow" : "", fits ? "matrix-fits" : ""].filter(Boolean).join(" ")}
+      style={{ "--matrix-columns": String(columns.length) } as CSSProperties}
+    >
       <div className="matrix-head" aria-hidden="true">
         <span />
         {columns.map((column) => (
@@ -606,8 +619,23 @@ function Picker({
   );
 }
 
-/** A choice's letter, or once it is checked, a filled check or cross on the one she picked. */
-function ChoiceLetter({ letter, badge }: { letter: string; badge: "check" | "x" | null }) {
+/**
+ * A choice's letter, or once it is checked, a filled check or cross on the one she picked. Where the
+ * reasons beside it go by letter, the letter stays and the mark goes where the strike control was.
+ */
+function ChoiceLetter({ letter, badge, keepLetter }: { letter: string; badge: "check" | "x" | null; keepLetter: boolean }) {
+  if (badge && keepLetter) {
+    return (
+      <>
+        <span className="choice-letter choice-badge" aria-hidden="true">
+          {letter}
+        </span>
+        <span className="choice-outcome" aria-hidden="true">
+          <Icon name={badge} size={20} strokeWidth={2.8} />
+        </span>
+      </>
+    );
+  }
   if (badge) {
     return (
       <span className="choice-letter choice-badge" aria-hidden="true">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { ResultStrip, type StripStep as ResultStep } from "../progress/Bars";
@@ -21,7 +21,10 @@ export function RunnerShell({
   trailing,
   layout = "question",
   beside,
+  notice,
   footer,
+  partRef,
+  partHeight,
   children,
 }: {
   wide: boolean;
@@ -37,7 +40,12 @@ export function RunnerShell({
   /** One column for a question, one with the column beside it kept free for the explanation, or the results. */
   layout?: "question" | "split" | "summary";
   beside?: ReactNode;
+  /** A line over the footer's own row, in sight wherever the question is scrolled to. */
+  notice?: ReactNode;
   footer?: ReactNode;
+  partRef?: Ref<HTMLDivElement>;
+  /** The least height the question keeps beside its explanation. */
+  partHeight?: number | undefined;
   children: ReactNode;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -78,12 +86,15 @@ export function RunnerShell({
       </div>
       <div className="runner-scroll" ref={scroller}>
         <div className="runner-column">
-          <div className="runner-part">{children}</div>
+          <div className="runner-part" ref={partRef} style={layout === "split" ? { minHeight: partHeight } : undefined}>
+            {children}
+          </div>
           {beside}
         </div>
       </div>
       {footer ? (
         <div className="runner-footer">
+          {notice ? <div className="runner-footer-inner runner-notice">{notice}</div> : null}
           <div className="runner-footer-inner">{footer}</div>
         </div>
       ) : null}

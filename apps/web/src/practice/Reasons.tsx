@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { HotspotNotes } from "./HotspotAnswer";
 import { choiceLetter, type Draft, type HighlightSegment, type Layout, type LoadedQuestion } from "./model";
-import { markText, orderResult, revealState, type Outcome } from "./reveal";
+import { markText, orderResult, reasonId, revealState, type Outcome } from "./reveal";
 
 /** How each part of a checked answer came out and why, for the column beside answers drawn with wordsBeside. */
 export function AnswerReasons({ loaded, layout, draft }: { loaded: LoadedQuestion; layout: Layout; draft: Draft }) {
@@ -31,7 +31,7 @@ function reasonNotes({ question }: LoadedQuestion, layout: Layout, draft: Draft)
             const correct = option.ok === true;
             if (!option.why && !selected && !correct) return null;
             return (
-              <Note key={original} outcome={revealState(selected, correct)} name={choiceLetter(position)} why={option.why}>
+              <Note key={original} outcome={revealState(selected, correct)} name={choiceLetter(position)} spokenName={option.t} why={option.why} whyId={reasonId(original)}>
                 <ChoiceMark selected={selected} correct={correct} />
               </Note>
             );
@@ -96,12 +96,34 @@ function reasonNotes({ question }: LoadedQuestion, layout: Layout, draft: Draft)
   }
 }
 
-function Note({ outcome, name, why, children }: { outcome: Outcome; name: string; why?: string | undefined; children: ReactNode }) {
+function Note({
+  outcome,
+  name,
+  spokenName,
+  why,
+  whyId,
+  children,
+}: {
+  outcome: Outcome;
+  name: string;
+  /** Said in place of the name, where the name is a letter a screen reader has not heard. */
+  spokenName?: string;
+  why?: string | undefined;
+  whyId?: string;
+  children: ReactNode;
+}) {
   return (
     <li className={`segment-note segment-note-${outcome}`}>
-      <span className="choice-text">{name}</span>
+      <span className="choice-text" aria-hidden={spokenName ? true : undefined}>
+        {name}
+      </span>
+      {spokenName ? <span className="sr-only">{spokenName}</span> : null}
       {children}
-      {why ? <span className="choice-reason">{why}</span> : null}
+      {why ? (
+        <span className="choice-reason" id={whyId}>
+          {why}
+        </span>
+      ) : null}
     </li>
   );
 }

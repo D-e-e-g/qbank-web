@@ -89,6 +89,11 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
   const attempt = session.attempts[session.index];
   const score = attempt ? scoreOf(attempt) : null;
 
+  // The guess box and an answer's own controls leave once it is checked. The question keeps the height
+  // it had, or one scrolled to its end would have less to scroll and drop.
+  const part = useRef<HTMLDivElement>(null);
+  const [partHeight, setPartHeight] = useState<number>();
+
   // The answer on its way: what was sent, never the answer area as it is now. Each of these stays the
   // same value for as long as the question is being checked, so the answer is posted once. Leaving
   // the runner does not stop its retries: the answer is still saved once the connection is back.
@@ -124,6 +129,7 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
           void refreshCatalog();
           void reloadCourse(courseId);
         }
+        setPartHeight(part.current?.offsetHeight);
         dispatch({ type: "checked", clientAttemptId, score: saved });
       },
       (caught: unknown) => {
@@ -181,6 +187,20 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
             </aside>
           ) : null
         }
+        partRef={part}
+        partHeight={revealed ? partHeight : undefined}
+        notice={
+          phase.phase === "checking" && phase.retrying ? (
+            <p className="status-banner" role="status">
+              <Icon name="clock" size={16} />
+              <span>No connection. Your answer is saved as soon as you are back online.</span>
+            </p>
+          ) : session.error ? (
+            <p className="form-error" role="alert">
+              {session.error}
+            </p>
+          ) : null
+        }
         footer={
           revealed ? (
             <>
@@ -235,14 +255,6 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
                 }
           }
         />
-        {/* Under the answers: these come and go around a check, and the answers stay where they were picked. */}
-        {session.error ? <p className="form-error">{session.error}</p> : null}
-        {phase.phase === "checking" && phase.retrying ? (
-          <p className="status-banner" role="status">
-            <Icon name="clock" size={16} />
-            <span>No connection. Your answer is saved as soon as you are back online.</span>
-          </p>
-        ) : null}
         {revealed ? null : (
           <GuessRow
             checked={attempt.guessed}
