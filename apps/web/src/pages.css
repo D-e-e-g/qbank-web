@@ -288,7 +288,7 @@
 .amount-text {
   font: var(--text-caption);
   color: var(--text-2);
-  white-space: nowrap;
+  text-align: right;
 }
 
 .amount .result-bar {
@@ -418,13 +418,15 @@
 
 .group-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-height: 28px;
 }
 
+/* With larger text the actions go under the name before it breaks inside its words. */
 .group-heading-title {
-  flex: 1;
+  flex: 1 1 8em;
   min-width: 0;
   margin: 0;
   font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);

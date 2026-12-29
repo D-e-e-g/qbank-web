@@ -423,12 +423,14 @@ body,
 
 .segments {
   display: flex;
+  flex-wrap: wrap;
   padding: 3px;
   border-radius: 11px;
   background: var(--surface-pressed);
 }
 
-/* Segments share the width equally, but one grows to fit its label rather than wrap it, like iOS. */
+/* Segments share the width equally, but one grows to fit its label rather than wrap it, like iOS.
+   With larger text, those that do not fit go on a second line. */
 .segment {
   flex: 1;
   min-height: 34px;

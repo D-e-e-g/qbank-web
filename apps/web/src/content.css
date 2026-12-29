@@ -70,7 +70,8 @@
   width: 100%;
   min-height: 56px;
   margin: 0;
-  padding: 27px 14px 8px;
+  /* Clears the label over it, whose 18px line is this many em here, so both grow with larger text. */
+  padding: calc(9px + 1.125em) 14px 8px;
   border: none;
   border-radius: 0;
   background: transparent;
@@ -117,7 +118,12 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  padding: 29px 14px 10px;
+  padding: 9px 14px 10px;
+}
+
+.form-row-waiting .form-row-label {
+  position: static;
+  margin-bottom: -6px;
 }
 
 /* Import: two numbered steps, side by side where the column has room. A picture being marked needs the whole width. */
@@ -160,12 +166,14 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 26px;
-  height: 26px;
+  /* 26px at this 14px text, and larger with larger text. */
+  width: calc(26em / 14);
+  height: calc(26em / 14);
   border-radius: 50%;
   background: var(--text-1);
   color: var(--bg);
   font-size: 14px;
+  line-height: 1;
 }
 
 .import-next {
