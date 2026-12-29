@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode, type Ref } from "react";
+import { useContext, useEffect, useRef, type ReactNode, type Ref } from "react";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { ResultStrip, type StripStep as ResultStep } from "../progress/Bars";
+import { ShellSlotsContext } from "../shell/slots-context";
 
 /**
  * The runner's frame: a header with the question count and the set's strip, the scrolling question,
@@ -52,6 +53,7 @@ export function RunnerShell({
   useEffect(() => {
     scroller.current?.scrollTo(0, 0);
   }, [count]);
+  const { setToast } = useContext(ShellSlotsContext);
   const ends = leading !== undefined || trailing !== undefined;
   return (
     <div className={`${wide ? "runner runner-wide" : "runner"} runner-${layout}`}>
@@ -92,6 +94,7 @@ export function RunnerShell({
           {beside}
         </div>
       </div>
+      <div ref={setToast} className="runner-toast" />
       {footer ? (
         <div className="runner-footer">
           {notice ? <div className="runner-footer-inner runner-notice">{notice}</div> : null}

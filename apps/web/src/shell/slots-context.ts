@@ -8,6 +8,8 @@ import { createContext } from "react";
 export interface ShellSlots {
   bar: HTMLElement | null;
   toast: HTMLElement | null;
+  /** A runner places the card itself, over its footer. */
+  setToast: (element: HTMLElement | null) => void;
 }
 
-export const ShellSlotsContext = createContext<ShellSlots>({ bar: null, toast: null });
+export const ShellSlotsContext = createContext<ShellSlots>({ bar: null, toast: null, setToast: () => undefined });

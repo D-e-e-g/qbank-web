@@ -43,7 +43,7 @@ export function AppShell({ role }: { role: Role }) {
   }, []);
   const [bar, setBar] = useState<HTMLElement | null>(null);
   const [toast, setToast] = useState<HTMLElement | null>(null);
-  const slots = useMemo(() => ({ bar, toast }), [bar, toast]);
+  const slots = useMemo(() => ({ bar, toast, setToast }), [bar, toast]);
   const route = matchRoute(pathname);
   const detail = useMemo(() => matchDetail(pathname), [pathname]);
   const search = useSearch();
@@ -157,7 +157,7 @@ export function AppShell({ role }: { role: Role }) {
                     </div>
                   )}
                 </main>
-                <div ref={setToast} className="shell-toast" />
+                {runner ? null : <div ref={setToast} />}
               </div>
               <div ref={setBar} className="shell-bar" />
             </div>
