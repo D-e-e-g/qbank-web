@@ -1,4 +1,19 @@
 import type { CourseDetail, CourseExam, CourseFolder, SetSummary } from "../api";
+import type { FolderChoice } from "../make/states";
+
+/** The folder the server files a set under when she picks none. */
+export const UNSORTED = "Unsorted";
+
+/** The course's own Unsorted folder, once an import has made one. */
+export function unsortedFolder(course: CourseDetail | null): CourseFolder | null {
+  return course?.folders.find((folder) => folder.examPageId === null && folder.name === UNSORTED) ?? null;
+}
+
+/** Said under Import's and Make questions' fields while the set goes to Unsorted. */
+export function unsortedHint(course: CourseDetail | null, choice: FolderChoice): string | null {
+  if (choice.kind !== "unsorted") return null;
+  return unsortedFolder(course) === null ? "Unsorted is a new folder. You can move the set later." : "You can move the set later.";
+}
 
 /** How far she is through some practice sets: nothing answered, some, or every question. */
 export type FolderState = "fresh" | "started" | "done";

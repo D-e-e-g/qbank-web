@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ToastArea } from "../shell/slots";
 import { Icon, type IconName } from "./Icon";
 
 /** What a change on Home said, and how to take it back. A refusal has no Undo. */
@@ -31,7 +32,7 @@ export function Notice({ notice, onDismiss }: { notice: NoticeMessage | null; on
   }, [notice, held, onDismiss]);
 
   return (
-    <div className="undo-toast-wrap" role="status">
+    <ToastArea>
       {notice === null ? null : (
         <div
           className="undo-toast"
@@ -76,6 +77,6 @@ export function Notice({ notice, onDismiss }: { notice: NoticeMessage | null; on
           </button>
         </div>
       )}
-    </div>
+    </ToastArea>
   );
 }

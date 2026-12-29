@@ -6,7 +6,8 @@ import { kindWords } from "../course/pages";
 import { navigate } from "../router";
 import { AnswerArea } from "../practice/Answers";
 import { RationaleImages, StemExhibits } from "../practice/Exhibits";
-import { FORMAT_LABELS, draftFromResponse, hasText, initialDraft, questionTitle, readLayout, type LoadedQuestion } from "../practice/model";
+import { draftFromResponse, hasText, initialDraft, readLayout, type LoadedQuestion } from "../practice/model";
+import { QuestionResult } from "../practice/QuestionResult";
 import { MeterList, ScoreSummary } from "../practice/ResultCharts";
 import type { LoadedExam } from "./ExamScreen";
 import { foldersText, practiceFoldersText } from "./names";
@@ -66,7 +67,7 @@ export function ExamResultView({ exam, wide }: { exam: LoadedExam; wide: boolean
           <Breakdown title="By folder" rows={result.byFolder} />
           <Breakdown title="By clinical judgment step" rows={result.byStep} />
           <section className="result-section">
-            <h2 className="result-heading">Questions</h2>
+            <h2 className="group-header">Questions</h2>
             <div className="result-list">
               {exam.questions.map((question, index) => {
                 const item = itemById.get(question.id);
@@ -94,7 +95,7 @@ function Breakdown({ title, rows }: { title: string; rows: ExamBreakdownRow[] })
   if (rows.length === 0) return null;
   return (
     <section className="result-section">
-      <h2 className="result-heading">{title}</h2>
+      <h2 className="group-header">{title}</h2>
       <MeterList label={title} rows={rows} />
     </section>
   );
@@ -104,32 +105,26 @@ function ResultQuestion({ question, item, position }: { question: LoadedQuestion
   const layout = readLayout(question.question, item.shuffle);
   const draft = draftFromResponse(question.question, item.response) ?? initialDraft(question.question, layout);
   const answered = item.status !== "unanswered";
-  const tone = answered && item.guessed ? "guessed" : item.status;
   return (
-    <details className="result-question">
-      <summary>
-        <span className="order-pos">{position}</span>
-        <span className="result-question-copy">
-          <span className="choice-text question-title">{questionTitle(question)}</span>
-          <span className="course-meta">
-            {FORMAT_LABELS[question.question.type]} · {item.points} of {item.maxPoints}
-          </span>
-        </span>
-        <span className={`result-mark result-mark-${tone}`}>{markText(item)}</span>
-      </summary>
-      <div className="result-detail">
-        {hasText(question.stem) ? <p className="runner-prose">{question.stem}</p> : null}
-        <StemExhibits loaded={question} />
-        <p className="runner-prose">
-          <strong>{question.ask}</strong>
-        </p>
-        {answered ? null : <p className="note">Not answered. The right answer is marked below.</p>}
-        <AnswerArea loaded={question} layout={layout} draft={draft} revealed onDraft={() => undefined} />
-        {hasText(question.rationale) ? <p className="runner-prose">{question.rationale}</p> : null}
-        <RationaleImages loaded={question} />
-        {hasText(question.takeaway) ? <p className="takeaway runner-prose">{question.takeaway}</p> : null}
-      </div>
-    </details>
+    <QuestionResult
+      question={question}
+      position={position}
+      outcome={item.status === "unanswered" ? "none" : item.status}
+      label={item.label}
+      points={{ got: item.points, max: item.maxPoints }}
+      guessed={answered && item.guessed}
+    >
+      {hasText(question.stem) ? <p className="runner-prose">{question.stem}</p> : null}
+      <StemExhibits loaded={question} />
+      <p className="runner-prose">
+        <strong>{question.ask}</strong>
+      </p>
+      {answered ? null : <p className="note">Not answered. The right answer is marked below.</p>}
+      <AnswerArea loaded={question} layout={layout} draft={draft} revealed onDraft={() => undefined} />
+      {hasText(question.rationale) ? <p className="runner-prose">{question.rationale}</p> : null}
+      <RationaleImages loaded={question} />
+      {hasText(question.takeaway) ? <p className="takeaway runner-prose">{question.takeaway}</p> : null}
+    </QuestionResult>
   );
 }
 
@@ -138,9 +133,4 @@ function bankWrongText(count: number): string {
   const one = count === 1;
   const lead = `${String(count)} exam-bank ${one ? "question" : "questions"} you got wrong ${one ? "stays" : "stay"} out of Review.`;
   return `${lead} Turn on Wrong questions only to take ${one ? "it" : "them"} again.`;
-}
-
-/** The server's mark, "Not answered" included, with the guess she flagged. */
-function markText(item: ExamItemResult): string {
-  return item.guessed && item.status !== "unanswered" ? `Guessed - ${item.label}` : item.label;
 }

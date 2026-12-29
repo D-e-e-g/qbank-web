@@ -8,7 +8,6 @@ import { useCourse, useCourseNaming } from "../course/useCourse";
 import { useUndoList } from "../course/useUndoList";
 import { foldersText } from "../exam/names";
 import { Screen } from "../shell/Screen";
-import { ShellLink } from "../shell/ShellLink";
 import { when } from "../when";
 
 /**
@@ -19,7 +18,7 @@ import { when } from "../when";
  */
 export function DeletedScreen({ courseId }: { courseId: string }) {
   const { course } = useCourse(courseId);
-  const { name, words } = useCourseNaming(courseId, course);
+  const { title, words } = useCourseNaming(courseId, course);
   const version = useCourseVersion(courseId);
   const read = useCallback(() => recentlyDeleted(courseId), [courseId]);
   const { list: deleted, loadError, error, done, busy, undo } = useUndoList<RecentlyDeleted>(read, version, () => {
@@ -34,10 +33,7 @@ export function DeletedScreen({ courseId }: { courseId: string }) {
   const days = deleted?.undoDays ?? 30;
 
   return (
-    <Screen title="Recently deleted">
-      <ShellLink to={`/course/${courseId}`} className="text-action" current={false}>
-        {name ?? "Course"}
-      </ShellLink>
+    <Screen title="Recently deleted" eyebrow={title ?? undefined} back={{ to: `/course/${courseId}`, label: title ?? words.Container, wide: true }}>
       <p className="note">
         What you deleted in this {words.container} in the last {days} days. Undo brings each back as it was, with your answers counting again.
       </p>

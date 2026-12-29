@@ -411,6 +411,11 @@ export function hasRationale(loaded: LoadedQuestion): boolean {
   return hasText(loaded.rationale) || loaded.images.some((image) => image.at === "rationale");
 }
 
+/** Whether a checked question has anything to show in Explanation. */
+export function hasExplanation(loaded: LoadedQuestion): boolean {
+  return hasRationale(loaded) || hasText(loaded.takeaway) || loaded.terms.length > 0;
+}
+
 function readLoadedQuestion(value: unknown): LoadedQuestion | null {
   if (!isRecord(value) || typeof value.id !== "string" || typeof value.publicId !== "string") return null;
   if (typeof value.position !== "number" || typeof value.type !== "string" || typeof value.topic !== "string") return null;

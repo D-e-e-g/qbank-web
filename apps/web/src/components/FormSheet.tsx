@@ -23,6 +23,7 @@ export function FormSheet({
   children: ReactNode;
 }) {
   const titleId = useId();
+  const formId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
 
   // A field that asked for focus keeps it; otherwise the sheet takes it, so Escape and VoiceOver start here.
@@ -65,12 +66,14 @@ export function FormSheet({
           <h2 id={titleId} className="sheet-head-title">
             {title}
           </h2>
-          <button type="button" className="sheet-head-action sheet-head-done" disabled={busy} onClick={onDone}>
+          <button type="submit" form={formId} className="sheet-head-action sheet-head-done" disabled={busy}>
             {doneLabel}
           </button>
         </div>
         <form
+          id={formId}
           className="sheet-body"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             if (!busy) onDone();

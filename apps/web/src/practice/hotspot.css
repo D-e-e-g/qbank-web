@@ -16,9 +16,9 @@
 .hotspot-stage {
   /* Over the picture the strong colors hold in both themes. A picture is usually light (a drawing
      on white), where the dark theme's paler green and red would wash out under a white check. */
-  --picture-tint: var(--accent-600);
-  --picture-correct: var(--sage-600);
-  --picture-wrong: var(--brick-600);
+  --picture-tint: #4F3DD8;
+  --picture-correct: #1F8A4E;
+  --picture-wrong: #C8372A;
   position: relative;
   display: inline-block;
   max-width: 100%;
@@ -38,7 +38,7 @@
 }
 
 .hotspot-stage:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--tint);
   outline-offset: 3px;
 }
 
@@ -50,8 +50,8 @@
   height: auto;
   /* The hairline is drawn over the picture's edge, never beside it: a border would shift the picture
      inside the frame the areas and marks are placed in. */
-  outline: 0.5px solid var(--separator);
-  outline-offset: -0.5px;
+  outline: 1px solid var(--separator);
+  outline-offset: -1px;
   border-radius: var(--radius-sm);
   /* Transparent PNG and SVG drawings are usually made for a white page. */
   background: #fff;
@@ -137,7 +137,7 @@
   padding: 0 4px;
   box-sizing: border-box;
   border-radius: var(--radius-pill);
-  background: var(--paper-850, #1f1c18);
+  background: #15122A;
   box-shadow: 0 0 0 1.5px #fff;
   color: #fff;
   font: var(--weight-semibold) var(--size-caption-2) / 18px var(--font-ui);
@@ -198,15 +198,15 @@
 }
 
 .hotspot-action:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
   border-radius: 4px;
 }
 
 .hotspot-legend {
   /* The legend shows the marks and areas in the colors the picture has them. */
-  --picture-correct: var(--sage-600);
-  --picture-wrong: var(--brick-600);
+  --picture-correct: #1F8A4E;
+  --picture-wrong: #C8372A;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
@@ -219,7 +219,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-mono);
+  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
   color: var(--text-2);
 }
 
@@ -351,12 +351,12 @@
 }
 
 .hotspot-zoom-button:disabled {
-  color: var(--text-4);
+  color: var(--text-3);
   cursor: default;
 }
 
 .hotspot-zoom-button:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 

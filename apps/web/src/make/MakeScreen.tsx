@@ -3,16 +3,17 @@ import { api, type CourseDetail, type QuestionJob, type QuestionLevel, type Ques
 import { courseMenu, courseStanding, useCatalog, type Catalog, type CourseLink } from "../catalog";
 import { Button } from "../components/Button";
 import { CourseFieldWaiting } from "../components/CourseFieldWaiting";
+import { CourseSelect } from "../components/CourseSelect";
 import { FolderPicker } from "../components/FolderPicker";
+import { FormRows } from "../components/FormRows";
+import { unsortedHint } from "../course/folders";
 import { Icon } from "../components/Icon";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { Switch } from "../components/Switch";
 import { TextField } from "../components/TextField";
 import { courseLine } from "../course/pages";
 import { makeJobPath, readMakeQuery, redirect, useSearch } from "../router";
-import { CourseOptions } from "../screens/ImportScreen";
 import { Screen } from "../shell/Screen";
-import { ShellLink } from "../shell/ShellLink";
 import { fileBase64, fileMediaType, jpegBase64 } from "./files";
 import {
   buildJob,
@@ -187,33 +188,28 @@ export function MakeScreen() {
   // A fresh visit while the server says no: the same sentence the Add tab shows, and no form.
   if (status && !canMake(status) && !keep) {
     return (
-      <Screen title="Make questions">
-        <ShellLink to="/import" className="text-action" current={false}>
-          Import
-        </ShellLink>
+      <Screen title="Make questions" back={{ to: "/import", label: "Import", wide: true }}>
         <p className="note">{status.reason}</p>
       </Screen>
     );
   }
 
   return (
-    <Screen title={step === "level" ? "Level and count" : "Your material"}>
-      <p className="make-step">{step === "level" ? stepText(2, 4) : stepText(1, copies ? 2 : 4)}</p>
-      {step === "material" ? (
-        <ShellLink to="/import" className="text-action" current={false}>
-          Import
-        </ShellLink>
-      ) : (
-        <button
-          type="button"
-          className="text-action"
-          onClick={() => {
-            setStep("material");
-          }}
-        >
-          Your material
-        </button>
-      )}
+    <Screen
+      title={step === "level" ? "Level and count" : "Your material"}
+      eyebrow={step === "level" ? stepText(2, 4) : stepText(1, copies ? 2 : 4)}
+      back={
+        step === "material"
+          ? { to: "/import", label: "Import", wide: true }
+          : {
+              onBack: () => {
+                setStep("material");
+              },
+              label: "Your material",
+              wide: true,
+            }
+      }
+    >
       {step === "material" ? (
         <MaterialStep
           draft={draft}
@@ -286,6 +282,7 @@ function MaterialStep({
   onPhotoProblem: (message: string) => void;
 }) {
   const photoInput = useId();
+  const where = unsortedHint(course, draft.folder);
   const addPhotos = (list: FileList | null) => {
     const files = list ? [...list] : [];
     if (files.length === 0) return;
@@ -420,36 +417,19 @@ function MaterialStep({
           />
         </label>
       ) : null}
-      <div className="form-grid">
+      <FormRows>
         {menuReady ? (
-          <label className="field">
-            <span className="field-label">Course</span>
-            <select
-              className="control"
-              aria-label="Course"
-              value={known ? (draft.courseId ?? "") : ""}
-              onChange={(event) => {
-                const courseId = event.target.value === "" ? null : event.target.value;
-                onChange((current) => ({ ...current, courseId, folder: { kind: "unsorted" }, newFolder: "" }));
-              }}
-            >
-              {courses.length === 0 && topics.length === 0 ? <option value="">No courses yet</option> : null}
-              {topics.length === 0 ? (
-                <CourseOptions courses={courses} />
-              ) : (
-                <>
-                  {courses.length === 0 ? null : (
-                    <optgroup label="Courses">
-                      <CourseOptions courses={courses} />
-                    </optgroup>
-                  )}
-                  <optgroup label="Study topics">
-                    <CourseOptions courses={topics} />
-                  </optgroup>
-                </>
-              )}
-            </select>
-          </label>
+          <CourseSelect
+            courses={courses}
+            topics={topics}
+            value={known ? (draft.courseId ?? "") : ""}
+            onChange={(next) => {
+              const courseId = next === "" ? null : next;
+              onChange((current) => ({ ...current, courseId, folder: { kind: "unsorted" }, newFolder: "" }));
+            }}
+          >
+            {courses.length === 0 && topics.length === 0 ? <option value="">No courses yet</option> : null}
+          </CourseSelect>
         ) : (
           <CourseFieldWaiting catalog={catalog} />
         )}
@@ -465,7 +445,8 @@ function MaterialStep({
             onChange((current) => ({ ...current, newFolder }));
           }}
         />
-      </div>
+      </FormRows>
+      {where === null ? null : <p className="group-footer">{where}</p>}
       {copies ? (
         <TwinRow
           checked={draft.examTwins}

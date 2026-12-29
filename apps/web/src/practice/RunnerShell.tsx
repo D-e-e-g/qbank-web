@@ -1,11 +1,13 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
+import { ResultStrip, type StripStep as ResultStep } from "../progress/Bars";
 
 /**
- * The runner's frame: a header with the question count and a progress bar, the scrolling
- * question column, and a pinned footer. Practice closes from the leading X; an exam puts its
- * own controls at both ends of the header. With `strip`, the bar is one step per question.
+ * The runner's frame: a header with the question count and the set's strip, the scrolling question,
+ * and a pinned footer. Practice closes from the leading X; an exam puts its own controls at both
+ * ends of the header. `beside` opens a second column next to the question where there is room, and
+ * follows it on a narrow screen.
  */
 export function RunnerShell({
   wide,
@@ -13,9 +15,12 @@ export function RunnerShell({
   count,
   progress = 0,
   strip,
+  current,
   onClose,
   leading,
   trailing,
+  layout = "question",
+  beside,
   footer,
   children,
 }: {
@@ -24,9 +29,14 @@ export function RunnerShell({
   count: string;
   progress?: number;
   strip?: readonly StripStep[] | undefined;
+  /** The question on screen, from 0; without it, the strip's own `now`. */
+  current?: number;
   onClose?: () => void;
   leading?: ReactNode;
   trailing?: ReactNode;
+  /** How wide the content and the footer run: one question, a checked one beside its explanation, or the results. */
+  layout?: "question" | "checked" | "summary";
+  beside?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
 }) {
@@ -36,7 +46,7 @@ export function RunnerShell({
   }, [count]);
   const ends = leading !== undefined || trailing !== undefined;
   return (
-    <div className={wide ? "runner runner-wide" : "runner"}>
+    <div className={`${wide ? "runner runner-wide" : "runner"} runner-${layout}`}>
       <div className="runner-top">
         <div className={ends ? "runner-header runner-header-ends" : "runner-header"}>
           <div className="runner-leading">
@@ -53,27 +63,24 @@ export function RunnerShell({
           </div>
           <div className="runner-trailing">{trailing}</div>
         </div>
-        <div
-          className="runner-progress"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress * 100)}
-          aria-label="Progress"
-        >
-          {strip ? (
-            <div className="runner-strip" style={{ "--strip-gap": stripGap(strip.length) } as CSSProperties}>
-              {strip.map((step, index) => (
-                <span key={index} className={`runner-strip-step runner-strip-${step}`} />
-              ))}
-            </div>
-          ) : (
-            <div className="runner-progress-fill" style={{ width: `${String(Math.round(progress * 100))}%` }} />
-          )}
-        </div>
+        {strip === undefined ? null : (
+          <div
+            className="runner-progress"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress * 100)}
+            aria-label="Progress"
+          >
+            <ResultStrip steps={strip.map((step) => (step === "now" ? "todo" : step))} current={current ?? strip.indexOf("now")} />
+          </div>
+        )}
       </div>
       <div className="runner-scroll" ref={scroller}>
-        <div className="runner-column">{children}</div>
+        <div className="runner-column">
+          <div className="runner-part">{children}</div>
+          {beside}
+        </div>
       </div>
       {footer ? (
         <div className="runner-footer">
@@ -84,15 +91,5 @@ export function RunnerShell({
   );
 }
 
-/**
- * One question on the progress strip. In practice a checked question shows its result (right,
- * partial, missed); a timed exam shows only answered and skipped, never right or wrong.
- */
-export type StripStep = "right" | "partial" | "missed" | "answered" | "skipped" | "now" | "todo";
-
-/** Steps keep a gap while each stays wide enough to read; a long set becomes one continuous bar. */
-function stripGap(count: number): string {
-  if (count <= 40) return "2px";
-  if (count <= 100) return "1px";
-  return "0px";
-}
+/** One question on a runner's strip. `now` is the one on screen while it has nothing to show yet. */
+export type StripStep = ResultStep | "now";

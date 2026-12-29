@@ -7,13 +7,14 @@ const SET = "3e4f5a6b-7c8d-4e9f-8a0b-2c3d4e5f6a7b";
 const SET_PATH = `/api/practice-sets/${SET}`;
 const COURSE_PATH = `/api/courses/${COURSE}`;
 
-const setSource: PracticeSource = { kind: "set", key: SET, loadPath: SET_PATH, closeTo: `/course/${COURSE}`, closeLabel: "Back to course" };
+const setSource: PracticeSource = { kind: "set", key: SET, loadPath: SET_PATH, closeTo: `/course/${COURSE}`, closeLabel: "Back to course", folderId: null };
 const reviewSource: PracticeSource = {
   kind: "review",
   key: "review",
   loadPath: `/api/courses/${COURSE}/review/practice`,
   closeTo: `/course/${COURSE}/review`,
   closeLabel: "Back to Review",
+  folderId: null,
 };
 
 const question = {

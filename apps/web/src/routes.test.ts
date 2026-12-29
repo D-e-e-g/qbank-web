@@ -3,7 +3,7 @@ import { inSection, matchRoute, navigationFor } from "./routes";
 
 describe("Connect an agent", () => {
   it("opens from Settings at its own address, and is not in the navigation", () => {
-    expect(matchRoute("/settings/agents")).toMatchObject({ label: "Connect an agent", width: "reading" });
+    expect(matchRoute("/settings/agents")).toMatchObject({ label: "Connect an agent" });
     expect(matchRoute("/settings/agents/")).toMatchObject({ label: "Connect an agent" });
     expect(navigationFor("student").map((route) => route.path)).not.toContain("/settings/agents");
     expect(navigationFor("admin").map((route) => route.path)).not.toContain("/settings/agents");
@@ -29,7 +29,7 @@ describe("Make questions", () => {
 
 describe("Home's Recently deleted", () => {
   it("opens from Home at its own address, keeps Home selected, and is not in the navigation", () => {
-    expect(matchRoute("/deleted")).toMatchObject({ label: "Recently deleted", width: "reading" });
+    expect(matchRoute("/deleted")).toMatchObject({ label: "Recently deleted" });
     expect(inSection("/deleted", "/")).toBe(true);
     expect(inSection("/deleted", "/settings")).toBe(false);
     expect(navigationFor("student").map((route) => route.path)).not.toContain("/deleted");

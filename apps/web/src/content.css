@@ -18,7 +18,7 @@
 }
 
 .field-label {
-  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-mono);
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
   color: var(--text-2);
 }
 
@@ -43,9 +43,164 @@
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text-1);
-  box-shadow: inset 0 0 0 0.5px var(--separator-strong);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
   font: var(--text-body);
   font-size: 16px;
+}
+
+/* Fields as the rows of one card. The control fills its row, label included, so a tap anywhere on it opens the menu or starts the typing. */
+.form-rows {
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.form-row {
+  position: relative;
+  display: block;
+  min-height: 56px;
+}
+
+.form-row + .form-row {
+  border-top: 1px solid var(--separator);
+}
+
+.form-row-label {
+  position: absolute;
+  top: 9px;
+  left: 14px;
+  right: 14px;
+  font: var(--text-footnote);
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.form-row-control {
+  appearance: none;
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 27px 14px 8px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-1);
+  font: var(--weight-medium) 16px / 21px var(--font-ui);
+}
+
+.form-row-control::placeholder {
+  color: var(--text-3);
+  font-weight: var(--weight-regular);
+}
+
+.form-row-control:focus-visible {
+  outline-offset: -2px;
+}
+
+.form-row:first-child > .form-row-control:focus-visible {
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+}
+
+.form-row:last-child > .form-row-control:focus-visible {
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
+.form-row-select {
+  padding-right: 42px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.form-row > .icon {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  translate: 0 -50%;
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+.form-row-waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 29px 14px 10px;
+}
+
+/* Import: two numbered steps, side by side where the column has room. A picture being marked needs the whole width. */
+.import-steps {
+  container-type: inline-size;
+}
+
+.import-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.import-step,
+.import-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.import-answer {
+  scroll-margin-block: 16px;
+}
+
+.import-answer:empty {
+  display: none;
+}
+
+.import-step-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: var(--weight-semibold) 17px / 22px var(--font-ui);
+  color: var(--text-1);
+}
+
+.import-step-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--text-1);
+  color: var(--bg);
+  font-size: 14px;
+}
+
+.import-next {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.import-next .btn {
+  width: auto;
+}
+
+@container (min-width: 640px) {
+  .import-steps-side .import-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    align-items: start;
+  }
+}
+
+.settings-label {
+  font: var(--weight-medium) 16px / 21px var(--font-ui);
+  color: var(--text-1);
 }
 
 .control-mono {
@@ -58,7 +213,7 @@
 .btn {
   box-sizing: border-box;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 18px;
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -67,7 +222,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: var(--weight-semibold) var(--size-body) / var(--lh-body) var(--font-ui);
+  gap: 8px;
+  font: var(--weight-semibold) 16px / 20px var(--font-ui);
+}
+
+.btn.btn-small {
+  width: auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 14px;
 }
 
 .btn-full {
@@ -88,7 +252,7 @@
 .btn-secondary {
   background: var(--surface);
   color: var(--text-1);
-  box-shadow: inset 0 0 0 0.5px var(--separator-strong);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
 }
 
 .btn-secondary:hover {
@@ -102,9 +266,17 @@
   color: var(--tint);
 }
 
-.btn:disabled {
-  opacity: 0.4;
+.btn:disabled,
+.btn:disabled:hover {
+  background: var(--surface-pressed);
+  color: var(--text-3);
+  box-shadow: none;
   cursor: default;
+}
+
+.btn-plain:disabled,
+.btn-plain:disabled:hover {
+  background: transparent;
 }
 
 .btn:active:not(:disabled) {
@@ -119,7 +291,7 @@
   min-height: 72px;
   padding: 16px;
   border-radius: var(--radius-sm);
-  border: 1px dashed var(--separator-strong);
+  border: 1.5px dashed var(--edge);
   background: var(--surface);
   color: var(--tint);
   cursor: pointer;
@@ -154,15 +326,6 @@
   gap: 6px;
 }
 
-.chip {
-  padding: 3px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  box-shadow: inset 0 0 0 0.5px var(--separator);
-  font: var(--weight-medium) var(--size-caption-1) / var(--lh-caption-1) var(--font-mono);
-  color: var(--text-2);
-}
-
 .ready {
   display: flex;
   flex-direction: column;
@@ -190,7 +353,7 @@
 
 .issues {
   margin: 0;
-  padding: 12px 12px 12px 28px;
+  padding: 12px 14px;
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
@@ -198,9 +361,18 @@
   font: var(--text-footnote);
 }
 
+.issues ul,
+ul.issues {
+  padding-left: 18px;
+}
+
 .issues ul {
   margin: 0;
-  padding-left: 4px;
+}
+
+.issues-error .btn {
+  align-self: flex-start;
+  width: auto;
 }
 
 .issues-error {
@@ -221,7 +393,6 @@
   color: var(--wrong);
 }
 
-.course-card,
 .terms-tile {
   display: flex;
   flex-direction: column;
@@ -229,66 +400,15 @@
   padding: 16px;
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-card);
   text-decoration: none;
   color: inherit;
 }
 
-.course-card:hover,
 .terms-tile:hover {
   text-decoration: none;
   color: inherit;
   background: var(--surface-pressed);
-}
-
-/* A card with a "…": always shown on a touch screen, on hover or focus with a mouse, and while its menu is open. */
-.course-item {
-  position: relative;
-}
-
-.course-item .course-card {
-  padding-right: 52px;
-}
-
-.card-more {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-3);
-  cursor: pointer;
-}
-
-.card-more:hover,
-.card-more[aria-expanded="true"] {
-  background: var(--surface-pressed);
-  color: var(--text-1);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .card-more {
-    opacity: 0;
-    transition: opacity var(--dur-instant) var(--ease-standard);
-  }
-
-  .course-item:hover .card-more,
-  .course-item:focus-within .card-more,
-  .course-item-open .card-more {
-    opacity: 1;
-  }
-}
-
-.course-card-title {
-  font: var(--text-headline);
-  color: var(--text-1);
 }
 
 .course-meta,
@@ -306,41 +426,31 @@
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-card);
 }
 
 .list-group > li {
   position: relative;
 }
 
-/* 50px starts a separator at the text, iOS style: 16px of padding, the 22px icon, and a 12px gap. */
 .list-group > li + li::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 50px;
+  left: 0;
   right: 0;
   z-index: 1;
-  border-top: 0.5px solid var(--separator);
-}
-
-/* A folder's sets have no icon, so their separators start at the padding; in Select, after the check circle. */
-.list-group-sets > li + li::before {
-  left: 16px;
-}
-
-.list-group-picking > li + li::before {
-  left: 52px;
+  border-top: 1px solid var(--separator);
 }
 
 .list-row {
   box-sizing: border-box;
   width: 100%;
-  min-height: 60px;
+  min-height: 52px;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px 10px 16px;
+  padding: 10px 14px;
   border: none;
   background: transparent;
   color: inherit;
@@ -360,6 +470,24 @@ label.list-row:active {
   background: var(--surface-pressed);
 }
 
+button.list-row {
+  cursor: pointer;
+}
+
+button.list-row:active {
+  background: var(--surface-pressed);
+}
+
+.list-row:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* A refusal under the row it answers. */
+.list-row-said {
+  padding: 0 14px 12px;
+}
+
 .list-row:focus-visible {
   outline-offset: -2px;
   border-radius: var(--radius-md);
@@ -368,7 +496,7 @@ label.list-row:active {
 .list-icon {
   display: flex;
   flex-shrink: 0;
-  color: var(--tint);
+  color: var(--text-2);
 }
 
 .list-copy {
@@ -380,7 +508,7 @@ label.list-row:active {
 }
 
 .list-title {
-  font: var(--text-body);
+  font: var(--weight-medium) 16px / 21px var(--font-ui);
   color: var(--text-1);
   overflow-wrap: anywhere;
 }
@@ -402,10 +530,9 @@ label.list-row:active {
   flex-shrink: 0;
   padding: 1px 8px;
   border-radius: var(--radius-pill);
-  background: var(--tint-soft);
-  box-shadow: inset 0 0 0 0.5px var(--tint-soft-border);
-  color: var(--tint);
-  font: var(--weight-medium) var(--size-caption-1) / var(--lh-caption-1) var(--font-mono);
+  background: var(--surface-sunken);
+  color: var(--text-2);
+  font: var(--weight-medium) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
   white-space: nowrap;
 }
 
@@ -419,31 +546,9 @@ label.list-row:active {
   color: var(--text-3);
 }
 
-.list-continue {
-  color: var(--tint);
-  font-weight: var(--weight-semibold);
-}
-
 .list-chevron {
   display: flex;
   flex-shrink: 0;
-  color: var(--text-4);
-}
-
-.folder-state {
-  flex-shrink: 0;
-  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-1);
-  white-space: nowrap;
-}
-
-.folder-state-done {
-  color: var(--correct);
-}
-
-.folder-state-fresh {
-  font-weight: var(--weight-medium);
   color: var(--text-3);
 }
 
@@ -488,7 +593,7 @@ label.list-row:active {
   transition: none;
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
-  box-shadow: var(--shadow-raised), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-raised), inset 0 0 0 1px var(--separator);
 }
 
 .list-dragging .list-grip {
@@ -507,7 +612,41 @@ label.list-row:active {
   align-items: center;
   gap: 8px 12px;
   margin-top: -4px;
-  padding: 0 16px 12px;
+  padding: 0 14px 12px;
+}
+
+/* The checkbox: a drawn box over the real one, so its edge keeps its contrast in both themes. */
+.check {
+  appearance: none;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  cursor: inherit;
+}
+
+.check:checked {
+  background: var(--tint);
+  box-shadow: none;
+}
+
+.check:checked::before {
+  content: "";
+  width: 6px;
+  height: 11px;
+  margin-top: -3px;
+  border: solid var(--text-on-tint);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+.check:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
 }
 
 /* Select: a check circle on each set; the real checkbox stays for the keyboard and VoiceOver. */
@@ -533,7 +672,7 @@ label.list-row:active {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  border: 1.5px solid var(--separator-strong);
+  border: 1.5px solid var(--edge);
   color: transparent;
   transition: background var(--dur-quick) var(--ease-standard), border-color var(--dur-quick) var(--ease-standard);
 }
@@ -546,56 +685,8 @@ label.list-row:active {
 
 .pick-input:focus-visible + .pick-circle,
 .radio-input:focus-visible + .radio-dot {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
-}
-
-/* A folder's exam bank, one line under its sets. Centered on the first line, so a wrap keeps the icon at the top. */
-.folder-bank {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 0;
-  padding: 4px 16px 0;
-  font: var(--text-footnote);
-  color: var(--text-3);
-}
-
-.folder-bank svg {
-  flex-shrink: 0;
-  margin-top: calc((var(--lh-footnote) - 16px) / 2);
-  color: var(--tint);
-}
-
-/* Select's Move bar: pinned above the tab bar on a phone, and to the bottom beside the sidebar. */
-.action-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
-  z-index: 19;
-  padding: 10px var(--gutter-phone);
-  background: var(--material);
-  backdrop-filter: var(--blur-material);
-  -webkit-backdrop-filter: var(--blur-material);
-  border-top: 0.5px solid var(--separator-strong);
-}
-
-.shell-wide .action-bar {
-  left: var(--sidebar-width);
-  bottom: 0;
-  padding: 12px var(--gutter-tablet) calc(12px + env(safe-area-inset-bottom));
-}
-
-/* As wide as the screen's column: the narrow screen body is --content-max including its gutters. */
-.action-bar-inner {
-  width: min(100%, calc(var(--content-max) - 2 * var(--gutter-tablet)));
-  margin: 0 auto;
-}
-
-/* Room under the last set, so the Move bar never covers it. */
-.screen-body:has(.action-bar) {
-  padding-bottom: 104px;
 }
 
 .term-list {
@@ -615,7 +706,7 @@ label.list-row:active {
   padding: 12px;
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-card);
 }
 
 .row-actions {
@@ -704,28 +795,14 @@ label.list-row:active {
   text-wrap: balance;
 }
 
-.course-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-
-.course-progress {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.course-progress .progress-track {
+.progress-track {
   flex: 1;
 }
 
 .progress-pct {
   min-width: 32px;
   text-align: right;
-  font: var(--weight-medium) var(--size-caption-1) / var(--lh-caption-1) var(--font-mono);
+  font: var(--weight-medium) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
   font-variant-numeric: tabular-nums;
   color: var(--text-3);
 }
@@ -744,7 +821,7 @@ label.list-row:active {
   display: block;
   height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--progress-track);
+  background: var(--track);
   overflow: hidden;
 }
 
@@ -752,90 +829,65 @@ label.list-row:active {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--progress-fill);
-}
-
-.tile-row {
-  display: flex;
-  gap: 10px;
-}
-
-.study-tile {
-  flex: 1;
-  min-width: 0;
-  min-height: 96px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
-  text-decoration: none;
-  color: var(--tint);
-}
-
-.study-tile:hover {
-  text-decoration: none;
-  color: var(--tint);
-  background: var(--surface-pressed);
-}
-
-.tile-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  color: var(--text-1);
-}
-
-.tile-value {
-  font: var(--weight-bold) var(--size-title-2) / var(--lh-title-2) var(--font-display);
-  font-variant-numeric: tabular-nums;
-}
-
-.tile-label {
-  font: var(--text-footnote);
-  color: var(--text-2);
+  background: var(--correct-mark);
 }
 
 .chip-row {
   display: flex;
   gap: 8px;
-  overflow-x: auto;
-  margin: 0 -4px;
-  padding: 0 4px 2px;
+  flex-wrap: wrap;
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 12px;
+  min-height: 36px;
+  padding: 0 13px;
   flex-shrink: 0;
+  border: none;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--separator-strong);
   background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
   color: var(--text-1);
-  font: var(--weight-medium) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
+  font: var(--weight-medium) 14px / 20px var(--font-ui);
   cursor: pointer;
 }
 
 .chip[aria-pressed="true"] {
-  background: var(--text-1);
-  border-color: var(--text-1);
-  color: var(--bg);
+  background: var(--tint-soft);
+  box-shadow: inset 0 0 0 1.5px var(--tint);
+  color: var(--tint);
 }
 
 .chip-count {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .chip[aria-pressed="true"] .chip-count {
   color: inherit;
-  opacity: 0.75;
+}
+
+.shell-phone .chip-row {
+  gap: 6px;
+}
+
+.shell-phone .chip {
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+/* A finger's target, taller than the chip. */
+.chip-row .chip {
+  position: relative;
+}
+
+.chip-row .chip::before {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
 }
 
 .review-list {
@@ -844,7 +896,7 @@ label.list-row:active {
   padding: 0;
   background: var(--surface);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-card);
 }
 
 .review-row {
@@ -853,9 +905,10 @@ label.list-row:active {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 12px 16px;
+  min-height: 52px;
+  padding: 9px 14px;
   border: none;
-  border-bottom: 0.5px solid var(--separator);
+  border-bottom: 1px solid var(--separator);
   background: transparent;
   text-align: left;
   color: inherit;
@@ -872,11 +925,10 @@ li:last-child .review-row,
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
 }
 
 .review-topic {
-  font: var(--text-body);
+  font: var(--weight-medium) 16px / 21px var(--font-ui);
   color: var(--text-1);
 }
 
@@ -887,31 +939,14 @@ li:last-child .review-row,
 
 .review-meta {
   font: var(--text-footnote);
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
-.status-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* How a question came out in words, where a row has the room; its mark says it everywhere. */
+.review-status {
   flex-shrink: 0;
-  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
-}
-
-.status-label {
-  white-space: nowrap;
-}
-
-.mark-missed {
-  color: var(--wrong);
-}
-
-.mark-partial {
-  color: var(--partial);
-}
-
-.mark-guessed {
-  color: var(--guess);
+  font: var(--text-footnote);
+  color: var(--text-2);
 }
 
 div.review-row,
@@ -922,13 +957,13 @@ button.review-row:disabled {
 .row-icon {
   display: flex;
   flex-shrink: 0;
-  color: var(--tint);
+  color: var(--text-2);
 }
 
 .review-chevron {
   display: flex;
   flex-shrink: 0;
-  color: var(--text-4);
+  color: var(--text-3);
 }
 
 .status-banner {
@@ -998,7 +1033,7 @@ button.review-row:disabled {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 16px;
+  padding: 0 4px;
 }
 
 .group-head .group-header {
@@ -1030,52 +1065,9 @@ button.review-row:disabled {
 
 .folder-subhead {
   margin: 8px 0 0;
-  padding: 0 16px;
-  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-mono);
+  padding: 0 4px;
+  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
   color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-}
-
-.folder-empty {
-  margin: 0;
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
-  font: var(--text-subhead);
-  color: var(--text-2);
-  text-align: center;
-  text-wrap: pretty;
-}
-
-/* A folder's empty card, with its next step under the sentence. */
-.folder-empty-import {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-.folder-empty-import p {
-  margin: 0;
-}
-
-/* login.css gives every .btn full width; this one is as wide as its words. */
-.folder-empty-import .btn {
-  width: auto;
-  gap: 8px;
-}
-
-.start-block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* The same timer line as a folder's exam twins, aligned with the draw sentence above it. */
-.start-block .folder-bank {
-  padding: 0 6px;
 }
 
 .folder-note {
@@ -1159,7 +1151,7 @@ button.review-row:disabled {
   padding: 12px;
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: inset 0 0 0 0.5px var(--separator);
+  box-shadow: inset 0 0 0 1px var(--separator);
 }
 
 .control.exam-edit-input {
@@ -1201,65 +1193,47 @@ button.review-row:disabled {
   gap: 6px;
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid transparent;
+  border: none;
   border-radius: var(--radius-pill);
-  background: var(--surface-sunken);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
   color: var(--text-1);
-  font: var(--weight-medium) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
+  font: var(--weight-medium) 14px / 20px var(--font-ui);
   text-align: left;
   cursor: pointer;
 }
 
 .folder-chip[aria-pressed="true"],
 .folder-chip:has(> .radio-input:checked) {
-  border-color: var(--tint-soft-border);
   background: var(--tint-soft);
+  box-shadow: inset 0 0 0 1.5px var(--tint);
   color: var(--tint);
-  font-weight: var(--weight-semibold);
 }
 
 .folder-chip:has(> .radio-input:focus-visible) {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 
 /* A folder another exam page holds: greyed, with that page's name, so no folder is on two. */
 .folder-chip:disabled {
-  color: var(--text-4);
+  box-shadow: none;
+  background: var(--surface-pressed);
+  color: var(--text-3);
   cursor: not-allowed;
 }
 
 .folder-chip-owner {
-  font: var(--weight-medium) var(--size-caption-2) / var(--lh-caption-2) var(--font-mono);
+  font: var(--weight-medium) var(--size-caption-2) / var(--lh-caption-2) var(--font-ui);
 }
 
 .exam-edit-summary {
   margin: 0;
-  font: var(--weight-regular) var(--size-caption-1) / var(--lh-caption-1) var(--font-mono);
+  font: var(--weight-regular) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
   color: var(--text-3);
 }
 
 /* Import's folder picker: Unsorted, her folders by exam page, then New folder. */
-.folder-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.folder-picker-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.folder-picker-title {
-  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-mono);
-  color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-}
-
-/* The radio lists of the Exam page and Move to sheets. */
 .radio-group {
   display: flex;
   flex-direction: column;
@@ -1273,7 +1247,7 @@ button.review-row:disabled {
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: inset 0 0 0 0.5px var(--separator);
+  box-shadow: inset 0 0 0 1px var(--separator);
 }
 
 .radio-list > li {
@@ -1287,7 +1261,7 @@ button.review-row:disabled {
   top: 0;
   left: 50px;
   right: 0;
-  border-top: 0.5px solid var(--separator);
+  border-top: 1px solid var(--separator);
 }
 
 .radio-row {
@@ -1324,7 +1298,7 @@ button.review-row:disabled {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  border: 1.5px solid var(--separator-strong);
+  border: 1.5px solid var(--edge);
 }
 
 .radio-input:checked + .radio-dot {
@@ -1359,7 +1333,7 @@ button.review-row:disabled {
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 768px) and (min-height: 600px) {
+@media (min-width: 720px) and (min-height: 600px) {
   .form-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1422,17 +1396,6 @@ button.review-row:disabled {
 /* A refusal inside a sheet, under its title or its warning. */
 .sheet-error {
   margin-top: 8px;
-}
-
-/* Select's bar with two actions: Delete at its own width, and Move taking the rest. */
-.action-bar-pair {
-  display: flex;
-  gap: 10px;
-}
-
-.action-bar-pair .btn-destructive {
-  flex-shrink: 0;
-  width: auto;
 }
 
 /* A row's own small action: Delete on a past exam in Edit, Undo on a deleted item. */
@@ -1499,13 +1462,10 @@ button.review-row:disabled {
 
 .agent-scope-tag {
   padding: 1px 8px;
-  border: 1px solid var(--tint-soft-border);
   border-radius: var(--radius-pill);
-  background: var(--tint-soft);
-  color: var(--tint);
-  font: var(--weight-semibold) var(--size-caption-2) / var(--lh-caption-2) var(--font-mono);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  background: var(--surface-sunken);
+  color: var(--text-2);
+  font: var(--weight-semibold) var(--size-caption-2) / var(--lh-caption-2) var(--font-ui);
   white-space: nowrap;
 }
 
@@ -1529,35 +1489,15 @@ button.review-row:disabled {
   text-wrap: pretty;
 }
 
-/*
- * Undo, right after a delete: a card pinned above the tab bar on a phone, and to the bottom of the
- * screen's column beside the sidebar. Above Select's bar, under a sheet.
- */
+/* What just happened, and Undo where there is one: over the end of the page, above whatever bar is up. */
 .undo-toast-wrap {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 12px);
+  position: absolute;
+  inset: auto 0 12px;
   z-index: 30;
   display: flex;
   justify-content: center;
   padding: 0 var(--gutter-phone);
   pointer-events: none;
-}
-
-.shell-wide .undo-toast-wrap {
-  left: var(--sidebar-width);
-  bottom: calc(24px + env(safe-area-inset-bottom));
-  padding: 0 var(--gutter-tablet);
-}
-
-/* Above Select's bar while it is up, so its buttons stay reachable: the bar is a 44px button and its padding. */
-.shell:has(.action-bar) .undo-toast-wrap {
-  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 76px);
-}
-
-.shell-wide:has(.action-bar) .undo-toast-wrap {
-  bottom: calc(80px + env(safe-area-inset-bottom));
 }
 
 .undo-toast {
@@ -1570,7 +1510,7 @@ button.review-row:disabled {
   padding: 4px 4px 4px 14px;
   border-radius: var(--radius-md);
   background: var(--surface-raised);
-  box-shadow: var(--shadow-popover), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-popover);
   color: var(--text-1);
   font: var(--text-subhead);
   pointer-events: auto;
@@ -1640,16 +1580,14 @@ button.review-row:disabled {
   padding: 6px;
   border-radius: var(--radius-md);
   background: var(--surface-raised);
-  box-shadow: var(--shadow-popover), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-popover);
 }
 
 .menu-title {
   margin: 0;
   padding: 8px 10px 4px;
-  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-mono);
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
   color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
   overflow-wrap: anywhere;
 }
 
@@ -1678,13 +1616,13 @@ button.review-row:disabled {
 
 .menu-separator {
   margin: 6px 10px;
-  border-top: 0.5px solid var(--separator-strong);
+  border-top: 1px solid var(--separator-strong);
 }
 
 .menu-icon {
   display: flex;
   flex-shrink: 0;
-  color: var(--tint);
+  color: var(--text-2);
 }
 
 .menu-row-destructive,

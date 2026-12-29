@@ -1,7 +1,7 @@
 import { RationaleImages } from "./Exhibits";
 import { hasRationale, hasText, type LoadedQuestion } from "./model";
 
-/** What a question shows under its answer once it is checked: the rationale, the takeaway and its terms. */
+/** What a question shows once it is checked: the rationale, the takeaway and its terms. */
 export function Explanation({ loaded }: { loaded: LoadedQuestion }) {
   return (
     <div className="runner-feedback">
@@ -21,12 +21,14 @@ export function Explanation({ loaded }: { loaded: LoadedQuestion }) {
       {loaded.terms.length > 0 ? (
         <section>
           <h2 className="runner-kicker">Terms in this question</h2>
-          {loaded.terms.map((term) => (
-            <div key={term.key} className="runner-term">
-              <div className="runner-term-name">{term.term}</div>
-              <p className="runner-term-meaning">{term.meaning}</p>
-            </div>
-          ))}
+          <dl className="runner-terms">
+            {loaded.terms.map((term) => (
+              <div key={term.key}>
+                <dt>{term.term}</dt>
+                <dd>{term.meaning}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
       ) : null}
     </div>

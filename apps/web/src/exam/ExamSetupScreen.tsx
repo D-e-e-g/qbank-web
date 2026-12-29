@@ -10,7 +10,6 @@ import {
   type QuestionMakerStatus,
   type TwinJob,
 } from "../api";
-import { useCatalogCourse } from "../catalog";
 import { Button } from "../components/Button";
 import { EmptyState } from "../components/EmptyState";
 import { Icon } from "../components/Icon";
@@ -18,13 +17,14 @@ import { Switch } from "../components/Switch";
 import { useFrozen } from "../frozen";
 import { navigate } from "../router";
 import { Screen } from "../shell/Screen";
-import { ShellLink } from "../shell/ShellLink";
+import { BottomBar } from "../shell/slots";
+import { useWide } from "../shell/useMediaQuery";
 import { folderLabel } from "../course/folders";
-import { courseLine, courseName, type ExamPreset } from "../course/pages";
+import { courseName, type ExamPreset } from "../course/pages";
 import { useCourseVersion } from "../course/deletion";
 import { useCourse, useCourseNaming } from "../course/useCourse";
 import { when } from "../when";
-import { ExamPlan } from "./ExamPlan";
+import { ExamLengthField, ExamPlanFolders, ExamPlanLine } from "./ExamPlan";
 import { defaultLength, lengthFrom, lengthKey } from "./length";
 import { PastExamList } from "./PastExamList";
 import { ReplaceExamSheet } from "./ReplaceExamSheet";
@@ -41,10 +41,10 @@ const SLOW_PLAN_MS = 300;
 /** Exam setup. Opened from an exam page's Start exam, it arrives with that page's folders ticked (`preset`). */
 export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset: ExamPreset | null }) {
   const { guard } = useFrozen();
-  const course = useCatalogCourse(courseId);
+  const wide = useWide();
   // Her exam pages and folder order, to group the folders as she sees them.
   const { course: detail, error: detailError } = useCourse(courseId);
-  const { words } = useCourseNaming(courseId, detail);
+  const { title, words } = useCourseNaming(courseId, detail);
   const [loaded, setLoaded] = useState<{ path: string; setup: ExamSetup } | null>(null);
   const [slowPath, setSlowPath] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -167,134 +167,145 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
       });
   };
 
+  const ready = folders.length > 0;
+  const hint = !wrongOnly ? "Tick at least one folder." : noneWrong ? `No wrong questions in this ${words.container} right now.` : "Tick at least one folder with wrong questions.";
+  // The plan names each folder as its row does; two pages' folders of one name also say their page.
+  const plan = preview === null ? null : { ...preview, folders: preview.folders.map((folder) => ({ ...folder, name: label(folder.id, folder.name) })) };
+  const planLine = <ExamPlanLine preview={plan} hint={hint} />;
+  const startButton = (
+    <Button fullWidth disabled={picked.length === 0 || starting || twinning || !running.known} onClick={guard(start)}>
+      Start exam
+    </Button>
+  );
+  const note = <p className="group-footer">Feedback comes at the end. Leaving midway ends the exam and scores what you answered.</p>;
+  const twins = canTwin(maker) ? (
+    <section className="exam-twins">
+      <p className="group-footer">
+        Or QBank writes a new exam twin of each {wrongOnly ? "wrong question" : "question"} in the folders you tick, and you take the exam on the twins. Your
+        questions stay as they are.
+      </p>
+      {twinError?.choice === twinChoice ? <p className="form-error">{twinError.message}</p> : null}
+      <Button variant="secondary" fullWidth disabled={picked.length === 0 || starting || twinning} onClick={guard(twin)}>
+        Write exam twins
+      </Button>
+    </section>
+  ) : null;
+
   return (
-    <Screen title="Exam">
-      <ShellLink to={`/course/${courseId}`} className="text-action" current={false}>
-        {words.Container}
-      </ShellLink>
-      <p className="note">{course ? courseLine(course) : "A timed exam over the folders you pick"}</p>
+    <Screen title="Exam" eyebrow={title ?? undefined} back={{ to: `/course/${courseId}`, label: title ?? words.Container }}>
       {error ? <p className="form-error">{error}</p> : null}
       {setup === null && error === null ? <p className="note">Loading the exam setup.</p> : null}
       {inProgress ? <RunningExam exam={inProgress} now={now} /> : null}
-      {setup !== null && folders.length === 0 ? (
+      {setup !== null && !ready ? (
         <div className="empty-card">
           <EmptyState icon="timer" message={`This ${words.container} has no questions yet. An exam draws from the folders your sets are in.`} />
         </div>
       ) : null}
-      {folders.length > 0 ? (
-        <ul className="review-list">
-          <li>
-            <label className="review-row switch-row">
-              <span className="review-copy">
-                <span className="review-topic">Wrong questions only</span>
-                <span className="review-meta">Last answer not fully right</span>
-              </span>
-              <Switch checked={wrongOnly} onChange={setWrongOnly} />
-            </label>
-          </li>
-        </ul>
-      ) : null}
-      {folders.length > 0 ? (
-        <section className="group" aria-busy={updating || undefined}>
-          <h2 className="group-header">Folders this exam covers</h2>
-          {preset !== null && presetCount > 0 ? (
-            <p className="group-footer exam-preset">
-              {preset.name} · {presetCount} {presetCount === 1 ? "folder" : "folders"} ticked for you
-            </p>
-          ) : null}
-          {groups === null ? <p className="note">Loading the folders.</p> : null}
-          {(groups ?? []).map((group) => (
-            <div key={group.key} className="exam-folder-group">
-              {group.title === null ? null : <h3 className="folder-subhead">{group.title}</h3>}
-              <ul className="review-list" aria-label={group.title ?? "Folders"}>
-                {group.folders.map((folder) => {
-                  const open = poolSize(folder) > 0;
-                  const checked = open && ticked.has(folder.id);
-                  const drawn = drawnByFolder.get(folder.id);
-                  const meta = folderLine(folder, wrongOnly);
-                  return (
-                    <li key={folder.id}>
-                      <label className={open ? "review-row tick-row" : "review-row tick-row tick-row-off"}>
-                        <input
-                          type="checkbox"
-                          className="tick-check"
-                          checked={checked}
-                          disabled={!open}
-                          onChange={(event) => {
-                            const on = event.target.checked;
-                            setTicked((current) => {
-                              const next = new Set(current);
-                              if (on) next.add(folder.id);
-                              else next.delete(folder.id);
-                              return next;
-                            });
-                          }}
-                        />
-                        <span className="review-copy">
-                          <span className="review-topic">{folder.name}</span>
-                          <span className="review-meta">{meta}</span>
-                        </span>
-                        {checked && drawn !== undefined ? <span className="tick-drawn">{drawn} in exam</span> : null}
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
+      {ready ? (
+        <div className="exam-setup">
+          <div className="exam-setup-columns">
+            <div className="exam-panel">
+              {rules !== null && length !== null ? <ExamLengthField rules={rules} length={length} onLength={setChosen} /> : null}
+              {rules !== null && length !== null && (wide || plan !== null) ? (
+                <div className="exam-summary" aria-live="polite" aria-busy={updating || undefined}>
+                  {wide ? planLine : null}
+                  {plan === null ? null : <ExamPlanFolders preview={plan} rules={rules} planLength={planLength ?? length} />}
+                  {fallback.length > 0 ? <p className="exam-plan-from">{practiceFoldersText(fallback, "before")}</p> : null}
+                </div>
+              ) : null}
+              <label className="switch-row">
+                <span className="review-copy">
+                  <span className="review-topic">Wrong questions only</span>
+                  <span className="review-meta">Last answer not fully right</span>
+                </span>
+                <Switch checked={wrongOnly} onChange={setWrongOnly} />
+              </label>
+              {wide ? (
+                <>
+                  {note}
+                  {startButton}
+                  {twins}
+                </>
+              ) : null}
             </div>
-          ))}
-          <p className="group-footer">
-            {wrongOnly
-              ? "Questions are drawn only from the wrong ones in the folders you tick, in proportion to how many each folder has."
-              : "Questions are drawn only from the folders you tick, in proportion to each folder’s size."}
-          </p>
-        </section>
-      ) : null}
-      {folders.length > 0 ? (
-        <div className="exam-summary" aria-live="polite" aria-busy={updating || undefined}>
-          {rules !== null && length !== null ? (
-            <ExamPlan
-              rules={rules}
-              length={length}
-              planLength={planLength ?? length}
-              onLength={setChosen}
-              preview={preview}
-              split={
-                picked.length === 0
-                  ? wrongOnly
-                    ? noneWrong
-                      ? `No wrong questions in this ${words.container} right now.`
-                      : "Tick at least one folder with wrong questions."
-                    : "Tick at least one folder."
-                  : (preview?.folders ?? []).map((folder) => `${String(folder.drawn)} from ${label(folder.id, folder.name)}`).join(" · ")
-              }
-            />
-          ) : null}
-          {fallback.length > 0 ? <p className="exam-summary-split">{practiceFoldersText(fallback, "before")}</p> : null}
-          <p className="exam-summary-note">Feedback comes at the end. Leaving midway ends the exam and scores what you answered.</p>
-          <Button
-            fullWidth
-            className="btn-lg"
-            disabled={picked.length === 0 || starting || twinning || !running.known}
-            onClick={guard(start)}
-          >
-            Start exam
-          </Button>
-          {canTwin(maker) ? (
-            <>
-              <p className="exam-summary-note">
-                Or QBank writes a new exam twin of each {wrongOnly ? "wrong question" : "question"} in the folders you tick, and you take the exam on the
-                twins. Your questions stay as they are.
-              </p>
-              {twinError?.choice === twinChoice ? <p className="form-error">{twinError.message}</p> : null}
-              <Button variant="secondary" fullWidth className="btn-lg" disabled={picked.length === 0 || starting || twinning} onClick={guard(twin)}>
-                Write exam twins
-              </Button>
-            </>
-          ) : null}
+            <div className="exam-setup-main">
+              <section className="group" aria-busy={updating || undefined}>
+                <h2 className="group-header">Folders this exam covers</h2>
+                {preset !== null && presetCount > 0 ? (
+                  <p className="group-footer exam-preset">
+                    {preset.name} · {presetCount} {presetCount === 1 ? "folder" : "folders"} ticked for you
+                  </p>
+                ) : null}
+                {groups === null ? <p className="note">Loading the folders.</p> : null}
+                {(groups ?? []).map((group) => (
+                  <div key={group.key} className="exam-folder-group">
+                    {group.title === null ? null : <h3 className="group-header">{group.title}</h3>}
+                    <ul className="review-list" aria-label={group.title ?? "Folders"}>
+                      {group.folders.map((folder) => {
+                        const open = poolSize(folder) > 0;
+                        const checked = open && ticked.has(folder.id);
+                        const drawn = drawnByFolder.get(folder.id);
+                        return (
+                          <li key={folder.id}>
+                            <label className={open ? "review-row tick-row" : "review-row tick-row tick-row-off"}>
+                              <input
+                                type="checkbox"
+                                className="check"
+                                checked={checked}
+                                disabled={!open}
+                                onChange={(event) => {
+                                  const on = event.target.checked;
+                                  setTicked((current) => {
+                                    const next = new Set(current);
+                                    if (on) next.add(folder.id);
+                                    else next.delete(folder.id);
+                                    return next;
+                                  });
+                                }}
+                              />
+                              <span className="review-copy">
+                                <span className="review-topic">{folder.name}</span>
+                                <span className="review-meta">{folderLine(folder, wrongOnly)}</span>
+                              </span>
+                              {checked && drawn !== undefined ? <span className="tick-drawn">{drawn} in exam</span> : null}
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </section>
+              {wide ? null : (
+                <>
+                  {note}
+                  {twins}
+                </>
+              )}
+              {twinJobs !== null && twinJobs.length > 0 ? <TwinJobs courseId={courseId} jobs={twinJobs} /> : null}
+              <PastExamList
+                courseId={courseId}
+                exams={setup?.exams ?? []}
+                pageName={(exam) => detail?.exams.find((page) => page.id === exam.courseExamId)?.name ?? null}
+                title="Past exams"
+                empty={
+                  <div className="empty-card">
+                    <EmptyState icon="timer" message="Exams you finish show up here with their scores." />
+                  </div>
+                }
+              />
+            </div>
+          </div>
         </div>
       ) : null}
-      {twinJobs !== null && twinJobs.length > 0 ? <TwinJobs courseId={courseId} jobs={twinJobs} /> : null}
-      {setup !== null && folders.length > 0 ? <PastExams courseId={courseId} exams={setup.exams} /> : null}
+      {ready && !wide ? (
+        <BottomBar label="Start the exam">
+          <div className="exam-bar" aria-live="polite" aria-busy={updating || undefined}>
+            {planLine}
+          </div>
+          {startButton}
+        </BottomBar>
+      ) : null}
       {examStart.asking ? <ReplaceExamSheet onConfirm={examStart.confirm} onCancel={examStart.dismiss} /> : null}
     </Screen>
   );
@@ -363,21 +374,6 @@ function TwinJobs({ courseId, jobs }: { courseId: string; jobs: readonly TwinJob
         ))}
       </ul>
     </section>
-  );
-}
-
-function PastExams({ courseId, exams }: { courseId: string; exams: ExamSummary[] }) {
-  return (
-    <PastExamList
-      courseId={courseId}
-      exams={exams}
-      title="Past exams"
-      empty={
-        <div className="empty-card">
-          <EmptyState icon="timer" message="Exams you finish show up here with their scores." />
-        </div>
-      }
-    />
   );
 }
 

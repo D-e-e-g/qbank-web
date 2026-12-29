@@ -1,6 +1,8 @@
 import type { SessionNotice } from "./api";
 import { forgetCatalog } from "./catalog";
 import { forgetUndo } from "./course/deletion";
+import { forgetPlace } from "./course/place";
+import { forgetCourse } from "./course/store";
 import type { Account } from "./login/api";
 import { navigate } from "./router";
 import { forgetStudents } from "./students";
@@ -16,6 +18,8 @@ export type Gate =
 export function forgetThisDevice(): void {
   forgetStudents();
   forgetCatalog();
+  forgetCourse();
+  forgetPlace();
   forgetUndo();
   navigate("/");
 }

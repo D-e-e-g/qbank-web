@@ -1,0 +1,125 @@
+import { useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
+import type { CourseDetail, CourseFolder } from "../api";
+import { Icon } from "../components/Icon";
+import { ResultBar } from "../progress/Bars";
+import { folderPath, replacePath } from "../router";
+import { folderAmount } from "./amounts";
+import { folderProgress } from "./folders";
+import { FolderSets } from "./FolderSets";
+import { EmptyGroup, GroupHeading, PrimerLink } from "./GroupHeading";
+import { courseGroups, type CourseGroup } from "./groups";
+import { fold, openFolder, takeShown, useFolded } from "./place";
+
+/**
+ * A course's groups on a phone, with one folder open at a time. The open folder is in the address,
+ * so a link to it, and closing a set in it, come back to it open.
+ */
+export function PhoneGroups({ course, openId }: { course: CourseDetail; openId: string | null }) {
+  const groups = courseGroups(course);
+  const root = useRef<HTMLDivElement>(null);
+
+  // A folder in the address shows even when its group was folded here.
+  const home = course.folders.find((folder) => folder.id === openId)?.examPageId ?? course.id;
+  useEffect(() => {
+    if (openId !== null) fold(home, false);
+  }, [openId, home]);
+
+  useEffect(() => {
+    const shown = takeShown([...course.exams.map((page) => page.id), course.id]);
+    if (shown !== null) root.current?.querySelector(`[data-group="${shown}"]`)?.scrollIntoView({ block: "start" });
+  }, [course]);
+
+  /** Opens or closes a folder without moving its row, though another may close above it. */
+  const toggle = (folder: CourseFolder, row: HTMLElement) => {
+    const next = folder.id === openId ? null : folder.id;
+    const scroller = row.closest("main");
+    const before = row.getBoundingClientRect().top;
+    flushSync(() => {
+      openFolder(course.id, next);
+      replacePath(next === null ? `/course/${course.id}` : folderPath(course.id, next));
+    });
+    if (scroller !== null) scroller.scrollTop += row.getBoundingClientRect().top - before;
+  };
+
+  return (
+    <div ref={root} className="phone-groups">
+      {groups.map((group) => (
+        <PhoneGroup key={group.key} course={course} group={group} openId={openId} onToggle={toggle} />
+      ))}
+    </div>
+  );
+}
+
+function PhoneGroup({
+  course,
+  group,
+  openId,
+  onToggle,
+}: {
+  course: CourseDetail;
+  group: CourseGroup;
+  openId: string | null;
+  onToggle: (folder: CourseFolder, row: HTMLElement) => void;
+}) {
+  const folded = useFolded(group.key);
+  return (
+    <section className="phone-group">
+      <GroupHeading course={course} group={group} level={2} />
+      {folded ? null : (
+        <div className="list-group">
+          {group.page?.linkUrl == null ? null : <PrimerLink url={group.page.linkUrl} className="primer-row" />}
+          {group.folders.length === 0 ? <EmptyGroup course={course} group={group} /> : null}
+          {group.folders.map((folder) => {
+            const open = folder.id === openId;
+            // The header stays the same element as its folder opens, so it keeps focus and its place.
+            return (
+              <div key={folder.id} className={open ? "fold fold-open" : "fold"}>
+                <FolderHeader folder={folder} open={open} onToggle={onToggle} />
+                {open ? (
+                  <FolderSets
+                    course={course}
+                    folder={folder}
+                    onDeleted={() => {
+                      openFolder(course.id, null);
+                      replacePath(`/course/${course.id}`);
+                    }}
+                  >
+                    {({ menu, sets }) => (
+                      <>
+                        {menu}
+                        <div className="folder-sets">{sets}</div>
+                      </>
+                    )}
+                  </FolderSets>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function FolderHeader({ folder, open, onToggle }: { folder: CourseFolder; open: boolean; onToggle: (folder: CourseFolder, row: HTMLElement) => void }) {
+  const progress = folderProgress(folder);
+  return (
+    <button
+      type="button"
+      className="fold-head"
+      aria-expanded={open}
+      data-folder={folder.id}
+      onClick={(event) => {
+        onToggle(folder, event.currentTarget);
+      }}
+    >
+      <Icon name="chevron-right" size={16} strokeWidth={2} />
+      <span className="fold-name">{folder.name}</span>
+      <span className="amount">
+        <span className="amount-text">{folderAmount(folder)}</span>
+        {progress.questionCount === 0 ? null : <ResultBar right={progress.fullyRightCount} answered={progress.answeredCount} total={progress.questionCount} />}
+      </span>
+    </button>
+  );
+}

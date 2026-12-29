@@ -216,13 +216,7 @@ export function JobScreen({ jobId }: { jobId: string }) {
   ) : undefined;
 
   return (
-    <Screen title={title} action={action}>
-      {step ? <p className="make-step">{step}</p> : null}
-      {job?.status === "done" ? null : (
-        <ShellLink to="/import" className="text-action" current={false}>
-          Import
-        </ShellLink>
-      )}
+    <Screen title={title} eyebrow={step ?? undefined} back={job?.status === "done" ? undefined : { to: "/import", label: "Import", wide: true }} action={action}>
       {job?.status === "running" ? <Working job={job} problem={problem} /> : null}
       {job?.status === "waiting" && job.waitingFor === "copies" && copies ? (
         <Copies

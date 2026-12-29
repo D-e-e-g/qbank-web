@@ -1,26 +1,44 @@
 import type { ExamSummary } from "../api";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
+import { ResultBar } from "../progress/Bars";
 import { navigate } from "../router";
 import { when } from "../when";
 import { foldersText } from "./names";
 
 /**
- * A finished exam: its folders and date, minutes and pool, and its score. It opens the exam's
+ * A finished exam: what it covered, its date and minutes, and its score. It opens the exam's
  * result; while its list is in Edit (`onDelete`), it has Delete instead.
  */
-export function PastExamRow({ courseId, exam, onDelete = null }: { courseId: string; exam: ExamSummary; onDelete?: (() => void) | null }) {
+export function PastExamRow({
+  courseId,
+  exam,
+  page,
+  onDelete = null,
+}: {
+  courseId: string;
+  exam: ExamSummary;
+  /** The course's page the exam was over, by name; without one, its folders name it. */
+  page: string | null;
+  onDelete?: (() => void) | null;
+}) {
+  const name = page ?? foldersText(exam.weeks);
+  const right = exam.fullyRight ?? 0;
   const copy = (
     <>
       <span className="review-copy">
-        <span className="review-topic">{examName(exam)}</span>
+        <span className="review-topic">{name}</span>
         <span className="review-meta">
-          {exam.minutesUsed ?? 0} min{exam.pool === "wrong" ? " · Wrong questions only" : ""}
+          {when(exam.finishedAt ?? exam.startedAt)} · {exam.minutesUsed ?? 0} min
+          {exam.pool === "wrong" ? " · Wrong questions only" : ""}
           {exam.endReason === "timeout" ? " · Time ran out" : exam.endReason === "left" ? " · Ended early" : ""}
         </span>
       </span>
       <span className="exam-score">
-        {exam.fullyRight ?? 0} of {exam.questionCount}
+        {right} of {exam.questionCount}
+        <span aria-hidden="true">
+          <ResultBar right={right} answered={right} total={exam.questionCount} />
+        </span>
       </span>
     </>
   );
@@ -28,7 +46,7 @@ export function PastExamRow({ courseId, exam, onDelete = null }: { courseId: str
     return (
       <div className="review-row">
         {copy}
-        <Button variant="destructive" className="row-delete" aria-label={`Delete the exam over ${examName(exam)}`} onClick={onDelete}>
+        <Button variant="destructive" className="row-delete" aria-label={`Delete the exam over ${name}, ${when(exam.finishedAt ?? exam.startedAt)}`} onClick={onDelete}>
           Delete
         </Button>
       </div>
@@ -44,13 +62,8 @@ export function PastExamRow({ courseId, exam, onDelete = null }: { courseId: str
     >
       {copy}
       <span className="review-chevron">
-        <Icon name="chevron-right" size={18} />
+        <Icon name="chevron-right" size={16} strokeWidth={2} />
       </span>
     </button>
   );
-}
-
-/** "Week 1, Week 2 · Oct 12": its folders and the day it ended. */
-function examName(exam: ExamSummary): string {
-  return `${foldersText(exam.weeks)} · ${when(exam.finishedAt ?? exam.startedAt)}`;
 }

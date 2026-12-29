@@ -12,10 +12,14 @@ import { RowBody } from "../components/NavRow";
 import { NewTopicSheet } from "../components/NewTopicSheet";
 import { Notice, type NoticeMessage } from "../components/Notice";
 import { recentlyDeletedCourses, useCoursesVersion } from "../course/deletion";
+import { pickUpOf } from "../course/groups";
 import { courseName } from "../course/pages";
+import { PickUpRow } from "../course/PickUpRow";
 import { saveTopicOrder } from "../course/requests";
+import { loadCourse, useOpenCourse } from "../course/store";
 import { cardActionLabel, cardActions, homeAdds, semesterOf, topicOrderAfterMove, type CardAction, type HomeAdd } from "../home/menus";
 import { useFrozen } from "../frozen";
+import { ResultBar } from "../progress/Bars";
 import { DELETED_COURSES_PATH, navigate } from "../router";
 import { Screen } from "../shell/Screen";
 import { ShellLink } from "../shell/ShellLink";
@@ -74,8 +78,9 @@ export function HomeScreen() {
 }
 
 /**
- * Her semesters with their courses, her study topics, and what she archived. One + at the top adds
- * a course to a semester, a topic, or the next semester; each card's "…" (or a right-click) opens,
+ * The set left midway in the course studied last, then the semesters with their courses, the study
+ * topics, and what was archived. One + at the top adds a course to a semester, a topic, or the next
+ * semester; each course's "…" (or a right-click) opens,
  * renames, moves, archives or deletes it. Recently deleted, last, brings a deleted course or topic
  * back for 30 days.
  */
@@ -178,39 +183,40 @@ function HomeCourses({ catalog }: { catalog: ReadyCatalog }) {
 
   return (
     <Screen title="Home" action={<AddMenu label="Add" items={addItems} />}>
+      <HomePickUp />
       {semesters.map(({ semester, courses }) => (
-        <section key={semester.id} className="semester">
-          <h2 className="semester-label">{semester.label}</h2>
+        <section key={semester.id} className="group">
+          <h2 className="group-header">{semester.label}</h2>
           {courses.length === 0 ? (
             <div className="empty-card">
               <EmptyState icon="layers" message="No courses yet. Tap + to add one, or import its first question file." />
             </div>
           ) : (
-            <CourseCards courses={courses} actionsFor={actionsFor} />
+            <CourseRows courses={courses} actionsFor={actionsFor} />
           )}
         </section>
       ))}
-      <section className="semester">
-        <h2 className="semester-label">Study topics</h2>
+      <section className="group">
+        <h2 className="group-header">Study topics</h2>
         {topics.length === 0 ? (
           <div className="empty-card">
             <EmptyState icon="book-marked" message="A topic is a place for questions that are not a course: a certification, a language, your own notes." />
           </div>
         ) : (
-          <CourseCards courses={topics} actionsFor={actionsFor} />
+          <CourseRows courses={topics} actionsFor={actionsFor} />
         )}
       </section>
       {archived.length > 0 ? (
         <details className="archived">
           <summary className="archived-summary">
-            <span className="semester-label">Archived</span>
-            <Icon name="chevron-right" size={18} strokeWidth={2} />
+            <Icon name="chevron-right" size={14} strokeWidth={2} />
+            Archived
           </summary>
           <div className="archived-groups">
             {archived.map((group) => (
               <section key={group.key} className="group">
                 <h3 className="group-header">{group.title}</h3>
-                {group.courses.length === 0 ? <p className="folder-empty">No courses.</p> : <CourseCards courses={group.courses} actionsFor={actionsFor} />}
+                {group.courses.length === 0 ? <p className="note">No courses.</p> : <CourseRows courses={group.courses} actionsFor={actionsFor} />}
               </section>
             ))}
           </div>
@@ -290,20 +296,34 @@ function plural(count: number, noun: string): string {
 }
 
 /**
- * Course cards; a topic's card is called by its name alone, as a course's is by its code and name.
- * Each card has a "…" and a right-click menu of what `actionsFor` offers for it.
+ * Offers to go on with the set last left midway in the course studied last, and shows nothing when
+ * there is none. That course shows at once when it is the one last open here.
  */
-function CourseCards({ courses, actionsFor }: { courses: readonly CourseLink[]; actionsFor: (course: CourseLink) => MenuItem[] }) {
+function HomePickUp() {
+  const { course } = useOpenCourse();
+  useEffect(() => {
+    api<{ courseId: string | null }>("/api/me/place")
+      .then((place) => (place.courseId === null ? undefined : loadCourse(place.courseId)))
+      .catch((caught: unknown) => {
+        console.error(caught);
+      });
+  }, []);
+  const pickUp = course === null ? null : pickUpOf(course);
+  return course === null || pickUp === null ? null : <PickUpRow course={course} pickUp={pickUp} hero />;
+}
+
+/** Courses or topics, one row each, with a "…" and a right-click menu of what `actionsFor` offers for it. */
+function CourseRows({ courses, actionsFor }: { courses: readonly CourseLink[]; actionsFor: (course: CourseLink) => MenuItem[] }) {
   return (
-    <ul className="course-list">
+    <ul className="list-group">
       {courses.map((course) => (
-        <CourseCard key={course.id} course={course} actionsFor={actionsFor} />
+        <CourseRow key={course.id} course={course} actionsFor={actionsFor} />
       ))}
     </ul>
   );
 }
 
-function CourseCard({ course, actionsFor }: { course: CourseLink; actionsFor: (course: CourseLink) => MenuItem[] }) {
+function CourseRow({ course, actionsFor }: { course: CourseLink; actionsFor: (course: CourseLink) => MenuItem[] }) {
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
   const closeMenu = useCallback(() => {
     setAnchor(null);
@@ -311,20 +331,18 @@ function CourseCard({ course, actionsFor }: { course: CourseLink; actionsFor: (c
   const name = courseName(course);
   return (
     <li
-      className={anchor === null ? "course-item" : "course-item course-item-open"}
+      className="link-row course-row"
       onContextMenu={(event) => {
         event.preventDefault();
         setAnchor({ x: event.clientX, y: event.clientY });
       }}
     >
-      <ShellLink to={`/course/${course.id}`} className="course-card" current={false}>
-        {course.kind === "topic" ? null : <span className="course-code">{course.code}</span>}
-        <span className="course-card-title">{course.title}</span>
-        <span className="course-meta course-meta-row">
-          <span>
-            {course.questionCount} {course.questionCount === 1 ? "question" : "questions"} · {course.folderCount}{" "}
-            {course.folderCount === 1 ? "folder" : "folders"}
-          </span>
+      <ShellLink to={`/course/${course.id}`} className="link-row-link course-row-link" current={false}>
+        <span className="course-row-copy">
+          <span className="course-row-title">{course.title}</span>
+          {course.kind === "topic" ? null : <span className="list-meta">{course.code}</span>}
+        </span>
+        <span className="course-row-review">
           {course.reviewCount > 0 ? (
             <span className="review-pill">
               <Icon name="inbox" size={14} />
@@ -332,7 +350,18 @@ function CourseCard({ course, actionsFor }: { course: CourseLink; actionsFor: (c
             </span>
           ) : null}
         </span>
-        <CourseProgress course={course} />
+        <span className="amount">
+          {course.questionCount === 0 ? (
+            <span className="amount-text">No questions yet</span>
+          ) : (
+            <>
+              <span className="amount-text">
+                {course.answeredCount} of {course.questionCount} answered
+              </span>
+              <ResultBar right={course.fullyRightCount} answered={course.answeredCount} total={course.questionCount} />
+            </>
+          )}
+        </span>
       </ShellLink>
       <button
         type="button"
@@ -344,32 +373,12 @@ function CourseCard({ course, actionsFor }: { course: CourseLink; actionsFor: (c
           setAnchor(anchor === null ? { element: event.currentTarget } : null);
         }}
       >
-        <Icon name="ellipsis" size={20} strokeWidth={2} />
+        <Icon name="ellipsis" size={16} strokeWidth={2} />
       </button>
+      <span className="list-chevron">
+        <Icon name="chevron-right" size={16} strokeWidth={2} />
+      </span>
       {anchor === null ? null : <Menu label={name} anchor={anchor} items={actionsFor(course)} onClose={closeMenu} />}
     </li>
-  );
-}
-
-function CourseProgress({ course }: { course: CourseLink }) {
-  const total = course.questionCount;
-  const answered = Math.min(course.answeredCount, total);
-  const pct = total === 0 ? 0 : Math.round((answered / total) * 100);
-  return (
-    <span className="course-progress">
-      <span
-        className="progress-track"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-        aria-label={`${String(pct)}% answered`}
-      >
-        <span className="progress-fill" style={{ width: `${String(pct)}%` }} />
-      </span>
-      <span className="progress-pct" aria-hidden="true">
-        {pct}%
-      </span>
-    </span>
   );
 }

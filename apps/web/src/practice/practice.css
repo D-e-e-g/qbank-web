@@ -24,13 +24,17 @@
 .runner-top,
 .runner-footer {
   flex-shrink: 0;
-  background: var(--material);
-  backdrop-filter: var(--blur-material);
+  background: var(--bg);
 }
 
 .runner-top {
   padding-top: var(--safe-top);
-  border-bottom: 0.5px solid var(--separator);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--separator);
+}
+
+.runner-top:has(.runner-progress) {
+  padding-bottom: 10px;
 }
 
 .runner-header {
@@ -62,60 +66,16 @@
 .btn-icon {
   width: 44px;
   padding: 0;
-  color: var(--text-2);
+  color: var(--text-1);
 }
 
 .runner-progress {
-  height: 3px;
-  background: var(--separator);
+  width: min(100% - 24px, 340px);
+  margin: 2px auto 0;
 }
 
-.runner-progress-fill {
-  height: 100%;
-  background: var(--tint);
-}
-
-.runner-progress:has(.runner-strip) {
-  height: 4px;
-  background: transparent;
-}
-
-.runner-strip {
-  display: flex;
-  gap: var(--strip-gap);
-  height: 100%;
-}
-
-.runner-strip-step {
-  flex: 1;
-  min-width: 0;
-  border-radius: min(2px, var(--strip-gap));
-  background: var(--separator-strong);
-}
-
-.runner-strip-right {
-  background: var(--chart-right);
-}
-
-.runner-strip-partial {
-  background: var(--chart-partial);
-}
-
-.runner-strip-missed {
-  background: var(--chart-missed);
-}
-
-.runner-strip-answered {
-  background: var(--text-2);
-}
-
-/* Skipped for now, still to come back to. */
-.runner-strip-skipped {
-  background: var(--guess);
-}
-
-.runner-strip-now {
-  background: var(--tint);
+.runner-progress .strip {
+  justify-content: center;
 }
 
 .runner-scroll {
@@ -129,30 +89,94 @@
   width: min(100%, var(--content-max));
   margin: 0 auto;
   padding: 20px var(--gutter-phone) 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
 }
 
-.runner-wide .runner-column {
-  padding: 28px var(--gutter-tablet) 32px;
+.runner-part {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 
 .runner-footer {
-  border-top: 0.5px solid var(--separator);
-  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--separator);
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
 }
 
 /* Same box as .runner-column, so the button lines up with the question. */
 .runner-footer-inner {
   box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: min(100%, var(--content-max));
   margin: 0 auto;
   padding: 0 var(--gutter-phone);
 }
 
-.runner-wide .runner-footer-inner {
-  padding: 0 var(--gutter-tablet);
+.runner-footer-inner > * {
+  flex: 1;
+}
+
+.runner-footer-inner .feedback + .btn {
+  flex: none;
+  width: auto;
+}
+
+.runner-wide.runner-summary .runner-footer-inner > .btn {
+  flex: none;
+  width: auto;
+  margin-left: auto;
+}
+
+/* The explanation follows the answers, or opens beside them where both keep a readable width. */
+.runner-beside {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--separator);
+}
+
+@media (min-width: 960px) {
+  .runner-wide.runner-checked .runner-column,
+  .runner-wide.runner-checked .runner-footer-inner {
+    width: min(100%, 1088px);
+  }
+
+  .runner-wide.runner-checked .runner-column {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px;
+    align-items: start;
+  }
+
+  .runner-wide.runner-checked .runner-beside {
+    margin: 0;
+    padding: 20px 22px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .runner-wide.runner-summary .runner-column,
+  .runner-wide.runner-summary .runner-footer-inner {
+    width: min(100%, 1072px);
+  }
+
+  .runner-wide.runner-summary .runner-column {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 48px;
+    align-items: start;
+  }
+
+  .runner-wide.runner-summary .runner-column > .result-section {
+    margin-top: 0;
+  }
+}
+
+.runner-summary .runner-part {
+  gap: 0;
 }
 
 /* Above question 1 of a set she has already finished. Text only: nothing to tap. */
@@ -167,48 +191,12 @@
   overflow-wrap: break-word;
 }
 
-/* Under the title of a set she came back to. The button is a 44px target that does not make the line taller. */
-.runner-pickup {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--tint-soft);
-  color: var(--tint);
-  font: var(--weight-medium) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
-}
-
-.runner-pickup-action {
-  flex-shrink: 0;
-  min-height: 44px;
-  margin: -13px 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.runner-pickup-action:hover:not(:disabled) {
-  color: var(--tint-pressed);
-}
-
-.runner-pickup-action:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 .runner-meta {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   margin: 0;
-  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-mono);
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
   color: var(--text-2);
 }
 
@@ -218,11 +206,21 @@
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 0 8px;
 }
 
 .runner-format {
-  color: var(--tint);
+  color: var(--text-1);
+}
+
+.runner-meta-text > * + *::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--text-2);
+}
+
+.runner-topic {
+  font-weight: var(--weight-regular);
 }
 
 .runner-stem {
@@ -237,20 +235,18 @@
 
 .runner-ask {
   margin: 0;
-  font: var(--text-headline);
+  font: var(--weight-semibold) var(--size-reading) / 26px var(--font-reading);
   color: var(--text-1);
 }
 
 .runner-wide .runner-ask {
-  font: var(--weight-semibold) var(--size-title-3) / var(--lh-title-3) var(--font-ui);
+  font: var(--weight-semibold) 20px / 28px var(--font-reading);
 }
 
 .runner-kicker {
-  margin: 0 0 2px;
-  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-mono);
-  color: var(--text-3);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  margin: 0 0 8px;
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
+  color: var(--text-2);
 }
 
 .runner-prose {
@@ -262,67 +258,65 @@
 .runner-feedback {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding-top: 4px;
+  gap: 16px;
 }
 
 .takeaway {
-  padding: 14px 16px;
+  padding: 12px 14px;
   border-radius: var(--radius-sm);
-  background: var(--tint-soft);
+  background: var(--surface-sunken);
 }
 
-.runner-term + .runner-term {
-  border-top: 0.5px solid var(--separator);
+.takeaway .runner-kicker {
+  margin-bottom: 2px;
 }
 
-.runner-term {
-  padding: 10px 0;
+.takeaway .runner-prose,
+.takeaway.runner-prose {
+  font: var(--weight-medium) 16px / 24px var(--font-reading);
 }
 
-.runner-term-name {
-  font: var(--text-headline);
+.runner-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  font: var(--weight-regular) var(--size-subhead) / 21px var(--font-ui);
 }
 
-.runner-term-meaning {
-  margin: 2px 0 0;
-  font: var(--text-subhead);
+.runner-terms dt {
+  font-weight: var(--weight-semibold);
+}
+
+.runner-terms dd {
+  margin: 0;
   color: var(--text-2);
 }
 
+/* How the check came out, beside the next step, so nothing above it moves. */
 .feedback {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
-  border-radius: var(--radius-sm);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
-.feedback-correct {
-  background: var(--correct-soft);
-  box-shadow: inset 0 0 0 1px var(--correct-border);
+.feedback-copy {
+  min-width: 0;
 }
 
-.feedback-partial {
-  background: var(--partial-soft);
-  box-shadow: inset 0 0 0 1px var(--partial-border);
-}
-
-.feedback-incorrect {
-  background: var(--wrong-soft);
-  box-shadow: inset 0 0 0 1px var(--wrong-border);
+.feedback-label,
+.feedback-detail,
+.answer-rule {
+  margin: 0;
 }
 
 .feedback-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font: var(--text-headline);
+  font: var(--weight-semibold) 16px / 20px var(--font-ui);
 }
 
 .feedback-correct .feedback-label {
-  color: var(--correct);
+  color: var(--correct-text);
 }
 
 .feedback-partial .feedback-label {
@@ -333,17 +327,23 @@
   color: var(--wrong);
 }
 
-.feedback-detail {
-  margin: 0;
-  font: var(--text-subhead);
-  color: var(--text-1);
+.feedback-detail,
+.answer-rule {
+  font: var(--text-footnote);
+  color: var(--text-2);
+}
+
+/* A phone's bar has no room for the scoring rule, so it goes under the answers it explains. */
+.runner:not(.runner-wide) .runner-footer .feedback-rule,
+.runner-wide .answer-rule {
+  display: none;
 }
 
 .choice-list,
 .order-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -360,60 +360,56 @@
   align-items: flex-start;
   gap: 12px;
   width: 100%;
-  min-height: 44px;
-  padding: 12px 14px;
-  border: 1.5px solid transparent;
+  min-height: 52px;
+  /* The end keeps room for the strike control, once the answer is checked too, so no line wraps anew. */
+  padding: 14px 50px 14px 14px;
+  border: 0;
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text-1);
-  box-shadow: inset 0 0 0 0.5px var(--separator-strong);
+  box-shadow: var(--shadow-card);
   text-align: left;
-  font: var(--text-body);
+  font: var(--weight-regular) var(--size-body) / 24px var(--font-reading);
   cursor: pointer;
 }
 
 .choice-selected {
   background: var(--tint-soft);
-  box-shadow: inset 0 0 0 1.5px var(--tint);
+  box-shadow: inset 0 0 0 2px var(--tint);
 }
 
 .choice-correct {
   background: var(--correct-soft);
-  box-shadow: inset 0 0 0 1.5px var(--correct-border);
+  box-shadow: inset 0 0 0 2px var(--correct-mark);
 }
 
 .choice-wrong {
   background: var(--wrong-soft);
-  box-shadow: inset 0 0 0 1.5px var(--wrong-border);
+  box-shadow: inset 0 0 0 2px var(--wrong-mark);
 }
 
 .choice-missed {
-  background: var(--correct-soft);
-  border: 1.5px dashed var(--correct);
+  outline: 2px dashed var(--correct-mark);
+  outline-offset: -2px;
   box-shadow: none;
 }
 
-.choice-dim {
-  opacity: 0.72;
-}
-
-/* Room for the strike control, which sits over the card's trailing edge. */
-.choice-strikeable {
-  padding-right: 52px;
-}
-
+/* Round where one answer fits, square where several do. */
 .choice-letter {
-  box-sizing: border-box;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-top: calc((var(--lh-body) - 24px) / 2);
+  width: 26px;
+  height: 26px;
+  margin-top: -1px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px var(--separator-strong);
-  font: var(--weight-semibold) var(--size-footnote) / 1 var(--font-mono);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font: var(--weight-semibold) var(--size-footnote) / 1 var(--font-ui);
   color: var(--text-2);
+}
+
+.choice-list-multi .choice-letter {
+  border-radius: 7px;
 }
 
 .choice-selected .choice-letter {
@@ -422,68 +418,55 @@
   color: var(--text-on-tint);
 }
 
-.choice-correct .choice-letter,
 .choice-missed .choice-letter {
-  box-shadow: inset 0 0 0 1px var(--correct);
-  color: var(--correct);
+  box-shadow: inset 0 0 0 2px var(--correct-mark);
+  color: var(--correct-text);
 }
 
-.choice-wrong .choice-letter {
-  box-shadow: inset 0 0 0 1px var(--wrong);
-  color: var(--wrong);
-}
-
-/* An open choice's letter takes the accent; a picked one fills with it. */
-.choice-row:not(.choice-row-struck) > .choice:not(.choice-selected, .choice-correct, .choice-wrong, .choice-missed) .choice-letter {
-  background: var(--tint-soft);
-  box-shadow: none;
-  color: var(--tint);
-}
-
-/* Once checked, the choice she picked shows a filled check or cross in place of its letter. */
+/* Once checked, a picked choice shows a filled check or cross in place of its letter. */
 .choice-correct .choice-badge {
-  background: var(--correct);
+  background: var(--correct-mark);
   box-shadow: none;
-  color: var(--badge-on-correct);
+  color: var(--on-correct);
 }
 
 .choice-wrong .choice-badge {
-  background: var(--wrong);
+  background: var(--wrong-mark);
   box-shadow: none;
-  color: var(--badge-on-wrong);
+  color: var(--on-wrong);
 }
 
 .choice-body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
   min-width: 0;
 }
 
 .choice-strike {
   position: absolute;
-  top: 50%;
-  right: 4px;
+  top: 4px;
+  right: 2px;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 9px;
   background: transparent;
   color: var(--text-3);
   cursor: pointer;
-  transform: translateY(-50%);
 }
 
 .choice-strike:hover {
   color: var(--text-1);
 }
 
-/* Struck out: her letter and text crossed out and dimmed, and the card no longer picks. */
+/* Struck out: crossed out and dimmed, and the card no longer picks. */
 .choice-row-struck .choice {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--separator);
   cursor: default;
 }
 
@@ -494,33 +477,8 @@
   text-decoration-thickness: 1.5px;
 }
 
-.choice-row-struck .choice-letter {
-  box-shadow: inset 0 0 0 1px var(--separator);
-}
-
-.choice-row-struck .choice-strike {
-  color: var(--tint);
-}
-
-.choice:focus-visible,
-.choice-strike:focus-visible,
-.passage-segment:focus-visible,
-.order-move:focus-visible,
-.matrix-choice:focus-visible,
-.picker-select:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.choice-text {
-  font: var(--text-body);
-  color: var(--text-1);
-}
-
 .choice-tag {
-  font: var(--weight-semibold) var(--size-caption-2) / var(--lh-caption-2) var(--font-mono);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
   color: var(--text-2);
 }
 
@@ -539,15 +497,15 @@
 }
 
 .choice-reason {
-  font: var(--text-reading-sm);
+  font: var(--weight-regular) var(--size-subhead) / 22px var(--font-ui);
   color: var(--text-2);
 }
 
 .passage {
   padding: 16px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  box-shadow: inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-card);
   font: var(--text-reading);
   color: var(--text-1);
 }
@@ -587,21 +545,21 @@
 
 .passage-segment-correct {
   background: var(--correct-soft);
-  border-bottom: 2px solid var(--correct);
+  border-bottom: 2px solid var(--correct-mark);
 }
 
 .passage-segment-wrong {
   background: var(--wrong-soft);
-  border-bottom-color: var(--wrong);
+  border-bottom-color: var(--wrong-mark);
   text-decoration: line-through;
 }
 
 .passage-segment-missed {
-  border-bottom: 2px dashed var(--correct);
+  border-bottom: 2px dashed var(--correct-mark);
 }
 
 .passage-segment-dim {
-  color: var(--text-3);
+  color: var(--text-2);
   border-bottom-color: transparent;
 }
 
@@ -611,7 +569,7 @@
   gap: 12px;
   margin: 16px 0 0;
   padding: 14px 0 0;
-  border-top: 0.5px solid var(--separator);
+  border-top: 1px solid var(--separator);
   list-style: none;
 }
 
@@ -625,7 +583,7 @@
 
 .segment-note-correct,
 .segment-note-missed {
-  border-left-color: var(--correct);
+  border-left-color: var(--correct-mark);
 }
 
 .segment-note-missed {
@@ -633,7 +591,7 @@
 }
 
 .segment-note-wrong {
-  border-left-color: var(--wrong);
+  border-left-color: var(--wrong-mark);
 }
 
 .segment-note-correct .choice-tag,
@@ -653,23 +611,23 @@
   padding: 8px 8px 8px 12px;
   border-radius: var(--radius-sm);
   background: var(--surface);
-  box-shadow: inset 0 0 0 0.5px var(--separator-strong);
+  box-shadow: var(--shadow-card);
 }
 
 .order-correct {
   background: var(--correct-soft);
-  box-shadow: inset 0 0 0 1.5px var(--correct-border);
+  box-shadow: inset 0 0 0 2px var(--correct-mark);
 }
 
 .order-wrong {
   background: var(--wrong-soft);
-  box-shadow: inset 0 0 0 1.5px var(--wrong-border);
+  box-shadow: inset 0 0 0 2px var(--wrong-mark);
 }
 
 .order-pos {
   width: 1.5rem;
   flex-shrink: 0;
-  font: var(--weight-semibold) var(--size-footnote) / 1 var(--font-mono);
+  font: var(--weight-semibold) var(--size-footnote) / 1 var(--font-ui);
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
 }
@@ -709,7 +667,7 @@
   padding: 14px;
   border-radius: var(--radius-sm);
   background: var(--surface);
-  box-shadow: inset 0 0 0 0.5px var(--separator-strong);
+  box-shadow: var(--shadow-card);
 }
 
 .answer-card-label {
@@ -737,8 +695,8 @@
   padding: 0 40px 0 14px;
   border: none;
   border-radius: var(--radius-xs);
-  background: var(--surface-raised);
-  box-shadow: inset 0 0 0 1.5px var(--separator-strong);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
   color: var(--text-1);
   font: var(--text-body);
   text-overflow: ellipsis;
@@ -769,12 +727,12 @@
 
 .picker-correct .picker-select {
   background: var(--correct-soft);
-  box-shadow: inset 0 0 0 1.5px var(--correct);
+  box-shadow: inset 0 0 0 2px var(--correct-mark);
 }
 
 .picker-wrong .picker-select {
   background: var(--wrong-soft);
-  box-shadow: inset 0 0 0 1.5px var(--wrong);
+  box-shadow: inset 0 0 0 2px var(--wrong-mark);
 }
 
 .picker-icon {
@@ -813,214 +771,192 @@
 
 .correct-answer-label {
   font-weight: var(--weight-semibold);
-  color: var(--correct);
+  color: var(--correct-text);
+}
+
+/* One table. By default each row carries its choices by name; .matrix-narrow, and any matrix on a
+   wide screen, puts the names across the top and a mark in each cell (the block after this one). */
+.matrix {
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.matrix-head {
+  display: none;
+}
+
+.matrix-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px 8px;
+}
+
+.matrix-row + .matrix-row {
+  border-top: 1px solid var(--separator);
+}
+
+.matrix-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.matrix-label {
+  font: var(--weight-regular) 16px / 22px var(--font-reading);
+  overflow-wrap: anywhere;
+}
+
+.matrix-copy .choice-reason {
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .matrix-choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0 20px;
 }
 
 .matrix-choice {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
+  gap: 10px;
+  min-width: 0;
   max-width: 100%;
-  padding: 0 14px 0 10px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  box-shadow: inset 0 0 0 1px var(--separator-strong);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
   color: var(--text-1);
   font: var(--weight-medium) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
   text-align: left;
   cursor: pointer;
 }
 
-.matrix-choice svg {
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-}
-
-.matrix-radio {
-  box-sizing: border-box;
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--separator-strong);
-  background: var(--surface);
-}
-
-.matrix-choice-selected {
-  background: var(--tint-soft);
-  box-shadow: inset 0 0 0 1.5px var(--tint);
-}
-
-.matrix-choice-selected .matrix-radio {
-  box-shadow: inset 0 0 0 7px var(--tint);
-}
-
-.matrix-choice-correct,
-.matrix-choice-wrong,
-.matrix-choice-missed,
-.matrix-choice-dim {
+.matrix-choice[aria-disabled="true"] {
   cursor: default;
 }
 
-.matrix-choice-correct {
-  background: var(--correct-soft);
-  box-shadow: inset 0 0 0 1.5px var(--correct);
-}
-
-.matrix-choice-correct svg,
-.matrix-choice-missed svg {
-  color: var(--correct);
-}
-
-.matrix-choice-wrong {
-  background: var(--wrong-soft);
-  box-shadow: inset 0 0 0 1.5px var(--wrong);
-}
-
-.matrix-choice-wrong svg {
-  color: var(--wrong);
-}
-
-.matrix-choice-missed {
-  box-shadow: none;
-  outline: 1.5px dashed var(--correct);
-  outline-offset: -1.5px;
-}
-
-.matrix-choice-dim {
-  color: var(--text-3);
-}
-
-/* A matrix where one row can fit more than one column. Phone: one card per row, check pills.
-   Wide runner: one grid, column names across the top, a 44px check in each cell. */
-.matrix-multi {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.matrix-multi-head {
-  display: none;
-}
-
-.matrix-multi .answer-card-label,
-.matrix-multi-col,
 .matrix-choice-label {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.matrix-multi .matrix-choice {
-  min-width: 0;
-  height: auto;
-  white-space: normal;
-}
-
-.matrix-box {
-  box-sizing: border-box;
-  width: 22px;
-  height: 22px;
+.matrix-mark {
   flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-xs);
-  box-shadow: inset 0 0 0 1.5px var(--separator-strong);
-  background: var(--surface);
-  color: transparent;
-}
-
-.matrix-box svg {
-  width: 16px;
-  height: 16px;
-}
-
-.matrix-choice-selected .matrix-box {
-  box-shadow: inset 0 0 0 1.5px var(--tint);
-  color: var(--tint);
-}
-
-.runner-wide .matrix-multi {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) repeat(var(--matrix-columns), minmax(0, 1fr));
-  column-gap: 8px;
-  row-gap: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
 }
 
-.runner-wide .matrix-multi-head,
-.runner-wide .matrix-multi-row {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  min-width: 0;
+/* Square where a row can take more than one. */
+.matrix-mark-box {
+  border-radius: 7px;
 }
 
-.runner-wide .matrix-multi-head {
-  align-items: center;
-  padding: 9px 0;
-  border-radius: var(--radius-sm);
-  background: var(--tint-soft);
+.matrix-choice-selected .matrix-mark {
+  box-shadow: inset 0 0 0 7px var(--tint);
 }
 
-.runner-wide .matrix-multi-col {
-  font: var(--weight-semibold) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
-  color: var(--tint);
-  text-align: center;
-}
-
-.runner-wide .matrix-multi-row.answer-card {
-  padding: 8px 0;
-  gap: 8px 0;
-  border-radius: 0;
-  background: transparent;
+.matrix-choice-selected .matrix-mark-box {
+  background: var(--tint);
   box-shadow: none;
-  border-bottom: 0.5px solid var(--separator);
+  color: var(--text-on-tint);
 }
 
-.runner-wide .matrix-multi .matrix-choices {
+.matrix-choice-correct .matrix-mark {
+  background: var(--correct-mark);
+  box-shadow: none;
+  color: var(--on-correct);
+}
+
+.matrix-choice-wrong .matrix-mark {
+  background: var(--wrong-mark);
+  box-shadow: none;
+  color: var(--on-wrong);
+}
+
+.matrix-choice-missed .matrix-mark {
+  outline: 2px dashed var(--correct-mark);
+  outline-offset: -2px;
+  box-shadow: none;
+  color: var(--correct-text);
+}
+
+.matrix-narrow,
+.runner-wide .matrix {
+  --matrix-cell: 74px;
+  --matrix-grid: minmax(0, 1fr) repeat(var(--matrix-columns), minmax(44px, var(--matrix-cell)));
+}
+
+.runner-wide .matrix:not(.matrix-narrow) {
+  --matrix-cell: 112px;
+}
+
+.matrix-narrow .matrix-head,
+.matrix-narrow .matrix-row,
+.runner-wide .matrix-head,
+.runner-wide .matrix-row {
+  display: grid;
+  grid-template-columns: var(--matrix-grid);
+  align-items: center;
+  gap: 0;
+  padding: 0;
+}
+
+.matrix-narrow .matrix-head,
+.runner-wide .matrix-head {
+  background: var(--surface-sunken);
+}
+
+.matrix-column {
+  min-width: 0;
+  padding: 8px 4px;
+  font: var(--weight-semibold) 12px / 15px var(--font-ui);
+  color: var(--text-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.matrix-narrow .matrix-copy,
+.runner-wide .matrix-copy {
+  padding: 12px 14px;
+}
+
+.matrix-narrow .matrix-choices,
+.runner-wide .matrix-choices {
   display: grid;
   grid-column: 2 / -1;
   grid-template-columns: subgrid;
+  align-self: stretch;
   gap: 0;
 }
 
-.runner-wide .matrix-multi-why {
-  grid-column: 1 / -1;
-}
-
-.runner-wide .matrix-multi .matrix-choice {
+.matrix-narrow .matrix-choice,
+.runner-wide .matrix-choice {
   position: relative;
-  width: min(44px, 100%);
-  height: 44px;
-  min-height: 44px;
-  margin-inline: auto;
-  padding: 0;
   justify-content: center;
-  border-radius: var(--radius-xs);
+  min-height: 48px;
 }
 
-.runner-wide .matrix-multi .matrix-choice-label {
+/* The column's head names the cell for the eye; a screen reader still hears it on each one. */
+.matrix-narrow .matrix-choice-label,
+.runner-wide .matrix-choice-label {
   position: absolute;
   width: 1px;
   height: 1px;
-  padding: 0;
-  margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
-  border: 0;
 }
 
 .cloze-line {
@@ -1043,49 +979,33 @@
 }
 
 .guess-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  align-self: flex-start;
   min-height: 44px;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--guess-soft);
-  box-shadow: inset 0 0 0 0.5px var(--guess-border);
+  font: var(--text-subhead);
+  color: var(--text-2);
   cursor: pointer;
 }
 
-.guess-row input {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--guess);
-}
-
-.guess-label,
-.guess-detail {
-  display: block;
-}
-
-.guess-label {
-  font: var(--text-body);
-}
-
-.guess-detail {
-  font: var(--text-caption);
-  color: var(--text-3);
-}
-
 .result-column {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
   padding-top: calc(20px + var(--safe-top));
   padding-bottom: 48px;
-  gap: 24px;
 }
 
 .result-head {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 4px;
+}
+
+.result-head .runner-kicker {
+  margin: 0;
 }
 
 .result-done {
@@ -1102,111 +1022,76 @@
 
 .result-title {
   margin: 0;
-  font: var(--text-large-title);
+  font: var(--text-title-1);
   letter-spacing: var(--tracking-tight);
   color: var(--text-1);
 }
 
 .result-sub {
   margin: 0;
-  font: var(--text-callout);
+  font: var(--text-subhead);
   color: var(--text-2);
 }
 
-.result-score {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.runner-summary .result-score {
+  margin-top: 16px;
 }
 
-/* Fully right, partly right, missed and not answered, in the chart colors, as one thin bar. */
 .result-split {
   display: flex;
   gap: 2px;
-  height: 8px;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
 }
 
-.result-split-part {
-  min-width: 4px;
+.result-split-correct {
+  background: var(--correct-mark);
 }
 
-.result-split-part:first-child {
-  border-radius: 999px 0 0 999px;
+.result-split-partial {
+  background: var(--partial-mark);
 }
 
-.result-split-part:last-child {
-  border-radius: 0 999px 999px 0;
+.result-split-incorrect {
+  background: var(--wrong-mark);
 }
 
-.result-split-part:only-child {
-  border-radius: 999px;
-}
-
-.result-tone-right {
-  background: var(--chart-right);
-}
-
-.result-tone-partial {
-  background: var(--chart-partial);
-}
-
-.result-tone-missed {
-  background: var(--chart-missed);
-}
-
-.result-tone-guess {
-  background: var(--guess);
-}
-
-.result-tone-none {
-  background: var(--separator-strong);
+.result-split-none {
+  background: var(--track);
 }
 
 .result-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
+  display: flex;
+  gap: 16px 8px;
+  margin: 16px 0 4px;
   padding: 0;
   list-style: none;
 }
 
-/* Two by two on a phone, a last odd tile across both columns; one row on wider screens. */
-.result-stats li:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
-
-.runner-wide .result-stats {
-  grid-template-columns: repeat(var(--tiles), minmax(0, 1fr));
-}
-
-.runner-wide .result-stats li:last-child:nth-child(odd) {
-  grid-column: auto;
-}
-
 .result-stats li {
+  flex: 1;
   min-width: 0;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 0.5px var(--separator);
-  font: var(--text-footnote);
+  font: var(--text-caption);
   color: var(--text-2);
 }
 
-.result-dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 6px;
-  border-radius: 50%;
-}
-
 .result-stats strong {
-  display: block;
-  font: var(--weight-bold) var(--size-title-3) / var(--lh-title-3) var(--font-display);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: var(--weight-bold) 24px / 28px var(--font-display);
   color: var(--text-1);
   font-variant-numeric: tabular-nums;
+}
+
+.result-guesses {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 2px;
+  font: var(--text-footnote);
+  color: var(--text-2);
 }
 
 .result-section {
@@ -1215,72 +1100,53 @@
   gap: 8px;
 }
 
-.result-heading {
-  margin: 0;
-  font: var(--text-headline);
+.runner-summary .result-section {
+  margin-top: 22px;
 }
 
-.judgment {
+.runner-summary .runner-column > .result-section {
+  min-width: 0;
+}
+
+.judgment,
+.result-list {
   margin: 0;
   padding: 0;
   list-style: none;
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
 .judgment li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 110px minmax(44px, auto);
   align-items: center;
-  gap: 6px 12px;
-  padding: 12px 16px;
+  gap: 12px;
+  min-height: 46px;
+  padding: 8px 14px;
   font: var(--text-subhead);
 }
 
-/* How much of the step was right, in the accent on its own pale step. */
-.judgment-meter {
-  grid-column: 1 / -1;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--tint-soft-border);
-  overflow: hidden;
-}
-
-.judgment-meter span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--tint);
-}
-
-.judgment li + li {
-  border-top: 0.5px solid var(--separator);
+.judgment li + li,
+.result-question + .result-question {
+  border-top: 1px solid var(--separator);
 }
 
 .judgment-count {
+  text-align: right;
+  font-size: 13px;
+  color: var(--text-2);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-semibold);
-}
-
-.result-list {
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
-  overflow: hidden;
-}
-
-.result-question + .result-question {
-  border-top: 0.5px solid var(--separator);
 }
 
 .result-question summary {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 44px;
-  padding: 12px 16px;
+  min-height: 52px;
+  padding: 9px 14px;
   cursor: pointer;
   list-style: none;
 }
@@ -1289,59 +1155,32 @@
   display: none;
 }
 
+.result-question summary > .icon {
+  flex-shrink: 0;
+  color: var(--text-3);
+}
+
+.result-question[open] summary > .icon {
+  transform: rotate(90deg);
+}
+
 .result-question-copy {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-
-.result-mark {
-  flex-shrink: 0;
-  font: var(--weight-semibold) var(--size-caption-2) / var(--lh-caption-2) var(--font-mono);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  text-align: right;
-}
-
-/* On a narrow screen a long mark, such as "Guessed - Not correct", would leave the title a sliver beside it, so it goes under. */
-.runner-results:not(.runner-wide) .result-question summary {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  row-gap: 4px;
-}
-
-.runner-results:not(.runner-wide) .result-question .order-pos {
-  grid-row: span 2;
-}
-
-.runner-results:not(.runner-wide) .result-mark {
-  grid-column: 2;
-  text-align: left;
-}
-
-.result-mark-correct {
-  color: var(--correct-text);
-}
-
-.result-mark-partial {
-  color: var(--partial);
-}
-
-.result-mark-incorrect {
-  color: var(--wrong);
-}
-
-.result-mark-guessed {
-  color: var(--guess);
 }
 
 .result-detail {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 4px 16px 16px 44px;
+  padding: 4px 14px 16px 46px;
+}
+
+/* An exam's answers show in full here, and a phone has no width to spare for the indent. */
+.runner:not(.runner-wide) .result-detail:has(.choice-list, .matrix, .passage, .order-list, .hotspot) {
+  padding-left: 14px;
 }
 
 .sr-only {
@@ -1381,8 +1220,8 @@
 }
 
 .exhibit-caption {
-  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-mono);
-  color: var(--exhibit);
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
+  color: var(--text-2);
 }
 
 .exhibit-image-button + .exhibit-caption {
@@ -1393,14 +1232,14 @@
 .exhibit-table-scroll {
   max-width: 100%;
   overflow-x: auto;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  box-shadow: inset 0 0 0 0.5px var(--separator-strong);
+  box-shadow: var(--shadow-card);
   -webkit-overflow-scrolling: touch;
 }
 
 .exhibit-table-scroll:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 
@@ -1409,7 +1248,7 @@
   width: max-content;
   min-width: 100%;
   border-collapse: collapse;
-  font: var(--text-subhead);
+  font: var(--text-callout);
   font-variant-numeric: tabular-nums;
   color: var(--text-1);
 }
@@ -1417,17 +1256,20 @@
 .exhibit-table th,
 .exhibit-table td {
   max-width: 16em;
-  padding: 10px 14px;
+  padding: 9px 14px;
   text-align: left;
   vertical-align: top;
   overflow-wrap: break-word;
 }
 
-/* The header band is teal; color never flags a reading, only the table's structure. */
+/* Color never flags a reading, only the table's structure. */
 .exhibit-table th {
+  padding: 8px 14px;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: var(--weight-semibold);
-  color: var(--exhibit);
-  background: var(--exhibit-soft);
+  color: var(--text-2);
+  background: var(--surface-sunken);
   white-space: nowrap;
 }
 
@@ -1438,7 +1280,7 @@
 
 .exhibit-table tbody tr + tr td,
 .exhibit-table thead + tbody tr:first-child td {
-  border-top: 0.5px solid var(--separator);
+  border-top: 1px solid var(--separator);
 }
 
 .exhibit-image-button {
@@ -1452,7 +1294,7 @@
 }
 
 .exhibit-image-button:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 
@@ -1463,7 +1305,7 @@
   height: auto;
   margin: 0 auto;
   box-sizing: border-box;
-  border: 0.5px solid var(--separator);
+  border: 1px solid var(--separator);
   border-radius: var(--radius-sm);
   /* Transparent PNG and SVG diagrams are usually drawn for a white page. */
   background: #fff;

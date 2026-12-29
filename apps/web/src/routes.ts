@@ -14,8 +14,6 @@ import { DELETED_COURSES_PATH, normalizePath } from "./router";
 export interface ScreenRoute {
   path: string;
   label: string;
-  /** Reading width for settings-style pages; wide for the home grid. */
-  width: "wide" | "reading";
   Screen: ComponentType;
 }
 
@@ -28,10 +26,10 @@ export interface AppRoute extends ScreenRoute {
 }
 
 export const routes = [
-  { id: "home", path: "/", label: "Home", icon: "house", nav: "student", width: "wide", Screen: HomeScreen },
-  { id: "import", path: "/import", label: "Import", icon: "file-input", nav: "student", width: "wide", Screen: ImportScreen },
-  { id: "admin", path: "/admin", label: "Admin", icon: "shield", nav: "admin", width: "reading", Screen: AdminScreen },
-  { id: "settings", path: "/settings", label: "Settings", icon: "settings", nav: "student", width: "reading", Screen: SettingsScreen },
+  { id: "home", path: "/", label: "Home", icon: "house", nav: "student", Screen: HomeScreen },
+  { id: "import", path: "/import", label: "Import", icon: "file-input", nav: "student", Screen: ImportScreen },
+  { id: "admin", path: "/admin", label: "Admin", icon: "shield", nav: "admin", Screen: AdminScreen },
+  { id: "settings", path: "/settings", label: "Settings", icon: "settings", nav: "student", Screen: SettingsScreen },
 ] as const satisfies readonly AppRoute[];
 
 /** A screen opened from a section's screen rather than the navigation; that section stays selected. */
@@ -40,8 +38,8 @@ export interface SubRoute extends ScreenRoute {
 }
 
 export const subRoutes = [
-  { path: AGENTS_PATH, section: "/settings", label: "Connect an agent", width: "reading", Screen: AgentsScreen },
-  { path: DELETED_COURSES_PATH, section: "/", label: "Recently deleted", width: "reading", Screen: DeletedCoursesScreen },
+  { path: AGENTS_PATH, section: "/settings", label: "Connect an agent", Screen: AgentsScreen },
+  { path: DELETED_COURSES_PATH, section: "/", label: "Recently deleted", Screen: DeletedCoursesScreen },
 ] as const satisfies readonly SubRoute[];
 
 export function navigationFor(role: Role): readonly AppRoute[] {

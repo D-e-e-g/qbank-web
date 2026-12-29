@@ -1,6 +1,9 @@
+import { useEffect, useRef } from "react";
 import { homeLayout, useCatalog, type CourseLink } from "../catalog";
 import { Icon } from "../components/Icon";
+import { ResultRing } from "../progress/Bars";
 import { inSection, type AppRoute } from "../routes";
+import { BrandMark } from "./BrandMark";
 import { ShellLink } from "./ShellLink";
 
 export function Sidebar({ items, pathname }: { items: readonly AppRoute[]; pathname: string }) {
@@ -9,17 +12,17 @@ export function Sidebar({ items, pathname }: { items: readonly AppRoute[]; pathn
   const layout = catalog.status === "ready" ? homeLayout(catalog) : null;
   return (
     <aside className="sidebar" aria-label="Sidebar">
-      <div className="sidebar-title">Qbank</div>
+      <ShellLink to="/" className="brand" current={false}>
+        <BrandMark />
+        <span>Qbank</span>
+      </ShellLink>
       <nav className="sidebar-nav" aria-label="Sections">
-        {items.map((item) => {
-          const current = inSection(pathname, item.path);
-          return (
-            <ShellLink key={item.id} to={item.path} className="side-item" current={current}>
-              <Icon name={item.icon} size={18} strokeWidth={current ? 2 : 1.75} />
-              <span className="side-item-label">{item.label}</span>
-            </ShellLink>
-          );
-        })}
+        {items.map((item) => (
+          <ShellLink key={item.id} to={item.path} className="side-item" current={inSection(pathname, item.path)}>
+            <Icon name={item.icon} size={18} />
+            <span className="side-item-label">{item.label}</span>
+          </ShellLink>
+        ))}
       </nav>
       {layout?.semesters.map(({ semester, courses }) => (
         <div key={semester.id} className="sidebar-semester">
@@ -43,16 +46,45 @@ export function Sidebar({ items, pathname }: { items: readonly AppRoute[]; pathn
   );
 }
 
-/** A course by its code and name; a topic by its name alone. */
+/** A course by its name, with how much of it is answered around a small ring. */
 function SideCourse({ course, pathname }: { course: CourseLink; pathname: string }) {
   const to = `/course/${course.id}`;
-  const current = pathname === to || pathname.startsWith(`${to}/`);
   return (
-    <ShellLink to={to} className="side-item side-item-course" current={current}>
-      <span className="side-course">
-        {course.kind === "topic" ? null : <span className="side-course-code">{course.code}</span>}
-        <span className="side-item-label">{course.title}</span>
-      </span>
+    <ShellLink to={to} className="side-item side-item-course" current={pathname === to || pathname.startsWith(`${to}/`)}>
+      <span className="side-item-label">{course.title}</span>
+      {course.questionCount === 0 ? null : (
+        <ResultRing right={course.fullyRightCount} answered={course.answeredCount} total={course.questionCount} size={18} stroke={2.5} />
+      )}
     </ShellLink>
+  );
+}
+
+/**
+ * The sidebar where there is no room to keep it open: it slides over the page from the brand
+ * button. Choosing a place in it, Escape, or a tap outside closes it.
+ */
+export function SidebarDrawer({ items, pathname, onClose }: { items: readonly AppRoute[]; pathname: string; onClose: () => void }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    panel.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+  return (
+    <div
+      className="drawer-layer"
+      onClick={(event) => {
+        if (event.target === event.currentTarget || (event.target as Element).closest("a") !== null) onClose();
+      }}
+    >
+      <div ref={panel} className="drawer" role="dialog" aria-modal="true" aria-label="Navigation" tabIndex={-1}>
+        <Sidebar items={items} pathname={pathname} />
+      </div>
+    </div>
   );
 }

@@ -25,7 +25,6 @@ import { Icon } from "../components/Icon";
 import { TextField } from "../login/ui";
 import { useSession } from "../login/session-context";
 import { Screen } from "../shell/Screen";
-import { ShellLink } from "../shell/ShellLink";
 
 type Stage =
   | { kind: "enter" }
@@ -172,10 +171,7 @@ export function AgentsScreen() {
   };
 
   return (
-    <Screen title="Connect an agent">
-      <ShellLink to="/settings" className="text-action" current={false}>
-        Settings
-      </ShellLink>
+    <Screen title="Connect an agent" back={{ to: "/settings", label: "Settings", wide: true }}>
       <p className="note">
         Your agent shows you a short code. Enter it here to see what the agent asks to do, then approve or deny it. You never see or copy a key: the agent
         picks its own up.

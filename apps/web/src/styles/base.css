@@ -1,9 +1,9 @@
-/* Light by default. <html data-theme="dark"> forces dark; data-theme="auto" follows the OS. data-palette="pink"|"ink"|"earth"|"dusk"|"slate" picks the accent. */
+
 /* Minimal element defaults so any page linking styles.css looks right. */
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text-1); font: var(--text-body); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent; }
 a { color: var(--tint); text-decoration: none; }
 a:hover { color: var(--tint-pressed); text-decoration: underline; text-underline-offset: 2px; }
-:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
 ::selection { background: var(--tint-soft-border); }
 button { font: inherit; color: inherit; }

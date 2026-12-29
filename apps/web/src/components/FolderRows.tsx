@@ -1,27 +1,22 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { CourseFolder } from "../api";
 import { dragTo, shiftOf, type Drag } from "../course/drag";
-import { folderMeta, folderProgress } from "../course/folders";
-import { folderPath } from "../router";
+import { folderMeta } from "../course/folders";
 import { Icon } from "./Icon";
-import { NavRow, RowBody } from "./NavRow";
+import { RowBody } from "./NavRow";
 
 /**
- * One list of folders, in her order: each row opens the folder. In edit mode each row has up and
- * down buttons and a grip to drag it; `onMove` gets the old and the new position. Up and down are
- * there because dragging alone is unreliable on touch screens and with VoiceOver.
+ * One list of folders being put in order. Each row has up and down buttons and a grip to drag it;
+ * `onMove` gets the old and the new position. Up and down are there because dragging alone is
+ * unreliable on touch screens and with VoiceOver.
  */
 export function FolderRows({
-  courseId,
   folders,
-  editing,
   label,
   onMove,
 }: {
-  courseId: string;
   folders: readonly CourseFolder[];
-  editing: boolean;
-  /** Names the list for VoiceOver, such as "Folders" or "Study material on Exam 2". */
+  /** Names the list for VoiceOver, such as "Folders on Exam 2". */
   label: string;
   onMove: (from: number, to: number) => void;
 }) {
@@ -29,8 +24,8 @@ export function FolderRows({
   const listKey = folders.map((folder) => folder.id).join(" ");
   const [held, setHeld] = useState<{ list: string; drag: Drag } | null>(null);
   // A drag belongs to the list as it was when it began. If the list changes under it (a reload, or
-  // another device) or edit mode ends, it is dropped rather than moving whatever row is there now.
-  const drag = held !== null && editing && held.list === listKey ? held.drag : null;
+  // another device), it is dropped rather than moving whatever row is there now.
+  const drag = held !== null && held.list === listKey ? held.drag : null;
   const [said, setSaid] = useState("");
   // The up or down button she used, so it keeps focus once its row has moved.
   const refocus = useRef<{ id: string; dir: "up" | "down" } | null>(null);
@@ -95,15 +90,6 @@ export function FolderRows({
     <>
       <ul ref={listRef} className={drag ? "list-group list-dragging" : "list-group"} aria-label={label}>
         {folders.map((folder, index) => {
-          const progress = folderProgress(folder);
-          const meta = folderMeta(folder, progress);
-          if (!editing) {
-            return (
-              <li key={folder.id}>
-                <NavRow to={folderPath(courseId, folder.id)} icon="folder" title={folder.name} meta={meta} progress={progress} />
-              </li>
-            );
-          }
           const shift = drag === null ? 0 : shiftOf(drag, index);
           return (
             <li
@@ -112,7 +98,7 @@ export function FolderRows({
               style={shift === 0 ? undefined : { transform: `translateY(${String(shift)}px)` }}
             >
               <div className="list-row list-row-edit">
-                <RowBody icon="folder" title={folder.name} meta={meta} />
+                <RowBody icon="folder" title={folder.name} meta={folderMeta(folder)} />
                 <span className="list-tools">
                   {/* aria-disabled, not disabled, so the button she just used keeps focus at the top or bottom. */}
                   <button

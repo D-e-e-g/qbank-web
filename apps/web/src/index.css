@@ -1,4 +1,4 @@
-/* Tokens copied from the qbank-design skill. Dusk is the accent.
+/* One color scheme, in light and dark.
    Appearance is match device, light, or dark. SF Pro on Apple devices;
    the stack falls through to system-ui elsewhere, with no third-party font request. */
 @import "./styles/colors.css";
@@ -8,6 +8,7 @@
 @import "./shell.css";
 @import "./login/login.css";
 @import "./content.css";
+@import "./pages.css";
 @import "./practice/practice.css";
 @import "./practice/highlight/highlight.css";
 @import "./practice/hotspot.css";

@@ -1,9 +1,3 @@
-.make-step {
-  margin: 0;
-  font: var(--weight-semibold) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
-  color: var(--text-2);
-}
-
 .make-actions {
   display: flex;
   flex-direction: column;
@@ -53,7 +47,7 @@
   justify-content: center;
   gap: 6px;
   aspect-ratio: 3 / 4;
-  border: 2px dashed var(--separator-strong);
+  border: 1.5px dashed var(--edge);
   border-radius: 10px;
   background: transparent;
   color: var(--text-2);
@@ -75,7 +69,7 @@
   padding: 10px 16px;
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-card);
 }
 
 .count-stepper {
@@ -129,10 +123,6 @@
   color: var(--tint);
 }
 
-button.list-row {
-  cursor: pointer;
-}
-
 button.list-row[aria-pressed="true"] .list-icon {
   color: var(--tint);
 }
@@ -144,7 +134,7 @@ button.list-row[aria-pressed="true"] .list-icon {
   padding: 16px;
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-card);
 }
 
 .make-headline {

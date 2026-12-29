@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { dismissUndo, takeUndo, useUndoOffer } from "../course/deletion";
+import { ToastArea } from "../shell/slots";
 import { Icon } from "./Icon";
 
 /** How long Undo stays offered after a delete; Recently deleted keeps it for 30 days. */
@@ -37,7 +38,7 @@ export function UndoToast() {
   }, [offer, outcome, held, waiting]);
 
   return (
-    <div className="undo-toast-wrap" role="status">
+    <ToastArea>
       {offer === null ? null : (
         <div
           className="undo-toast"
@@ -83,6 +84,6 @@ export function UndoToast() {
           </button>
         </div>
       )}
-    </div>
+    </ToastArea>
   );
 }

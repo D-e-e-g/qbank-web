@@ -1,64 +1,224 @@
 /* Exam setup, the timed runner's controls, and the countdown. */
 
+/* The page's own width decides, since the sidebar and the outline take theirs first. */
+.exam-setup {
+  container-type: inline-size;
+}
+
+.exam-setup-columns,
+.exam-setup-main,
+.exam-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.exam-setup-columns,
+.exam-setup-main {
+  gap: var(--gap-section);
+}
+
+.exam-panel {
+  gap: 12px;
+}
+
+@container (min-width: 580px) {
+  .exam-setup-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(320px, 48%);
+    gap: 28px;
+    align-items: start;
+  }
+
+  .exam-setup-main {
+    grid-area: 1 / 1;
+  }
+
+  .exam-panel {
+    grid-area: 1 / 2;
+  }
+}
+
+.exam-folder-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.exam-folder-group + .exam-folder-group,
+.group-header + .exam-folder-group {
+  margin-top: 10px;
+}
+
 .tick-row {
   cursor: pointer;
   min-height: 52px;
 }
 
-div.tick-row {
-  cursor: default;
-}
-
 /* A folder with no wrong questions while Wrong questions only is on: shown, not tickable. */
 .tick-row-off {
   cursor: default;
+}
+
+.tick-row-off .check {
   opacity: 0.4;
 }
 
-.switch-row {
-  min-height: 52px;
+.tick-row-off .review-topic {
+  color: var(--text-3);
 }
 
-.tick-check {
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--tint);
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
 }
 
 .tick-drawn,
-.exam-score,
 .exam-resume {
   flex-shrink: 0;
   white-space: nowrap;
-  font: var(--weight-semibold) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
 
-.tick-drawn,
 .exam-resume {
   color: var(--tint);
 }
 
 .exam-score {
-  color: var(--text-1);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  width: 86px;
+  font: var(--weight-semibold) 14px / 18px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-score > span {
+  width: 100%;
 }
 
 .exam-summary {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px;
+  gap: 12px;
+  padding: 14px;
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-card);
 }
 
-.exam-summary p {
+.exam-summary p,
+.exam-plan-line p,
+.exam-bar p {
   margin: 0;
 }
 
+.exam-bar {
+  flex: 1;
+  min-width: 0;
+}
+
+.exam-bar .exam-plan-from {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.shell-phone .bottom-bar .exam-bar + .btn {
+  flex: none;
+}
+
+.exam-plan-count {
+  font: var(--weight-semibold) 15px / 20px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-plan-from {
+  font: var(--text-footnote);
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+/* The names share the widest one's column, up to half the box. */
+.exam-draw {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(40px, 1fr) auto;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--weight-regular) 14px / 20px var(--font-ui);
+}
+
+.exam-draw li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.exam-draw-name {
+  min-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exam-draw-rest {
+  grid-column: span 2;
+  color: var(--text-2);
+}
+
+.exam-draw-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.exam-draw-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--answered);
+}
+
+.exam-draw strong {
+  min-width: 22px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-twins {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The plan for the folders just ticked is still on its way (ExamSetupScreen). */
+.group .tick-drawn,
+.exam-summary > *,
+.exam-bar > * {
+  transition: opacity var(--dur-quick) var(--ease-standard);
+}
+
+.group[aria-busy="true"] .tick-drawn,
+.exam-summary[aria-busy="true"] > *,
+.exam-bar[aria-busy="true"] > * {
+  opacity: 0.4;
+}
+
+/* A twin job's own page, over the same box (TwinJobScreen). */
 .exam-summary-head {
   display: flex;
   flex-wrap: wrap;
@@ -68,32 +228,12 @@ div.tick-row {
 
 .exam-summary-count {
   font: var(--text-title-2);
-  color: var(--text-1);
   font-variant-numeric: tabular-nums;
 }
 
 .exam-summary-time {
-  font: var(--text-callout);
+  font: var(--text-subhead);
   color: var(--text-2);
-}
-
-.exam-summary-split {
-  font: var(--text-footnote);
-  color: var(--text-3);
-  text-wrap: pretty;
-}
-
-/* The plan for the folders just ticked is still on its way (ExamSetupScreen). */
-.group[aria-busy="true"] .tick-drawn,
-.exam-summary[aria-busy="true"] .exam-summary-head,
-.exam-summary[aria-busy="true"] .exam-summary-split {
-  opacity: 0.4;
-}
-
-.tick-drawn,
-.exam-summary-head,
-.exam-summary-split {
-  transition: opacity var(--dur-quick) var(--ease-standard);
 }
 
 .exam-summary-note {
@@ -142,7 +282,7 @@ div.tick-row {
   padding: 0 10px 0 8px;
   border-radius: var(--radius-pill);
   background: var(--surface-sunken);
-  color: var(--timer-normal);
+  color: var(--text-2);
   font: var(--weight-semibold) var(--size-subhead) / 1 var(--font-ui);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -152,8 +292,8 @@ div.tick-row {
 }
 
 .timer-low {
-  background: var(--timer-low-soft);
-  color: var(--timer-low);
+  background: var(--wrong-soft);
+  color: var(--wrong);
   box-shadow: inset 0 0 0 1px var(--wrong-border);
 }
 
@@ -207,11 +347,7 @@ div.tick-row {
 }
 
 .exam-skipped {
-  color: var(--guess);
-}
-
-.result-mark-unanswered {
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 /* A twin job's state on Exam setup's Exam twins list, set like an exam's score. */
@@ -243,7 +379,7 @@ div.tick-row {
 .twin-step-todo .row-icon,
 .twin-step-cancelled .row-icon,
 .twin-step-cancelled .folder-state {
-  color: var(--text-4);
+  color: var(--text-3);
 }
 
 .twin-step-todo .review-topic {

@@ -1,75 +1,70 @@
-import type { CSSProperties } from "react";
-
-type Tone = "right" | "partial" | "missed" | "guess" | "none";
+import { ResultBar } from "../progress/Bars";
+import { GuessMark, Mark, type Outcome } from "../progress/Marks";
 
 /**
  * The score at a glance: a bar split into fully right, partly right and missed (and not answered,
- * for an exam), then a tile per count with a dot in its color. The tiles carry the numbers; the
- * bar is only a picture of them.
+ * for an exam), then each count under its mark. The counts carry the numbers; the bar is only a
+ * picture of them. A guess is not an outcome, so guesses have a line of their own.
  */
 export function ScoreSummary({
   right,
   partial,
   missed,
-  guessed,
-  unanswered,
+  guessed = 0,
+  unanswered = 0,
 }: {
   right: number;
   partial: number;
   missed: number;
-  /** Answers marked as a guess. The demo has no guess box, so it has none to show. */
+  /** Answers marked as a guess. */
   guessed?: number;
-  /** An exam's questions left unanswered. Practice has none to show. */
+  /** An exam's questions left unanswered. */
   unanswered?: number;
 }) {
-  const parts: { tone: Tone; count: number }[] = [
-    { tone: "right", count: right },
-    { tone: "partial", count: partial },
-    { tone: "missed", count: missed },
-    { tone: "none", count: unanswered ?? 0 },
+  const outcomes: { outcome: Outcome | "none"; label: string; count: number }[] = [
+    { outcome: "correct", label: "Fully right", count: right },
+    { outcome: "partial", label: "Partly right", count: partial },
+    { outcome: "incorrect", label: "Missed", count: missed },
   ];
-  const tiles: { tone: Tone; label: string; count: number }[] = [
-    { tone: "right", label: "Fully right", count: right },
-    { tone: "partial", label: "Partly right", count: partial },
-    { tone: "missed", label: "Missed", count: missed },
-  ];
-  if (guessed !== undefined) tiles.push({ tone: "guess", label: "Guessed", count: guessed });
-  if (unanswered !== undefined) tiles.push({ tone: "none", label: "Not answered", count: unanswered });
-  const shown = parts.filter((part) => part.count > 0);
+  if (unanswered > 0) outcomes.push({ outcome: "none", label: "Not answered", count: unanswered });
   return (
     <div className="result-score">
-      {shown.length > 0 ? (
-        <div className="result-split" aria-hidden="true">
-          {shown.map((part) => (
-            <span key={part.tone} className={`result-split-part result-tone-${part.tone}`} style={{ flexGrow: part.count }} />
-          ))}
-        </div>
-      ) : null}
-      <ul className="result-stats" aria-label="Score summary" style={{ "--tiles": String(tiles.length) } as CSSProperties}>
-        {tiles.map((tile) => (
-          <li key={tile.tone}>
-            <strong>{tile.count}</strong>
-            <span className={`result-dot result-tone-${tile.tone}`} aria-hidden="true" />
-            {tile.label}
+      <div className="result-split" aria-hidden="true">
+        {outcomes.map(({ outcome, count }) => (count > 0 ? <span key={outcome} className={`result-split-${outcome}`} style={{ flexGrow: count }} /> : null))}
+      </div>
+      <ul className="result-stats" aria-label="Score summary">
+        {outcomes.map(({ outcome, label, count }) => (
+          <li key={outcome}>
+            <strong>
+              <Mark outcome={outcome} />
+              {count}
+            </strong>
+            {label}
           </li>
         ))}
       </ul>
+      {guessed > 0 ? (
+        <p className="result-guesses">
+          <GuessMark />
+          {guessed} of these {guessed === 1 ? "was" : "were"} a guess
+        </p>
+      ) : null}
     </div>
   );
 }
 
-/** A breakdown, such as by clinical judgment step: each row's count, and a meter of how much of it was right. */
+/** A breakdown, such as by clinical judgment step: how many of each row's questions were fully right. */
 export function MeterList({ label, rows }: { label: string; rows: readonly { label: string; right: number; total: number }[] }) {
   return (
     <ul className="judgment" aria-label={label}>
       {rows.map((row) => (
         <li key={row.label}>
-          <span>{row.label}</span>
+          <span className="judgment-step">{row.label}</span>
+          <span className="judgment-meter" aria-hidden="true">
+            <ResultBar right={row.right} answered={row.right} total={row.total} />
+          </span>
           <span className="judgment-count">
             {row.right} of {row.total}
-          </span>
-          <span className="judgment-meter" aria-hidden="true">
-            <span style={{ width: `${String(row.total > 0 ? Math.round((row.right / row.total) * 100) : 0)}%` }} />
           </span>
         </li>
       ))}
