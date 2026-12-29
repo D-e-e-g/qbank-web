@@ -53,18 +53,20 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await doubleText(page);
     await signIn(page);
+    // In the questions as well as the course, since every copy of a question shares its answers.
+    const code = `C${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
     const response = await page.request.post("/api/imports", {
       data: {
         source: JSON.stringify({
-          title: "Large text",
+          title: `${code} large text`,
           desc: "Invented practice set.",
           terms: {},
-          questions: [1, 2].map((number) => ({
+          questions: Array.from({ length: 14 }, (_, index) => index + 1).map((number) => ({
             id: `Q${String(number)}`,
             type: "single",
             topic: "Breathing",
             cj: "Take action",
-            stem: "Breathing is harder when lying flat.",
+            stem: `${code}: breathing is harder when lying flat.`,
             ask: "What comes first?",
             options: [
               { t: "Sit the client up", ok: true, why: "Sitting up eases the breathing." },
@@ -76,12 +78,22 @@ for (const [width, height] of [
           })),
         }),
         folderName: "Week 1",
-        newCourse: { code: `C${Math.random().toString(36).slice(2, 8)}`.toUpperCase(), title: "Comprehensive adult medical nursing", semesterNumber: 1 },
+        newCourse: { code, title: "Comprehensive adult medical nursing", semesterNumber: 1 },
       },
     });
     expect(response.status()).toBe(201);
     const { courseId, setId } = (await response.json()) as { courseId: string; setId: string };
     try {
+      // Twelve wrong answers, so the course has a two-digit number of questions to review on Home.
+      const course = (await (await page.request.get(`/api/courses/${courseId}`)).json()) as { folders: { sets: { id: string; questionIds: string[] }[] }[] };
+      const questionIds = course.folders.flatMap((folder) => folder.sets).find((candidate) => candidate.id === setId)?.questionIds ?? [];
+      for (const questionId of questionIds.slice(2)) {
+        const saved = await page.request.post("/api/attempts", {
+          data: { clientAttemptId: crypto.randomUUID(), questionId, response: { type: "single", choice: 1 }, guessed: false },
+        });
+        expect(saved.status()).toBe(201);
+      }
+
       await page.goto("/import");
       const ways = page.locator(".segments").first();
       await expect(ways).toBeVisible();
@@ -96,8 +108,17 @@ for (const [width, height] of [
       expect.soft(label.y + label.height).toBeLessThanOrEqual(valueTop + 1);
 
       await page.getByRole("link", { name: "Home", exact: true }).click();
-      const row = page.locator(".course-row").filter({ hasText: "Comprehensive adult medical nursing" }).first();
-      expect.soft(overlap(await textBox(row.locator(".course-row-title")), await textBox(row.locator(".amount-text")))).toBe(false);
+      const row = page.locator(".course-row").filter({ hasText: code });
+      const amount = await textBox(row.locator(".amount-text"));
+      expect.soft(overlap(await textBox(row.locator(".course-row-title")), amount)).toBe(false);
+      const review = row.locator(".review-pill");
+      await expect(review).toHaveText("12 to review");
+      const column = await box(row.locator(".course-row-review"));
+      for (const part of [await box(review), await textBox(review)]) {
+        expect.soft(overlap(part, amount)).toBe(false);
+        expect.soft(overlap(part, await textBox(row.locator(".course-row-title")))).toBe(false);
+        expect.soft(part.x + part.width).toBeLessThanOrEqual(column.x + column.width + 1);
+      }
 
       await page.goto(`/course/${courseId}/practice/${setId}`);
       await page.getByRole("radio", { name: "Dim the lights" }).click();

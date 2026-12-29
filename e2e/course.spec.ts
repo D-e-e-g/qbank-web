@@ -40,9 +40,10 @@ interface Course {
   folders: Record<string, string>;
 }
 
-// What a phone's browser shows between its bars. Seven weeks are taller than that, so a row can keep
-// its place when a folder above it closes: a page with nothing to scroll has nowhere to keep it.
+// What a phone's browser shows between its bars. Seven weeks are taller than that, so the page
+// scrolls. They all fit in `TALL_PHONE`.
 const PHONE = { width: 390, height: 660 };
+const TALL_PHONE = { width: 390, height: 844 };
 
 /**
  * Seven weeks, as she has them today: she finished Weeks 1 and 2, is partway through Week 3, and
@@ -188,21 +189,42 @@ test.describe("course page", () => {
     await expect(folderRows(page, "Exam 1")).toHaveCount(3);
   });
 
-  test("on a phone one folder is open at a time, and the row she taps stays where it is", async ({ page }) => {
-    await page.setViewportSize(PHONE);
-    await signIn(page);
-    const course = await sevenWeekCourse(page);
-    await page.goto(`/course/${course.id}/folder/${course.folders["Week 3"] ?? ""}`);
-    await expectFolderOpen(page, "Week 3");
+  // Source: on a phone one folder is open at a time, and the row she pressed does not move, also
+  // where the page has too little to scroll to make up for the folder that closed.
+  for (const { where, screen, from, press, opens, scroll } of [
+    { where: "in the middle of the page", screen: PHONE, from: "Week 3", press: "Week 7", opens: true, scroll: "into view" },
+    { where: "at the top of the page", screen: PHONE, from: "Week 1", press: "Week 2", opens: true, scroll: "none" },
+    { where: "at the end of the page", screen: PHONE, from: "Week 7", press: "Week 7", opens: false, scroll: "to the end" },
+    { where: "on a page that fits", screen: TALL_PHONE, from: "Week 1", press: "Week 2", opens: true, scroll: "none" },
+  ]) {
+    test(`on a phone one folder is open at a time, and the row she taps stays where it is ${where}`, async ({ page }) => {
+      await page.setViewportSize(screen);
+      await signIn(page);
+      const course = await sevenWeekCourse(page);
+      await page.goto(`/course/${course.id}/folder/${course.folders[from] ?? ""}`);
+      await expectFolderOpen(page, from);
 
-    const below = folderRow(page, "Week 7");
-    await below.scrollIntoViewIfNeeded();
-    const before = (await below.boundingBox())?.y ?? 0;
-    await below.click();
-    await expectFolderOpen(page, "Week 7");
-    await expect(folderRow(page, "Week 3")).toHaveAttribute("aria-expanded", "false");
-    expect(Math.abs(((await below.boundingBox())?.y ?? 0) - before)).toBeLessThanOrEqual(1);
-  });
+      const row = folderRow(page, press);
+      if (scroll === "into view") await row.scrollIntoViewIfNeeded();
+      const main = page.getByRole("main");
+      const room = await main.evaluate((element, toEnd) => {
+        if (toEnd) element.scrollTop = element.scrollHeight;
+        return { above: element.scrollTop, all: element.scrollHeight - element.clientHeight };
+      }, scroll === "to the end");
+      if (screen === TALL_PHONE) expect(room.all).toBe(0);
+      else expect(room.all).toBeGreaterThan(0);
+      if (scroll === "none") expect(room.above).toBe(0);
+
+      await expect(row).toBeInViewport({ ratio: 1 });
+      const before = await row.boundingBox();
+      await row.click();
+      await expect(row).toHaveAttribute("aria-expanded", String(opens));
+      await expect(page.locator('.fold-head[aria-expanded="true"]')).toHaveCount(opens ? 1 : 0);
+      const after = await row.boundingBox();
+      if (before === null || after === null) throw new Error("the row is not drawn");
+      expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+    });
+  }
 
   // Source: a fold is kept, and only an address that names the folder opens its group again.
   test("on a phone a group folded over its open folder stays folded after a reload, and a link to the folder opens it", async ({ page }) => {
