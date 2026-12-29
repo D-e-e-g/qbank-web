@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import { homeLayout, useCatalog, type CourseLink } from "../catalog";
 import { Icon } from "../components/Icon";
 import { ResultRing } from "../progress/Bars";
@@ -64,20 +64,46 @@ function SideCourse({ course, pathname }: { course: CourseLink; pathname: string
  * button. Choosing a place in it, Escape, or a tap outside closes it. It is a modal dialog of the
  * browser's own, which keeps the focus out of the page behind it.
  */
-export function SidebarDrawer({ items, pathname, onClose }: { items: readonly AppRoute[]; pathname: string; onClose: () => void }) {
+export function SidebarDrawer({
+  items,
+  pathname,
+  opener,
+  onClose,
+}: {
+  items: readonly AppRoute[];
+  pathname: string;
+  /** The button that opened it, which takes the focus back. */
+  opener: RefObject<HTMLButtonElement | null>;
+  onClose: () => void;
+}) {
   const layer = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    layer.current?.showModal();
-  }, []);
+  // It closes as it goes, not before: the browser tells of a close only later, and the button pressed
+  // in between would open nothing. Until it is closed the page behind takes no focus, and Safari does
+  // not give it back to a button that was clicked.
+  useLayoutEffect(() => {
+    const dialog = layer.current;
+    const button = opener.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      button?.focus();
+    };
+  }, [opener]);
   return (
     <dialog
       ref={layer}
       className="drawer-layer"
       aria-label="Navigation"
-      onClose={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      // The browser may close it without asking first. Once it is gone, a late word of its own closing is not a new one.
+      onClose={() => {
+        if (layer.current !== null) onClose();
+      }}
       onClick={(event) => {
-        // Closed by the browser, as Escape closes it: until then the page behind takes no focus back.
-        if (event.target === event.currentTarget || (event.target as Element).closest("a") !== null) layer.current?.close();
+        if (event.target === event.currentTarget || (event.target as Element).closest("a") !== null) onClose();
       }}
     >
       <div className="drawer">

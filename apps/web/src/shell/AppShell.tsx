@@ -40,8 +40,6 @@ export function AppShell({ role }: { role: Role }) {
   const brand = useRef<HTMLButtonElement>(null);
   const closeDrawer = useCallback(() => {
     setDrawer(false);
-    // Closing the dialog gives the focus back to what had it, which in Safari is not the button it was clicked with.
-    brand.current?.focus();
   }, []);
   const [bar, setBar] = useState<HTMLElement | null>(null);
   const [toast, setToast] = useState<HTMLElement | null>(null);
@@ -162,7 +160,7 @@ export function AppShell({ role }: { role: Role }) {
             </div>
           </div>
         </div>
-        {drawer && wide && !roomy ? <SidebarDrawer items={items} pathname={pathname} onClose={closeDrawer} /> : null}
+        {drawer && wide && !roomy ? <SidebarDrawer items={items} pathname={pathname} opener={brand} onClose={closeDrawer} /> : null}
         {/* Undo after a delete stays while the screen changes, as a deleted folder's screen goes back. */}
         {runner ? null : <UndoToast />}
         {role === "admin" ? <FrozenNote /> : null}
