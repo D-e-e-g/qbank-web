@@ -453,11 +453,17 @@
   color: var(--correct-text);
 }
 
-/* Once checked, a picked choice shows a filled check or cross in place of its letter. */
+/* Once checked, a picked choice's letter gives way to a filled check or cross, or with the reasons
+   beside the question stays on that fill while the check or cross goes to the right of the row. */
 .choice-correct .choice-badge {
   background: var(--correct-mark);
   box-shadow: none;
   color: var(--on-correct);
+}
+
+/* A letter that stays is text, which needs more contrast on its fill than a check does. */
+.choice-correct .choice-badge-letter {
+  background: var(--correct);
 }
 
 .choice-wrong .choice-badge {

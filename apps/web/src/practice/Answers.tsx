@@ -627,7 +627,7 @@ function ChoiceLetter({ letter, badge, keepLetter }: { letter: string; badge: "c
   if (badge && keepLetter) {
     return (
       <>
-        <span className="choice-letter choice-badge" aria-hidden="true">
+        <span className="choice-letter choice-badge choice-badge-letter" aria-hidden="true">
           {letter}
         </span>
         <span className="choice-outcome" aria-hidden="true">
