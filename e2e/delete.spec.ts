@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { expectFolderOpen, folderRow, folderRows, pickFromMore } from "./course-page";
 import { expect, test } from "./fixtures";
 import { signIn } from "./sign-in";
 
@@ -93,12 +94,6 @@ function sheet(page: Page, title: string) {
 }
 
 /** The Undo offered at the bottom of the screen after a delete. */
-/** Delete folder, last in More at the folder's title. */
-async function deleteFolder(page: Page, folder: string): Promise<void> {
-  await page.getByRole("button", { name: `More for ${folder}` }).click();
-  await page.getByRole("menu", { name: folder }).getByRole("menuitem", { name: "Delete folder" }).click();
-}
-
 function toast(page: Page) {
   return page.getByRole("status").filter({ has: page.getByRole("button", { name: "Dismiss" }) });
 }
@@ -120,7 +115,7 @@ test.describe("delete and undo", () => {
     await expect(sets(page, "Week 4")).toHaveText([/^Anxiety A/, /^Anxiety B/]);
 
     // Select, then Delete beside Move. Cancel changes nothing.
-    await page.getByRole("button", { name: "Select sets" }).click();
+    await pickFromMore(page, "Week 4", "Select sets");
     await page.getByRole("checkbox", { name: /^Anxiety A/ }).check();
     await page.getByRole("button", { name: "Delete 1 set" }).click();
     const warning = sheet(page, "Delete Anxiety A?");
@@ -143,7 +138,7 @@ test.describe("delete and undo", () => {
     await expect(sets(page, "Week 4")).toHaveText([/^Anxiety A/, /^Anxiety B/]);
 
     // Both at once: each set's own warning, one Delete, and one Undo for both.
-    await page.getByRole("button", { name: "Select sets" }).click();
+    await pickFromMore(page, "Week 4", "Select sets");
     await page.getByRole("checkbox", { name: /^Anxiety A/ }).check();
     await page.getByRole("checkbox", { name: /^Anxiety B/ }).check();
     await page.getByRole("button", { name: "Delete 2 sets" }).click();
@@ -169,27 +164,23 @@ test.describe("delete and undo", () => {
       data: { name: "Exam 2", folderIds: [folderId(course, "Week 4"), folderId(course, "Week 5")] },
     });
     expect(made.status()).toBe(201);
-    const examPageId = ((await made.json()) as { id: string }).id;
 
     // A folder with sets has Delete too, and its warning names every set that goes with it.
     await page.goto(`/course/${course.id}/folder/${folderId(course, "Week 4")}`);
-    await deleteFolder(page, "Week 4");
+    await pickFromMore(page, "Week 4", "Delete folder");
     const warning = sheet(page, "Delete Week 4?");
     await expect(warning).toContainText("Its 2 sets go with it: Anxiety A and Anxiety B, 5 questions in all. It comes off Exam 2. You can undo this for 30 days.");
     await warning.getByRole("button", { name: "Delete" }).click();
 
-    // Back on its exam page, without it.
-    await expect(page.getByRole("heading", { level: 1, name: "Exam 2" })).toBeVisible();
+    // Back on the course, without it.
+    await expect(page.getByRole("heading", { level: 1, name: "Mental Health" })).toBeVisible();
     await expect(toast(page)).toContainText("Deleted Week 4 and its 2 sets.");
-    await expect(page.getByRole("list", { name: "Study material on Exam 2" }).getByRole("link")).toHaveText([/^Week 5/]);
+    await expect(folderRows(page, "Exam 2")).toHaveText([/^Week 5/]);
     await toast(page).getByRole("button", { name: "Dismiss" }).click();
     await expect(toast(page)).toHaveCount(0);
 
     // The course lists what Undo can still bring back.
-    await page.goto(`/course/${course.id}`);
-    await expect(page.getByRole("link", { name: /^Recently deleted/ })).toHaveCount(0);
-    await page.getByRole("button", { name: `More for ${course.code}` }).click();
-    await page.getByRole("menu", { name: course.code }).getByRole("menuitem", { name: "Recently deleted" }).click();
+    await pickFromMore(page, course.code, "Recently deleted");
     await expect(page.getByRole("heading", { level: 1, name: "Recently deleted" })).toBeVisible();
     const folders = page.getByRole("list", { name: "Deleted folders" });
     await expect(folders.getByRole("listitem")).toHaveCount(1);
@@ -200,9 +191,11 @@ test.describe("delete and undo", () => {
     await expect(page.getByText("Nothing was deleted in the last 30 days.")).toBeVisible();
 
     // Back on Exam 2, with its sets.
-    await page.goto(`/course/${course.id}/exam-page/${examPageId}`);
-    await expect(page.getByRole("list", { name: "Study material on Exam 2" }).getByRole("link")).toHaveText([/^Week 4/, /^Week 5/]);
-    await expect(page.getByRole("list", { name: "Study material on Exam 2" }).getByRole("link", { name: /^Week 4/ })).toContainText("2 sets · 5 questions");
+    await page.goto(`/course/${course.id}/folder/${folderId(course, "Week 4")}`);
+    await expect(folderRows(page, "Exam 2")).toHaveText([/^Week 4/, /^Week 5/]);
+    await expect(folderRow(page, "Week 4")).toContainText("0 of 5");
+    await expectFolderOpen(page, "Week 4");
+    await expect(sets(page, "Week 4")).toHaveCount(2);
   });
 
   test("she deletes a past exam from Exam setup, and Undo brings it back", async ({ page }) => {
@@ -214,7 +207,7 @@ test.describe("delete and undo", () => {
     const past = page.getByRole("list", { name: "Past exams" });
     await expect(past.getByRole("listitem")).toHaveCount(1);
     await page.getByRole("button", { name: "Edit past exams" }).click();
-    await past.getByRole("button", { name: "Delete the exam over Week 4 · today" }).click();
+    await past.getByRole("button", { name: "Delete the exam over Week 4, today" }).click();
     const warning = sheet(page, "Delete this exam?");
     await expect(warning).toContainText("You can undo this for 30 days.");
     await warning.getByRole("button", { name: "Delete" }).click();
@@ -224,13 +217,13 @@ test.describe("delete and undo", () => {
     await toast(page).getByRole("button", { name: "Undo" }).click();
     await expect(toast(page)).toContainText("Brought back the exam.");
     await expect(past.getByRole("listitem")).toHaveCount(1);
-    await expect(past.getByRole("button", { name: /^Week 4 · today/ })).toBeVisible();
+    await expect(past.getByRole("button", { name: /^Week 4 today/ })).toBeVisible();
 
     // Dismissed with a tap, the card goes; the next delete's card still closes by itself.
     await toast(page).getByRole("button", { name: "Dismiss" }).click();
     await expect(toast(page)).toHaveCount(0);
     await page.getByRole("button", { name: "Edit past exams" }).click();
-    await past.getByRole("button", { name: "Delete the exam over Week 4 · today" }).click();
+    await past.getByRole("button", { name: "Delete the exam over Week 4, today" }).click();
     await warning.getByRole("button", { name: "Delete" }).click();
     await expect(toast(page)).toContainText("Deleted the exam.");
     await expect(toast(page)).toHaveCount(0, { timeout: 12_000 });
@@ -242,7 +235,7 @@ test.describe("delete and undo", () => {
     const examId = await startExam(page, course.id, [folderId(course, "Week 4")]);
     try {
       await page.goto(`/course/${course.id}/folder/${folderId(course, "Week 4")}`);
-      await page.getByRole("button", { name: "Select sets" }).click();
+      await pickFromMore(page, "Week 4", "Select sets");
       await page.getByRole("checkbox", { name: /^Anxiety A/ }).check();
       await page.getByRole("button", { name: "Delete 1 set" }).click();
       const warning = sheet(page, "Delete Anxiety A?");
@@ -260,7 +253,7 @@ test.describe("delete and undo", () => {
     await signIn(page);
     const course = await importCourse(page, [["Week 4", "Anxiety A", 3]]);
     await page.goto(`/course/${course.id}/folder/${folderId(course, "Week 4")}`);
-    await deleteFolder(page, "Week 4");
+    await pickFromMore(page, "Week 4", "Delete folder");
     const warning = sheet(page, "Delete Week 4?");
     await expect(warning).toContainText("Its set goes with it: Anxiety A, 3 questions in all.");
 
@@ -274,7 +267,7 @@ test.describe("delete and undo", () => {
     expect(still.folders.map((folder) => folder.name)).toContain("Week 4");
 
     await warning.getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: course.code })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Mental Health" })).toBeVisible();
     await expect(toast(page)).toContainText("Deleted Week 4 and its 2 sets.");
   });
 });

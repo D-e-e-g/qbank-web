@@ -1,4 +1,5 @@
 import type { Locator, Page, Request } from "@playwright/test";
+import { openFolder } from "./course-page";
 import { expect, test } from "./fixtures";
 import { drag, middle, realFinger, steps, stroke } from "./gestures";
 import { signIn } from "./sign-in";
@@ -81,7 +82,7 @@ function choice(page: Page, name: string): Locator {
 async function openSet(page: Page, title: string, stem = STEM): Promise<void> {
   const courseId = await importSet(page, title, [single("Q1", "Highlight topic 1", stem), single("Q2", "Highlight topic 2", stem)]);
   await page.goto(`/course/${courseId}`);
-  await page.getByRole("link", { name: /^Week 1 / }).click();
+  await openFolder(page, "Week 1");
   await page.getByRole("link", { name: title }).click();
   await expect(page.getByText("1 of 2", { exact: true })).toBeVisible();
 }
@@ -417,9 +418,9 @@ test.describe("highlighting a question", () => {
     await page.getByRole("checkbox", { name: /^Week 1 / }).check();
     await page.getByRole("button", { name: "Start exam" }).click();
     await expect(page.getByText("1 of 2", { exact: true })).toBeVisible();
-    const strip = page.locator(".runner-strip-step");
+    const strip = page.locator(".strip-step");
     await expect(strip).toHaveCount(2);
-    await expect(strip.nth(0)).toHaveClass(/runner-strip-now/);
+    await expect(strip.nth(0)).toHaveClass(/strip-now/);
 
     const stem = page.locator(".runner-stem");
     const firstTopic = (await page.locator(".runner-topic").textContent()) ?? "";
@@ -429,14 +430,14 @@ test.describe("highlighting a question", () => {
 
     await expect(page.getByText("2 of 2", { exact: true })).toBeVisible();
     await expect(page.locator(".runner-column mark.hl")).toHaveCount(0);
-    await expect(strip.nth(0)).toHaveClass(/runner-strip-skipped/);
+    await expect(strip.nth(0)).toHaveClass(/strip-skipped/);
     await choice(page, RIGHT).click();
     await page.getByRole("button", { name: "Submit and continue" }).click();
 
     await expect(page.getByText("1 of 2", { exact: true })).toBeVisible();
     expect(await page.locator(".runner-topic").textContent()).toBe(firstTopic);
     await expect(marks(stem)).toHaveText(["cloudy and dark amber"]);
-    await expect(strip.nth(1)).toHaveClass(/runner-strip-answered/);
+    await expect(strip.nth(1)).toHaveClass(/strip-answered/);
     await choice(page, RIGHT).click();
     await page.getByRole("button", { name: "Finish exam" }).last().click();
 

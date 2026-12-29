@@ -182,7 +182,7 @@ async function openSetup(page: Page, course: Course): Promise<void> {
   await page.goto(`/course/${course.id}/exam`);
   await page.getByRole("checkbox", { name: /^Week 5 / }).check();
   await page.getByRole("switch", { name: /Wrong questions only/ }).check();
-  await expect(page.locator(".exam-summary-count")).toHaveText("2 questions");
+  await expect(page.locator(".exam-plan-count")).toHaveText("2 questions · 3 minutes");
 }
 
 test.describe("exam twins", () => {
@@ -235,7 +235,7 @@ test.describe("exam twins", () => {
     await expect(page.getByText("Up to 20 questions", { exact: true })).toBeVisible();
 
     // Found again from Exam setup after she leaves.
-    await page.getByRole("link", { name: "Exam", exact: true }).click();
+    await page.getByRole("main").getByRole("link", { name: "Exam", exact: true }).click();
     const twins = page.getByRole("list", { name: "Exam twins" });
     await expect(twins).toContainText("Week 5 · today");
     await expect(twins).toContainText("2 exam twins · Wrong questions only");

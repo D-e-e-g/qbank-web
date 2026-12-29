@@ -1,4 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
+import { openFolder, pickFromMore } from "./course-page";
 import { expect, test } from "./fixtures";
 import { ADMIN_EMAIL, ADMIN_PASSWORD, signIn } from "./sign-in";
 
@@ -61,7 +62,7 @@ async function answerWrongByApi(page: Page, questionId: string): Promise<void> {
 /** Opens the course's only set, from its folder, in the runner. */
 async function openSet(page: Page, courseId: string, title: string): Promise<void> {
   await page.goto(`/course/${courseId}`);
-  await page.getByRole("link", { name: /^Week 1 / }).click();
+  await openFolder(page, "Week 1");
   await page.getByRole("link", { name: new RegExp(`^${title}`) }).click();
   await expect(page.getByText(/^1 of \d+$/)).toBeVisible();
 }
@@ -121,7 +122,7 @@ test.describe("progress and review", () => {
     await expect(page.getByRole("button", { name: /Fluids/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Practice this question (shuffled)" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Clear the review list" }).click();
+    await pickFromMore(page, "Review", "Clear the review list");
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("heading", { name: "Clear all 1 question from this course's Review list?" })).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -129,10 +130,10 @@ test.describe("progress and review", () => {
     await expect(page.getByRole("button", { name: /Fluids/ })).toBeVisible();
     expect(await reviewCount(page, courseId)).toBe(1);
 
-    await page.getByRole("button", { name: "Clear the review list" }).click();
+    await pickFromMore(page, "Review", "Clear the review list");
     await dialog.getByRole("button", { name: "Clear" }).click();
     await expect(page.getByText("Questions you miss or flag as a guess show up here.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Clear the review list" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "More for Review" })).toHaveCount(0);
 
     const course = await page.request.get(`/api/courses/${courseId}`);
     expect(((await course.json()) as { answeredCount: number }).answeredCount).toBe(1);
@@ -158,7 +159,7 @@ test.describe("progress and review", () => {
       await expect(adminPage.getByText("Viewing student@example.com")).toBeVisible();
       await expect(adminPage.getByText("Perfusion", { exact: true })).toBeVisible();
       const note = adminPage.getByRole("status").getByText("This is a frozen view of student@example.com. Nothing here can be changed.");
-      await adminPage.getByRole("button", { name: "Clear the review list" }).click();
+      await pickFromMore(adminPage, "Review", "Clear the review list");
       await expect(note).toBeVisible();
       await expect(adminPage.getByRole("dialog")).toHaveCount(0);
       // Dismissed, so the note after Check answer is that button's own. On a wide screen the note
@@ -190,7 +191,7 @@ test.describe("progress and review", () => {
 
       await studentPage.goto("/");
       await expect(studentPage).toHaveURL(new RegExp(`/course/${courseId}$`));
-      await expect(studentPage.getByRole("heading", { name: code })).toBeVisible();
+      await expect(studentPage.getByRole("heading", { level: 1, name: `${code} progress` })).toBeVisible();
     } finally {
       await archiveCourses(studentPage);
       await studentPage.context().close();
@@ -259,7 +260,7 @@ test.describe("progress and review", () => {
     await answer(page, RIGHT, "Correct");
     await page.getByRole("button", { name: "See results" }).click();
     await expect(page.getByText(/^Review finished/)).toBeVisible();
-    await page.getByRole("button", { name: "Done" }).first().click();
+    await page.getByRole("button", { name: "Back to Review" }).click();
     await expect(page).toHaveURL(new RegExp(`/course/${courseId}/review$`));
     await expect(page.getByRole("button", { name: /Sleep/ })).toHaveCount(0);
 
@@ -271,7 +272,7 @@ test.describe("progress and review", () => {
     await answer(page, RIGHT, "Correct");
     await page.getByRole("button", { name: "See results" }).click();
     await expect(page.getByRole("heading", { name: "2 of 2 fully right" })).toBeVisible();
-    await page.getByRole("button", { name: "Done" }).first().click();
+    await page.getByRole("button", { name: "Back to Review" }).click();
 
     // The guessed one stays in Review even though it was right.
     const rows = page.locator(".review-row");

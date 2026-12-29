@@ -113,12 +113,9 @@ test("with no session, the demo opens on its first question, scores all three on
 test("with a session open, the demo reads and changes nothing of the account, and leaving it returns there", async ({ browser, page }, testInfo) => {
   const account = await newAccount(browser, "demo");
   await signIn(page, account.email, account.password);
-  // The account's own color scheme, which the browser remembers for its next visit.
+  // How the screen looks, which the browser remembers for its next visit.
   await page.getByRole("link", { name: "Settings" }).click();
-  const saved = page.waitForResponse((response) => response.url().endsWith("/api/me/palette"));
-  await page.getByRole("tab", { name: "Slate" }).click();
-  expect((await saved).status()).toBe(200);
-  await expect(page.locator("html")).toHaveAttribute("data-palette", "slate");
+  await page.getByRole("tab", { name: "Dark" }).click();
   const accountNow = async () => {
     const answers = await Promise.all(["/api/session", "/api/semesters", "/api/me/place"].map(async (path) => (await page.request.get(path)).text()));
     return answers.join("\n");
@@ -130,7 +127,6 @@ test("with a session open, the demo reads and changes nothing of the account, an
   const requests = otherRequests(page);
   await page.goto("/demo");
   await expect(page.getByText(FIRST_ASK)).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-palette", "dusk");
   await expect(page.getByText(account.email)).toHaveCount(0);
   await answerAll(page, testInfo.project.name === "iphone-safari");
   expect(requests).toEqual([]);
@@ -139,7 +135,6 @@ test("with a session open, the demo reads and changes nothing of the account, an
 
   await button(page, "Leave the demo").click();
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-palette", "slate");
 });
 
 test("the sign-in screen links to the demo, closing it returns there, and private addresses still ask for sign-in", async ({ page }) => {

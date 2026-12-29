@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { pickFromMore } from "./course-page";
 import { expect, test } from "./fixtures";
 import { ADMIN_EMAIL, ADMIN_PASSWORD, firstLoad, signIn } from "./sign-in";
 
@@ -101,8 +102,10 @@ function progressBar(page: Page) {
   return page.getByRole("progressbar", { name: "Progress" });
 }
 
-function pickedUp(page: Page) {
-  return page.locator(".runner-pickup");
+/** Start over, in the "…" of a set left midway. */
+async function startOver(page: Page, set: Imported) {
+  await pickFromMore(page, set.title, "Start over");
+  return page.getByRole("dialog", { name: `Start “${set.title}” over?` });
 }
 
 const NEW_RUN_NOTICE = "You've answered this set before. Answering now starts a new practice run.";
@@ -137,7 +140,6 @@ test.describe("a set remembers where she left it", () => {
     await expect(setRow(page, set)).toContainText("Imported today · 6 questions");
     await setRow(page, set).click();
     await expectOnQuestion(page, 1, 6);
-    await expect(pickedUp(page)).toHaveCount(0);
     await expect(newRunNotice(page)).toHaveCount(0);
 
     // A practice answer says nothing about where it came from.
@@ -151,8 +153,6 @@ test.describe("a set remembers where she left it", () => {
     // Reload.
     await page.reload();
     await expectOnQuestion(page, 4, 6);
-    await expect(pickedUp(page)).toContainText("Picked up at 4 · 3 answered earlier");
-    await expect(pickedUp(page).getByRole("button", { name: "Start over" })).toBeVisible();
     await expect(newRunNotice(page)).toHaveCount(0);
     await expect(progressBar(page)).toHaveAttribute("aria-valuenow", "50");
 
@@ -165,7 +165,7 @@ test.describe("a set remembers where she left it", () => {
 
     // Close the runner, and tap the set's row.
     await reopened.getByRole("button", { name: "Close" }).click();
-    await expect(setRow(reopened, set)).toContainText("3 of 6 answered · Continue");
+    await expect(setRow(reopened, set)).toContainText(/3 of 6 answered.*Continue/);
     await setRow(reopened, set).click();
     await expectOnQuestion(reopened, 4, 6);
 
@@ -175,7 +175,7 @@ test.describe("a set remembers where she left it", () => {
       const other = await otherContext.newPage();
       await signIn(other);
       await other.goto(folderPage(set));
-      await expect(setRow(other, set)).toContainText("3 of 6 answered · Continue");
+      await expect(setRow(other, set)).toContainText(/3 of 6 answered.*Continue/);
       await setRow(other, set).click();
       await expectOnQuestion(other, 4, 6);
     } finally {
@@ -186,7 +186,7 @@ test.describe("a set remembers where she left it", () => {
     await answerAndGoOn(reopened, 3);
     await expect(reopened.getByRole("heading", { name: "6 of 6 fully right" })).toBeVisible();
     await expect(reopened.getByText("6 of 6 points", { exact: true })).toBeVisible();
-    await expect(reopened.locator(".result-mark-correct")).toHaveCount(6);
+    await expect(reopened.locator(".result-question .mark-correct")).toHaveCount(6);
   });
 
   test("Start over asks once, keeps every answer, and begins again at question 1", async ({ page }) => {
@@ -198,39 +198,32 @@ test.describe("a set remembers where she left it", () => {
     await page.reload();
     await expectOnQuestion(page, 3, 5);
 
+    await page.getByRole("button", { name: "Close" }).click();
+
     // Cancel changes nothing.
-    const startOver = page.getByRole("button", { name: "Start over" });
-    await startOver.click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("heading", { name: `Start over ${set.title}?` })).toBeVisible();
+    const dialog = await startOver(page, set);
     await expect(dialog).toContainText("Your 2 answers stay saved and still count. The set begins again at question 1.");
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
-    await expectOnQuestion(page, 3, 5);
+    await expect(setRow(page, set)).toContainText("Continue");
 
-    await startOver.click();
+    await startOver(page, set);
     await dialog.getByRole("button", { name: "Start over" }).click();
     await expect(dialog).toBeHidden();
-    await expectOnQuestion(page, 1, 5);
-    await expect(pickedUp(page)).toHaveCount(0);
-    await expect(newRunNotice(page)).toHaveCount(0);
-    await expect(progressBar(page)).toHaveAttribute("aria-valuenow", "0");
 
     // Her answers stay, and the row goes back to saying only that.
+    await expect(setRow(page, set)).not.toContainText("Continue");
+    await expect(setRow(page, set)).toContainText("2 of 5 answered");
     const detail = await page.request.get(`/api/courses/${set.courseId}`);
     expect(((await detail.json()) as { answeredCount: number; fullyRightCount: number })).toMatchObject({ answeredCount: 2, fullyRightCount: 2 });
-    await page.getByRole("button", { name: "Close" }).click();
-    await expect(setRow(page, set)).toContainText("2 of 5 answered");
-    await expect(setRow(page, set)).not.toContainText("Continue");
 
     // It opens at 1 until she answers, and then remembers the new sitting.
     await setRow(page, set).click();
     await expectOnQuestion(page, 1, 5);
-    await expect(pickedUp(page)).toHaveCount(0);
     await expect(newRunNotice(page)).toHaveCount(0);
     await answerAndGoOn(page, 1);
     await page.getByRole("button", { name: "Close" }).click();
-    await expect(setRow(page, set)).toContainText("1 of 5 answered · Continue");
+    await expect(setRow(page, set)).toContainText(/1 of 5 answered.*Continue/);
     await setRow(page, set).click();
     await expectOnQuestion(page, 2, 5);
   });
@@ -243,12 +236,11 @@ test.describe("a set remembers where she left it", () => {
     await answerAndGoOn(page, 3);
     await expect(page.getByRole("heading", { name: "3 of 3 fully right" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Back to folder" }).click();
+    await page.getByRole("button", { name: "Back to Week 6" }).click();
     await expect(setRow(page, set)).toContainText("Done today · 3 of 3 fully right");
     await expect(setRow(page, set)).not.toContainText("Continue");
     await setRow(page, set).click();
     await expectOnQuestion(page, 1, 3);
-    await expect(pickedUp(page)).toHaveCount(0);
     await expect(newRunNotice(page)).toBeVisible();
     await expect(page.getByRole("button", { name: NEW_RUN_NOTICE })).toHaveCount(0);
 
@@ -279,7 +271,6 @@ test.describe("a set remembers where she left it", () => {
 
     await page.goto(`/course/${set.courseId}/practice/${set.setId}?folder=${set.folderId}`);
     await expectOnQuestion(page, 1, 3);
-    await expect(pickedUp(page)).toHaveCount(0);
     await expect(newRunNotice(page)).toBeVisible();
     expect(courseReads).toEqual([]);
   });
@@ -291,15 +282,14 @@ test.describe("a set remembers where she left it", () => {
     await answerBeforeSittings(page, set.questionIds[1], 1);
 
     await page.goto(folderPage(set));
-    await expect(setRow(page, set)).toContainText("2 of 4 answered · Continue");
+    await expect(setRow(page, set)).toContainText(/2 of 4 answered.*Continue/);
     await setRow(page, set).click();
     await expectOnQuestion(page, 3, 4);
-    await expect(pickedUp(page)).toContainText("Picked up at 3 · 2 answered earlier");
 
     // The answers from before count in the result, with the marks she got then.
     await answerAndGoOn(page, 2);
     await expect(page.getByRole("heading", { name: "3 of 4 fully right" })).toBeVisible();
-    await expect(page.locator(".result-mark-incorrect")).toHaveCount(1);
+    await expect(page.locator(".result-question .mark-incorrect")).toHaveCount(1);
     await expect(page.getByText("Not answered", { exact: true })).toHaveCount(0);
   });
 
@@ -308,17 +298,14 @@ test.describe("a set remembers where she left it", () => {
     const set = await importSet(page, 3);
     await answerBeforeSittings(page, set.questionIds[0]);
     await page.goto(folderPage(set));
-    await setRow(page, set).click();
-    await expectOnQuestion(page, 2, 3);
-
-    await page.getByRole("button", { name: "Start over" }).click();
-    const dialog = page.getByRole("dialog");
+    const dialog = await startOver(page, set);
     await expect(dialog).toContainText("Your 1 answer stays saved and still counts. The set begins again at question 1.");
     await dialog.getByRole("button", { name: "Start over" }).click();
+    await expect(setRow(page, set)).not.toContainText("Continue");
+    await setRow(page, set).click();
     await expectOnQuestion(page, 1, 3);
     await page.reload();
     await expectOnQuestion(page, 1, 3);
-    await expect(pickedUp(page)).toHaveCount(0);
     await expect(newRunNotice(page)).toHaveCount(0);
   });
 
@@ -330,7 +317,6 @@ test.describe("a set remembers where she left it", () => {
     await page.goto(folderPage(set));
     await setRow(page, set).click();
     await expectOnQuestion(page, 1, 4);
-    await expect(pickedUp(page)).toContainText("Picked up at 1 · 1 answered earlier");
     await expect(newRunNotice(page)).toHaveCount(0);
     await expect(progressBar(page)).toHaveAttribute("aria-valuenow", "25");
 
@@ -353,13 +339,12 @@ test.describe("a set remembers where she left it", () => {
     await expect(page.locator(".feedback-label")).toHaveText("Not correct");
     await page.getByRole("button", { name: "Next question" }).click();
     await answerAndGoOn(page, 2);
-    await page.getByRole("button", { name: "Back to folder" }).click();
+    await page.getByRole("button", { name: "Back to Week 6" }).click();
     await expect(setRow(page, set)).toContainText("Done today · 2 of 3 fully right");
 
     // The first question of a Done set is the one a Review answer would otherwise begin it again with.
     await page.goto(`/course/${set.courseId}/review/practice?question=${set.questionIds[0] ?? ""}`);
     await expect(page.getByText("Invented stem 1.", { exact: true })).toBeVisible();
-    await expect(pickedUp(page)).toHaveCount(0);
     await expect(newRunNotice(page)).toHaveCount(0);
     const sent = page.waitForRequest((request) => request.url().endsWith("/api/attempts") && request.method() === "POST");
     await answerRight(page);

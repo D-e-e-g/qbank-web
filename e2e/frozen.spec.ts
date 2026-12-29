@@ -181,21 +181,20 @@ test.describe("the owner's frozen view", () => {
     await pick(`Add to ${built.code}`, "New folder");
     await pick(`Add to ${built.code}`, "New page");
 
-    // Its page.
+    // Its page, by the address it had when it was a screen of its own.
     await admin.goto(`/course/${built.courseId}/exam-page/${built.pageId}`);
+    await expect(admin).toHaveURL(`/course/${built.courseId}`);
     await pick("More for Exam 1", "Edit page");
+    await pick("More for Exam 1", "New folder on this page");
+    await pick("More for Exam 1", "Add existing folders");
     await pick("More for Exam 1", "Delete page");
-    await pick("Add to Exam 1", "New folder on this page");
-    await admin.getByRole("button", { name: "Edit the page" }).click();
-    await says();
 
     // Its folder.
     await admin.goto(`/course/${built.courseId}/folder/${built.folderId}`);
     await pick("More for Week 1", "Rename");
     await pick("More for Week 1", "Change page");
     await pick("More for Week 1", "Delete folder");
-    await admin.getByRole("button", { name: "Select sets" }).click();
-    await says();
+    await pick("More for Week 1", "Select sets");
 
     // A set opens at the question, and Check answer says the note.
     await admin.getByRole("link", { name: /^Week 1 - Set 2/ }).click();
@@ -206,15 +205,11 @@ test.describe("the owner's frozen view", () => {
     await admin.getByRole("button", { name: "Close" }).click();
 
     // A set with an answer offers Start over.
-    await admin.getByRole("link", { name: /^Week 1 - Set 1/ }).click();
-    await admin.getByRole("button", { name: "Start over" }).click();
-    await says();
-    await admin.getByRole("button", { name: "Close" }).click();
+    await pick("More for Week 1 - Set 1", "Start over");
 
     // Review, in the user's words.
     await admin.goto(`/course/${built.courseId}/review`);
-    await admin.getByRole("button", { name: "Clear the review list" }).click();
-    await says();
+    await pick("More for Review", "Clear the review list");
     await admin.getByRole("button", { name: /Week 1 - Set 1 topic 1/ }).click();
     await expect(admin.getByText("Invented stem 1.")).toBeVisible();
     await admin.goto(`/course/${built.courseId}/review`);
@@ -222,7 +217,7 @@ test.describe("the owner's frozen view", () => {
     // Exam setup ticks and reads as the user's does, and Start exam says the note.
     await admin.goto(`/course/${built.courseId}/exam`);
     await admin.getByRole("checkbox", { name: /^Week 1 / }).check();
-    await expect(admin.getByText(/from Week 1/)).toBeVisible();
+    await expect(admin.locator(".exam-plan-from", { hasText: "From Week 1" })).toBeVisible();
     await admin.getByRole("button", { name: "Start exam" }).click();
     await says();
 

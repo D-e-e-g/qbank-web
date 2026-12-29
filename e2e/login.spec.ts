@@ -55,7 +55,7 @@ test("a Sign out that fails keeps the account signed in and says why, until one 
   const account = await newAccount(browser, "refused");
   await signIn(page, account.email, account.password);
   await page.getByRole("link", { name: "Settings" }).click();
-  const signedInAs = page.getByText(`Signed in as ${account.email}.`);
+  const signedInAs = page.getByRole("main").getByText(account.email, { exact: true });
   const signOut = page.getByRole("button", { name: "Sign out", exact: true });
   const signInScreen = page.getByRole("button", { name: "Sign in", exact: true });
 
@@ -269,7 +269,7 @@ test.describe("sign-up", () => {
     await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
 
     await page.getByRole("link", { name: "Settings" }).click();
-    await expect(page.getByText(`Signed in as ${email}.`)).toBeVisible();
+    await expect(page.getByRole("main").getByText(email, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
 
     await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);

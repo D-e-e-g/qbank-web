@@ -1,4 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
+import { expectFolderOpen, folderRow, folderRows, group, groupNames, onPhone, openFolder, pickFromMore } from "./course-page";
 import { expect, test } from "./fixtures";
 import { ADMIN_EMAIL, ADMIN_PASSWORD, signIn } from "./sign-in";
 
@@ -101,57 +102,51 @@ function folderIds(course: Course, names: string[]): string[] {
   });
 }
 
-/** A folder's row in a list: its link, or in edit mode the row with its up and down buttons. */
-function row(page: Page, list: string, name: string) {
-  return page.getByRole("list", { name, exact: true }).getByRole("listitem").filter({ has: page.getByText(list, { exact: true }) });
-}
-
-function folderLink(page: Page, list: string, name: string) {
-  return page.getByRole("list", { name: list, exact: true }).getByRole("link", { name: new RegExp(`^${name} `) });
-}
-
 function listRows(page: Page, list: string) {
   return page.getByRole("list", { name: list, exact: true }).getByRole("listitem");
-}
-
-/** Opens More at a folder's or page's title and taps one of its rows. */
-async function moreMenuRow(page: Page, title: string, row: string): Promise<void> {
-  await page.getByRole("button", { name: `More for ${title}` }).click();
-  await page.getByRole("menu", { name: title }).getByRole("menuitem", { name: row }).click();
 }
 
 function sheet(page: Page, title: string) {
   return page.getByRole("dialog", { name: title });
 }
 
+/** How much of a folder is answered: under its title, or on a phone in its row. */
+async function expectAnswered(page: Page, name: string, amount: string): Promise<void> {
+  if (onPhone(page)) await expect(folderRow(page, name)).toContainText(amount);
+  else await expect(page.locator(".screen-lead")).toContainText(`${amount} answered`);
+}
+
+/** The amounts that must not change however a course is organized. */
+async function counts(page: Page, courseId: string): Promise<{ sets: number; questions: number; answered: number; right: number }> {
+  const response = await page.request.get(`/api/courses/${courseId}`);
+  const body = (await response.json()) as { questionCount: number; answeredCount: number; fullyRightCount: number; folders: { sets: unknown[] }[] };
+  return { sets: body.folders.flatMap((folder) => folder.sets).length, questions: body.questionCount, answered: body.answeredCount, right: body.fullyRightCount };
+}
+
 test.describe("course page", () => {
-  test("day one: seven weeks are seven folders in today's order, each says how far she is, and opens to its sets", async ({ page }, testInfo) => {
+  test("day one: seven weeks are seven folders in today's order, each says how far she is, and opens to its sets", async ({ page }) => {
     await signIn(page);
     const course = await sevenWeekCourse(page);
     await page.goto(`/course/${course.id}`);
 
-    await expect(page.getByText(`${course.code} folders · 17 questions · 7 folders`)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Pages" })).toBeVisible();
-    await expect(page.getByText("No pages yet. Tap + to make Page 1.")).toBeVisible();
-    const folders = page.getByRole("list", { name: "Folders", exact: true }).getByRole("link");
-    await expect(folders).toHaveText([/^Week 1/, /^Week 2/, /^Week 3/, /^Week 4/, /^Week 5/, /^Week 6/, /^Week 7/]);
-    await expect(page.getByText("Open a folder to see its sets.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: `${course.code} folders` })).toBeVisible();
+    await expect(groupNames(page)).toHaveText(["Folders"]);
+    await expect(group(page, "Folders")).toContainText("7 of 17 answered");
+    await expect(folderRows(page, "Folders")).toHaveText([
+      "Week 12 of 2",
+      "Week 22 of 2",
+      "Week 33 of 5",
+      "Week 40 of 2",
+      "Week 50 of 2",
+      "Week 60 of 2",
+      "Week 70 of 2",
+    ]);
 
-    // Each row says how far she is.
-    await expect(folderLink(page, "Folders", "Week 1")).toContainText("1 set · 2 of 2 fully right");
-    await expect(folderLink(page, "Folders", "Week 1")).toContainText("Done");
-    await expect(folderLink(page, "Folders", "Week 3")).toContainText("2 sets · 3 of 5 answered");
-    await expect(folderLink(page, "Folders", "Week 3")).toContainText("3 of 5");
-    await expect(folderLink(page, "Folders", "Week 7")).toContainText("1 set · 2 questions");
-    await expect(folderLink(page, "Folders", "Week 7")).toContainText("Not started");
-
-    // A folder is its own page: its sets, and back to the course.
-    await folderLink(page, "Folders", "Week 3").click();
+    await openFolder(page, "Week 3");
     await expect(page).toHaveURL(new RegExp(`/course/${course.id}/folder/${course.folders["Week 3"] ?? ""}$`));
-    await expect(page.getByRole("heading", { level: 1, name: "Week 3" })).toBeVisible();
-    await expect(page.getByText("On no page · 2 sets · 3 of 5 answered")).toBeVisible();
+    await expectAnswered(page, "Week 3", "3 of 5");
     // On the phone, Home stays selected on the screens under a course.
-    if (testInfo.project.name === "iphone-safari") {
+    if (onPhone(page)) {
       await expect(page.getByRole("navigation", { name: "Tabs" }).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
     }
     const sets = page.getByRole("list", { name: "Sets in Week 3" }).getByRole("link");
@@ -163,57 +158,86 @@ test.describe("course page", () => {
     await sets.first().click();
     await expect(page.getByText(/^1 of 2$/)).toBeVisible();
     await page.getByRole("button", { name: "Close" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Week 3" })).toBeVisible();
-
-    await page.getByRole("link", { name: course.code, exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: course.code })).toBeVisible();
-    await expect(folders).toHaveCount(7);
+    await expectFolderOpen(page, "Week 3");
+    await expect(sets.first()).toBeInViewport();
   });
 
-  test("a folder's + goes straight to Import with it picked, and More holds Rename, Change page and Delete folder", async ({ page }) => {
+  // Source: the approved layout. Folding is per group and keeps the group's count on screen; a phone
+  // has one folder open at a time, and the row pressed does not move under the finger.
+  test("a group folds to its heading, which keeps its count, and stays folded after a reload", async ({ page }) => {
+    await signIn(page);
+    const course = await sevenWeekCourse(page);
+    await addExamPage(page, course.id, "Exam 1", folderIds(course, ["Week 1", "Week 2", "Week 3"]));
+    await page.goto(`/course/${course.id}`);
+    const fold = group(page, "Exam 1").getByRole("button", { name: /^Exam 1/ });
+    await expect(folderRows(page, "Exam 1")).toHaveCount(3);
+
+    await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(folderRows(page, "Exam 1")).toHaveCount(0);
+    await expect(fold).toContainText("7 of 9 answered");
+    await expect(folderRows(page, "On no page")).toHaveCount(4);
+
+    await page.reload();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await fold.click();
+    await expect(folderRows(page, "Exam 1")).toHaveCount(3);
+  });
+
+  test("on a phone one folder is open at a time, and the row she taps stays where it is", async ({ page }) => {
+    test.skip(!onPhone(page), "with room a folder is a page of its own");
+    await signIn(page);
+    const course = await sevenWeekCourse(page);
+    await page.goto(`/course/${course.id}/folder/${course.folders["Week 3"] ?? ""}`);
+    await expectFolderOpen(page, "Week 3");
+
+    const below = folderRow(page, "Week 7");
+    await below.scrollIntoViewIfNeeded();
+    const before = (await below.boundingBox())?.y ?? 0;
+    await below.click();
+    await expectFolderOpen(page, "Week 7");
+    await expect(folderRow(page, "Week 3")).toHaveAttribute("aria-expanded", "false");
+    expect(Math.abs(((await below.boundingBox())?.y ?? 0) - before)).toBeLessThanOrEqual(1);
+  });
+
+  test("a folder's More imports into it, renames it, changes its page and deletes it", async ({ page }) => {
     await signIn(page);
     const course = await sevenWeekCourse(page);
     await addExamPage(page, course.id, "Exam 1", folderIds(course, ["Week 3"]));
     const week3 = `/course/${course.id}/folder/${course.folders["Week 3"] ?? ""}`;
     await page.goto(week3);
+    await expectFolderOpen(page, "Week 3");
 
-    // Nothing under the note: no pills, only + and More at the title.
-    await expect(page.getByText("On Exam 1 · 2 sets · 3 of 5 answered")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /^Page/ })).toHaveCount(0);
-
-    // More: Rename, Change page saying where the folder is, then a line and the red Delete folder last.
-    await page.getByRole("button", { name: "More for Week 3" }).click();
+    // Change page says where the folder is, and the red Delete folder is last, after a line.
+    await page.getByRole("button", { name: "More for Week 3", exact: true }).click();
     const more = page.getByRole("menu", { name: "Week 3" });
-    await expect(more.getByRole("menuitem")).toHaveText(["Rename", /^Change page/, "Delete folder"]);
+    await expect(more.getByRole("menuitem")).toHaveText(["Import here", "Select sets", "Rename", /^Change page/, "Delete folder"]);
     await expect(more.getByRole("menuitem", { name: "Change page" })).toHaveAccessibleDescription("On Exam 1");
-    await expect(more.locator("[role=separator] + [role=menuitem]")).toHaveText("Delete folder");
+    await expect(more.locator("[role=separator] + [role=menuitem]").last()).toHaveText("Delete folder");
     await expect(more.getByRole("menuitem").last()).toHaveClass(/menu-row-destructive/);
 
     // Change page opens the Page sheet, and Delete folder the warning; each cancels without a change.
     await more.getByRole("menuitem", { name: "Change page" }).click();
     await expect(sheet(page, "Page").getByRole("radio", { name: /^Exam 1 / })).toBeChecked();
     await sheet(page, "Page").getByRole("button", { name: "Cancel" }).click();
-    await moreMenuRow(page, "Week 3", "Delete folder");
+    await pickFromMore(page, "Week 3", "Delete folder");
     await expect(sheet(page, "Delete Week 3?")).toContainText("You can undo this for 30 days.");
     await sheet(page, "Delete Week 3?").getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByText("On Exam 1 · 2 sets · 3 of 5 answered")).toBeVisible();
+    await expect(folderRows(page, "Exam 1")).toHaveText([/^Week 3/]);
 
     // A folder on no page says so.
     await page.goto(`/course/${course.id}/folder/${course.folders["Week 4"] ?? ""}`);
-    await page.getByRole("button", { name: "More for Week 4" }).click();
+    await page.getByRole("button", { name: "More for Week 4", exact: true }).click();
     await expect(page.getByRole("menu", { name: "Week 4" }).getByRole("menuitem", { name: "Change page" })).toHaveAccessibleDescription("On no page");
     await page.keyboard.press("Escape");
 
-    // + is one tap, with no menu: Import, this folder picked.
+    // Import here opens Import with this folder picked; with room it is also the folder's +.
     await page.goto(week3);
-    const plus = page.getByRole("link", { name: "Import here" });
-    await expect(plus).toHaveAttribute("title", "Import here");
-    await plus.click();
-    await expect(page.getByRole("menu")).toHaveCount(0);
+    if (onPhone(page)) await pickFromMore(page, "Week 3", "Import here");
+    else await page.getByRole("link", { name: "Import here" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Import" })).toBeVisible();
     await expect(page.getByLabel("Course", { exact: true })).toHaveValue(course.id);
-    await expect(page.getByRole("radiogroup", { name: "Folder" }).getByRole("radio", { name: "Week 3" })).toBeChecked();
+    await expect(page.getByLabel("Folder", { exact: true }).locator("option:checked")).toHaveText("Week 3");
   });
 
   test("an empty folder's card has Import here, which opens Import with it picked", async ({ page }) => {
@@ -225,10 +249,12 @@ test.describe("course page", () => {
 
     const card = page.locator(".folder-empty");
     await expect(card.getByText("No sets yet. Import a question file here, or move sets here from another folder.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Select sets" })).toHaveCount(0);
+    await page.getByRole("button", { name: "More for Week 8" }).click();
+    await expect(page.getByRole("menuitem", { name: "Select sets" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
     await card.getByRole("link", { name: "Import here" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Import" })).toBeVisible();
-    await expect(page.getByRole("radiogroup", { name: "Folder" }).getByRole("radio", { name: "Week 8" })).toBeChecked();
+    await expect(page.getByLabel("Folder", { exact: true }).locator("option:checked")).toHaveText("Week 8");
   });
 
   test("she renames a folder, and its sets and progress stay with it", async ({ page }) => {
@@ -236,9 +262,7 @@ test.describe("course page", () => {
     const course = await sevenWeekCourse(page);
     await page.goto(`/course/${course.id}/folder/${course.folders["Week 3"] ?? ""}`);
 
-    // Rename is in More at the title, not a pill under it.
-    await expect(page.getByRole("button", { name: "Rename", exact: true })).toHaveCount(0);
-    await moreMenuRow(page, "Week 3", "Rename");
+    await pickFromMore(page, "Week 3", "Rename");
     const rename = sheet(page, "Rename folder");
     await expect(rename.getByRole("textbox", { name: "Folder name" })).toHaveValue("Week 3");
     await expect(rename.getByRole("textbox", { name: "Folder name" })).toBeFocused();
@@ -255,24 +279,13 @@ test.describe("course page", () => {
     await rename.getByRole("textbox", { name: "Folder name" }).fill("Psychosis");
     await rename.getByRole("textbox", { name: "Folder name" }).press("Enter");
     await expect(rename).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1, name: "Psychosis" })).toBeVisible();
-    await expect(page.getByText("On no page · 2 sets · 3 of 5 answered")).toBeVisible();
+    await expectFolderOpen(page, "Psychosis");
+    await expectAnswered(page, "Psychosis", "3 of 5");
     await expect(page.getByRole("list", { name: "Sets in Psychosis" }).getByRole("link")).toHaveCount(2);
 
     // Same id, same place in her list, new name.
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: "Psychosis" })).toBeVisible();
-    await page.getByRole("link", { name: course.code, exact: true }).click();
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([
-      /^Week 1/,
-      /^Week 2/,
-      /^Psychosis/,
-      /^Week 4/,
-      /^Week 5/,
-      /^Week 6/,
-      /^Week 7/,
-    ]);
-    await expect(folderLink(page, "Folders", "Psychosis")).toContainText("2 sets · 3 of 5 answered");
+    await expect(folderRows(page, "Folders")).toHaveText([/^Week 1/, /^Week 2/, "Psychosis3 of 5", /^Week 4/, /^Week 5/, /^Week 6/, /^Week 7/]);
     const detail = await courseDetail(page, course.id);
     expect(detail.folders.find((folder) => folder.id === course.folders["Week 3"])?.name).toBe("Psychosis");
   });
@@ -280,15 +293,15 @@ test.describe("course page", () => {
   test("she selects sets and moves them to another folder or a new one, with their progress, and deletes the empty folder", async ({ page }) => {
     await signIn(page);
     const course = await sevenWeekCourse(page);
+    const before = await counts(page, course.id);
     await page.goto(`/course/${course.id}/folder/${course.folders["Week 3"] ?? ""}`);
 
-    // Select puts a circle on each set; the bar shows once one is ticked.
-    await page.getByRole("button", { name: "Select sets" }).click();
+    // Select puts a circle on each set; Move waits for a tick.
+    await pickFromMore(page, "Week 3", "Select sets");
     const picks = page.getByRole("list", { name: "Sets in Week 3" }).getByRole("checkbox");
     await expect(picks).toHaveCount(2);
-    await expect(page.getByRole("button", { name: /^Move \d/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Move", exact: true })).toBeDisabled();
     await picks.nth(1).check();
-    await expect(page.getByRole("button", { name: "Move 1 set" })).toBeVisible();
     await page.getByRole("button", { name: "Move 1 set" }).click();
 
     const move = sheet(page, "Move to");
@@ -301,12 +314,10 @@ test.describe("course page", () => {
     await expect(move).toBeHidden();
     await expect(page.getByRole("status").filter({ hasText: "Moved" })).toHaveText("Moved “Week 3 - Set 2: Antipsychotics” to Week 4.");
     await expect(page.getByRole("list", { name: "Sets in Week 3" }).getByRole("link")).toHaveText([/^Week 3 - Set 1: Psychosis/]);
-    await expect(page.getByText("On no page · 1 set · 2 of 2 fully right")).toBeVisible();
+    await expectAnswered(page, "Week 3", "2 of 2");
 
-    // The last set goes to a new folder, made at the end of her Folders list.
-    await page.getByRole("button", { name: "Select sets" }).click();
-    await page.getByRole("list", { name: "Sets in Week 3" }).getByRole("checkbox").check();
-    await page.getByRole("button", { name: "Move 1 set" }).click();
+    // The last set, from its own More, goes to a new folder made at the end of her Folders list.
+    await pickFromMore(page, "Week 3 - Set 1: Psychosis", "Move to another folder");
     await move.getByRole("radio", { name: /^New folder/ }).check();
     await expect(move.getByRole("textbox", { name: "New folder name" })).toBeFocused();
     await move.getByRole("button", { name: "Move" }).click();
@@ -316,30 +327,19 @@ test.describe("course page", () => {
     await expect(move).toBeHidden();
     await expect(page.getByRole("status").filter({ hasText: "Moved" })).toHaveText("Moved “Week 3 - Set 1: Psychosis” to Psych review.");
     await expect(page.getByText("No sets yet. Import a question file here, or move sets here from another folder.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Select sets" })).toHaveCount(0);
 
     // Week 3 is empty now, and the warning says so. Nothing else changes.
-    await moreMenuRow(page, "Week 3", "Delete folder");
+    await pickFromMore(page, "Week 3", "Delete folder");
     await expect(sheet(page, "Delete Week 3?")).toContainText("It has no sets. You can undo this for 30 days.");
     await sheet(page, "Delete Week 3?").getByRole("button", { name: "Delete" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Deleted" })).toContainText("Deleted Week 3.");
-    await expect(page.getByRole("heading", { level: 1, name: course.code })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([
-      /^Week 1/,
-      /^Week 2/,
-      /^Week 4/,
-      /^Week 5/,
-      /^Week 6/,
-      /^Week 7/,
-      /^Psych review/,
-    ]);
+    await expect(page.getByRole("heading", { level: 1, name: `${course.code} folders` })).toBeVisible();
     // Her answers moved with the sets.
-    await expect(folderLink(page, "Folders", "Week 4")).toContainText("2 sets · 1 of 5 answered");
-    await expect(folderLink(page, "Folders", "Psych review")).toContainText("1 set · 2 of 2 fully right");
-    await expect(page.getByText(`${course.code} folders · 17 questions · 7 folders`)).toBeVisible();
+    await expect(folderRows(page, "Folders")).toHaveText([/^Week 1/, /^Week 2/, "Week 41 of 5", /^Week 5/, /^Week 6/, /^Week 7/, "Psych review2 of 2"]);
+    expect(await counts(page, course.id)).toEqual(before);
 
     // The moved set still opens, with its answers.
-    await folderLink(page, "Folders", "Week 4").click();
+    await openFolder(page, "Week 4");
     await expect(page.getByRole("list", { name: "Sets in Week 4" }).getByRole("link", { name: /^Week 3 - Set 2: Antipsychotics/ })).toContainText(
       "1 of 3 answered",
     );
@@ -350,10 +350,10 @@ test.describe("course page", () => {
     const course = await sevenWeekCourse(page);
     await page.goto(`/course/${course.id}`);
 
-    await page.getByRole("button", { name: "Edit folder order" }).click();
-    await expect(page.getByText("Drag a folder by its handle, or move it up or down.")).toBeVisible();
-    // In edit mode the rows stop opening; each has up, down, and a grip.
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveCount(0);
+    const order = sheet(page, "Order folders");
+    const row = (name: string) => listRows(page, "folders").filter({ has: page.getByText(name, { exact: true }) });
+    await pickFromMore(page, "Folders", "Order folders");
+    await expect(order.getByText("Drag a folder by its handle, or move it up or down.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Move Week 1 up" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Move Week 7 down" })).toBeDisabled();
 
@@ -363,40 +363,32 @@ test.describe("course page", () => {
     const week1Down = page.getByRole("button", { name: "Move Week 1 down" });
     await week1Down.focus();
     await week1Down.press("Enter");
-    await expect(listRows(page, "Folders")).toHaveText([/^Week 2/, /^Week 1/, /^Week 4/, /^Week 3/, /^Week 5/, /^Week 6/, /^Week 7/]);
+    await expect(listRows(page, "folders")).toHaveText([/^Week 2/, /^Week 1/, /^Week 4/, /^Week 3/, /^Week 5/, /^Week 6/, /^Week 7/]);
     await expect(week1Down).toBeFocused();
 
     // Dragging Week 7 by its grip two rows up puts it after Week 3.
     // The mouse goes by screen position, so the grip is scrolled into view first.
-    const grip = row(page, "Week 7", "Folders").locator(".list-grip");
+    const grip = row("Week 7").locator(".list-grip");
     await grip.scrollIntoViewIfNeeded();
     const box = await grip.boundingBox();
-    const height = (await row(page, "Week 6", "Folders").boundingBox())?.height ?? 0;
+    const height = (await row("Week 6").boundingBox())?.height ?? 0;
     if (box === null || height === 0) throw new Error("no grip to drag");
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - height * 2, { steps: 8 });
-    await expect(row(page, "Week 7", "Folders")).toHaveClass(/list-row-lifted/);
+    await expect(row("Week 7")).toHaveClass(/list-row-lifted/);
     await page.mouse.up();
-    await expect(listRows(page, "Folders")).toHaveText([/^Week 2/, /^Week 1/, /^Week 4/, /^Week 3/, /^Week 7/, /^Week 5/, /^Week 6/]);
-    await expect(row(page, "Week 7", "Folders")).not.toHaveClass(/list-row-lifted/);
+    const arranged = [/^Week 2/, /^Week 1/, /^Week 4/, /^Week 3/, /^Week 7/, /^Week 5/, /^Week 6/];
+    await expect(listRows(page, "folders")).toHaveText(arranged);
+    await expect(row("Week 7")).not.toHaveClass(/list-row-lifted/);
 
-    // Three quick taps send their saves one after another, so the server ends on the order she sees.
-    for (let tap = 0; tap < 3; tap += 1) await page.getByRole("button", { name: "Move Week 6 up" }).click();
-    await expect(listRows(page, "Folders")).toHaveText([/^Week 2/, /^Week 1/, /^Week 4/, /^Week 6/, /^Week 3/, /^Week 7/, /^Week 5/]);
-
-    await page.getByRole("button", { name: "Done ordering folders" }).click();
-    await expect(page.getByText("Open a folder to see its sets.")).toBeVisible();
+    // Done saves the order; until then the course keeps the old one.
+    expect((await courseDetail(page, course.id)).folders.map((folder) => folder.name)[0]).toBe("Week 1");
+    await order.getByRole("button", { name: "Done" }).click();
+    await expect(order).toBeHidden();
+    await expect(folderRows(page, "Folders")).toHaveText(arranged);
     await page.reload();
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([
-      /^Week 2/,
-      /^Week 1/,
-      /^Week 4/,
-      /^Week 6/,
-      /^Week 3/,
-      /^Week 7/,
-      /^Week 5/,
-    ]);
+    await expect(folderRows(page, "Folders")).toHaveText(arranged);
   });
 });
 
@@ -420,7 +412,7 @@ function chip(page: Page, title: string, name: string) {
 }
 
 test.describe("pages", () => {
-  test("she makes Exam 1 from her folders, finds the exam she already took over them, and starts one with them ticked", async ({ page }) => {
+  test("she makes Exam 1 from her folders, starts an exam with them ticked, and finds the exam she already took over them", async ({ page }) => {
     await signIn(page);
     const course = await sevenWeekCourse(page);
     await takeExam(page, course.id, folderIds(course, ["Week 1", "Week 2", "Week 3"]));
@@ -441,80 +433,66 @@ test.describe("pages", () => {
     await expect(editor.getByText("3 folders · 9 questions")).toBeVisible();
     await editor.getByRole("button", { name: "Done" }).click();
 
-    // Done opens the new page: Start exam, its folders, and the exam over the same folders she took before.
-    await expect(page.getByRole("heading", { level: 1, name: "Exam 1" })).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`/course/${course.id}/exam-page/[0-9a-f-]{36}$`));
-    await expect(page.getByText("3 folders · 4 practice sets · 9 questions")).toBeVisible();
-    await expect(page.getByRole("list", { name: "Study material on Exam 1" }).getByRole("link")).toHaveText([/^Week 1/, /^Week 2/, /^Week 3/]);
-    await expect(page.getByText("All 9 questions in these 3 folders, or wrong questions only.")).toBeVisible();
-    await expect(page.getByText(/Exam twins:/)).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Past exams" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Week 1, Week 2, Week 3 · today/ })).toBeVisible();
-    // The exam over Weeks 3 and 4 spans Exam 1 and a loose folder, so it is not on the page.
-    await expect(page.getByRole("button", { name: /^Week 3, Week 4 · / })).toHaveCount(0);
-
-    // On the course page, Exam 1 is a row and its folders have left the Folders list.
-    await page.getByRole("link", { name: course.code, exact: true }).click();
-    await expect(page.getByRole("list", { name: "Pages" }).getByRole("link")).toHaveText([/^Exam 1/]);
-    await expect(page.getByRole("list", { name: "Pages" }).getByRole("link")).toContainText("3 folders · 9 questions");
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([/^Week 4/, /^Week 5/, /^Week 6/, /^Week 7/]);
-    await expect(page.getByText("Folders on no page. Open one to see its sets.")).toBeVisible();
-
-    // A folder on the page goes back to the page.
-    await page.getByRole("list", { name: "Pages" }).getByRole("link", { name: /^Exam 1/ }).click();
-    await folderLink(page, "Study material on Exam 1", "Week 2").click();
-    await expect(page.getByText("On Exam 1 · 1 set · 2 of 2 fully right")).toBeVisible();
-    await page.getByRole("link", { name: "Exam 1", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Exam 1" })).toBeVisible();
+    // Done puts Exam 1 over its folders on the course, and the rest under On no page.
+    await expect(editor).toBeHidden();
+    await expect(groupNames(page)).toHaveText(["Exam 1", "On no page"]);
+    await expect(folderRows(page, "Exam 1")).toHaveText([/^Week 1/, /^Week 2/, /^Week 3/]);
+    await expect(folderRows(page, "On no page")).toHaveText([/^Week 4/, /^Week 5/, /^Week 6/, /^Week 7/]);
+    await expect(group(page, "Exam 1")).toContainText("7 of 9 answered");
 
     // Two taps: Start exam opens Exam setup with Weeks 1-3 ticked, then Start exam.
-    await page.getByRole("link", { name: "Start exam" }).click();
+    await page.getByRole("link", { name: "Start an exam over Exam 1" }).click();
     await expect(page.getByText("Exam 1 · 3 folders ticked for you")).toBeVisible();
-    const exam1 = page.getByRole("list", { name: "Exam 1", exact: true });
+    const exam1 = page.getByRole("list", { name: "Exam 1", exact: true }).filter({ has: page.getByRole("checkbox") });
     await expect(exam1.getByRole("checkbox")).toHaveCount(3);
     for (const week of ["Week 1", "Week 2", "Week 3"]) await expect(exam1.getByRole("checkbox", { name: new RegExp(`^${week} `) })).toBeChecked();
-    await expect(page.getByRole("list", { name: "On no page" }).getByRole("checkbox", { name: /^Week 4 / })).not.toBeChecked();
-    await expect(page.getByText("2 from Week 1 · 2 from Week 2 · 5 from Week 3")).toBeVisible();
-    await page.getByRole("button", { name: "Start exam" }).click();
+    await expect(page.getByRole("checkbox", { name: /^Week 4 / })).not.toBeChecked();
+    await expect(page.getByRole("list", { name: "Questions from each folder" }).getByRole("listitem")).toHaveText(["Week 12", "Week 22", "Week 35"]);
+
+    // The exam over Weeks 1 to 3 is named by the page they are; the one that spans it and a loose folder, by its folders.
+    await expect(page.getByRole("list", { name: "Past exams" }).getByRole("button")).toHaveText([/^Week 3, Week 4/, /^Exam 1/]);
+
+    await page.getByRole("button", { name: "Start exam", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/course/${course.id}/exam/[0-9a-f-]{36}$`));
 
-    // From the Exam tile, Exam setup is as before: nothing ticked.
+    // From the course's Exam link, Exam setup has nothing ticked.
     await page.goto(`/course/${course.id}/exam`);
-    await expect(page.getByText(/ticked for you/)).toHaveCount(0);
     await expect(page.getByRole("checkbox", { name: /^Week 1 / })).not.toBeChecked();
+    await expect(page.getByText(/ticked for you/)).toHaveCount(0);
   });
 
   test("a folder's Change page sheet moves it between pages, the editor greys another page's folders, and deleting a page keeps its folders", async ({ page }) => {
     await signIn(page);
     const course = await sevenWeekCourse(page);
-    const exam1 = await addExamPage(page, course.id, "Exam 1", folderIds(course, ["Week 1", "Week 2", "Week 3"]));
+    const before = await counts(page, course.id);
+    await addExamPage(page, course.id, "Exam 1", folderIds(course, ["Week 1", "Week 2", "Week 3"]));
 
-    // From Week 4's page she makes Page 2 with it on.
+    // From Week 4 she makes Page 2 with it on.
     await page.goto(`/course/${course.id}/folder/${course.folders["Week 4"] ?? ""}`);
-    await moreMenuRow(page, "Week 4", "Change page");
+    await pickFromMore(page, "Week 4", "Change page");
     const pick = sheet(page, "Page");
     await expect(pick.getByRole("radio", { name: /^No page/ })).toBeChecked();
     await expect(pick.getByRole("radio", { name: /^Exam 1 / })).toHaveAccessibleName("Exam 1 3 folders · 4 practice sets · 9 questions");
     await pick.getByRole("radio", { name: /^New page Page 2$/ }).check();
     await pick.getByRole("button", { name: "Done" }).click();
     await expect(pick).toBeHidden();
-    await expect(page.getByText("On Page 2 · 1 set · 2 questions")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Page 2", exact: true })).toBeVisible();
+    await expect(folderRows(page, "Page 2")).toHaveText([/^Week 4/]);
 
     // Week 5 goes on Exam 1 the same way.
     await page.goto(`/course/${course.id}/folder/${course.folders["Week 5"] ?? ""}`);
-    await moreMenuRow(page, "Week 5", "Change page");
+    await pickFromMore(page, "Week 5", "Change page");
     await pick.getByRole("radio", { name: /^Exam 1 / }).check();
     await pick.getByRole("button", { name: "Done" }).click();
-    await expect(page.getByText("On Exam 1 · 1 set · 2 questions")).toBeVisible();
+    await expect(folderRows(page, "Exam 1")).toHaveText([/^Week 1/, /^Week 2/, /^Week 3/, /^Week 5/]);
 
-    // On Exam 1, Edit then Name and folders: Week 4 is greyed and names Page 2.
-    await page.goto(`/course/${course.id}/exam-page/${exam1}`);
-    await expect(page.getByRole("list", { name: "Study material on Exam 1" }).getByRole("link")).toHaveText([/^Week 1/, /^Week 2/, /^Week 3/, /^Week 5/]);
-    await page.getByRole("button", { name: "Edit the page" }).click();
+    // Order folders arranges one page's folders.
+    await pickFromMore(page, "Exam 1", "Order folders");
     await page.getByRole("button", { name: "Move Week 5 up" }).click();
-    await expect(listRows(page, "Study material on Exam 1")).toHaveText([/^Week 1/, /^Week 2/, /^Week 5/, /^Week 3/]);
-    await page.getByRole("button", { name: "Name and folders" }).click();
+    await sheet(page, "Order folders on Exam 1").getByRole("button", { name: "Done" }).click();
+    await expect(folderRows(page, "Exam 1")).toHaveText([/^Week 1/, /^Week 2/, /^Week 5/, /^Week 3/]);
+
+    // Edit page: Week 4 is greyed and names Page 2.
+    await pickFromMore(page, "Exam 1", "Edit page");
     const editor = sheet(page, "Edit page");
     await expect(chip(page, "Edit page", "Week 4")).toBeDisabled();
     await expect(chip(page, "Edit page", "Week 4")).toHaveText("Week 4Page 2");
@@ -534,64 +512,48 @@ test.describe("pages", () => {
     await chip(page, "Edit page", "Week 6").click();
     await editor.getByRole("button", { name: "Done" }).click();
     await expect(editor).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1, name: "Midterm" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Study material on Midterm" }).getByRole("listitem")).toHaveText([/^Week 2/, /^Week 5/, /^Week 3/]);
 
-    // Week 1 left the page for the end of the course's Folders list.
-    await page.getByRole("link", { name: course.code, exact: true }).click();
-    await expect(page.getByRole("list", { name: "Pages" }).getByRole("link")).toHaveText([/^Midterm/, /^Page 2/]);
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([/^Week 7/, /^Week 1/]);
+    // Week 1 left the page for the end of the folders on no page.
+    await expect(groupNames(page)).toHaveText(["Midterm", "Page 2", "On no page"]);
+    await expect(folderRows(page, "Midterm")).toHaveText([/^Week 2/, /^Week 5/, /^Week 3/]);
+    await expect(folderRows(page, "On no page")).toHaveText([/^Week 7/, /^Week 1/]);
 
-    // Deleting Page 2 puts its folders at the end of the Folders list; their sets are untouched.
-    await page.getByRole("list", { name: "Pages" }).getByRole("link", { name: /^Page 2/ }).click();
-    await moreMenuRow(page, "Page 2", "Delete page");
+    // Deleting Page 2 puts its folders at the end of the ones on no page; their sets are untouched.
+    await pickFromMore(page, "Page 2", "Delete page");
     const confirm = page.getByRole("dialog", { name: "Delete Page 2?" });
     await expect(confirm).toContainText("Its 2 folders stay, with their sets and your progress, under Folders: Week 4 and Week 6. You can undo this for 30 days.");
     await confirm.getByRole("button", { name: "Delete", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: course.code })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Pages" }).getByRole("link")).toHaveText([/^Midterm/]);
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([/^Week 7/, /^Week 1/, /^Week 4/, /^Week 6/]);
-    await folderLink(page, "Folders", "Week 4").click();
+    await expect(groupNames(page)).toHaveText(["Midterm", "On no page"]);
+    await expect(folderRows(page, "On no page")).toHaveText([/^Week 7/, /^Week 1/, /^Week 4/, /^Week 6/]);
+    expect(await counts(page, course.id)).toEqual(before);
+    await openFolder(page, "Week 4");
     await expect(page.getByRole("list", { name: "Sets in Week 4" }).getByRole("link", { name: /^Week 4 - Set 1: Substance use/ })).toBeVisible();
 
     // A folder already on a page can start a new one: it leaves Midterm for the new Page 2.
     await page.goto(`/course/${course.id}/folder/${course.folders["Week 5"] ?? ""}`);
-    await moreMenuRow(page, "Week 5", "Change page");
+    await pickFromMore(page, "Week 5", "Change page");
     await pick.getByRole("radio", { name: /^New page Page 2$/ }).check();
     await pick.getByRole("button", { name: "Done" }).click();
     await expect(pick).toBeHidden();
-    await expect(page.getByText("On Page 2 · 1 set · 2 questions")).toBeVisible();
-    await page.getByRole("link", { name: "Page 2", exact: true }).click();
-    await expect(page.getByRole("list", { name: "Study material on Page 2" }).getByRole("link")).toHaveText([/^Week 5/]);
+    await expect(folderRows(page, "Page 2")).toHaveText([/^Week 5/]);
   });
 
   test("the admin sees the same pages and folders, with the user's controls", async ({ page, browser }) => {
     await signIn(page);
     const course = await sevenWeekCourse(page);
-    const exam1 = await addExamPage(page, course.id, "Exam 1", folderIds(course, ["Week 1", "Week 2", "Week 3"]));
+    await addExamPage(page, course.id, "Exam 1", folderIds(course, ["Week 1", "Week 2", "Week 3"]));
 
     const admin = await signedInPage(browser, ADMIN_EMAIL, ADMIN_PASSWORD);
     await admin.goto(`/course/${course.id}`);
     await expect(admin.getByText("Viewing student@example.com")).toBeVisible();
-    await expect(admin.getByRole("list", { name: "Pages" }).getByRole("link")).toHaveText([/^Exam 1/]);
-    await expect(admin.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([/^Week 4/, /^Week 5/, /^Week 6/, /^Week 7/]);
-    await expect(admin.getByRole("button", { name: `Add to ${course.code}` })).toBeVisible();
-    await expect(admin.getByRole("button", { name: `More for ${course.code}` })).toBeVisible();
-    await expect(admin.getByRole("button", { name: "Edit folder order" })).toBeVisible();
+    await expect(folderRows(admin, "Exam 1")).toHaveText([/^Week 1/, /^Week 2/, /^Week 3/]);
+    await expect(folderRows(admin, "On no page")).toHaveText([/^Week 4/, /^Week 5/, /^Week 6/, /^Week 7/]);
+    for (const control of [`Add to ${course.code}`, `More for ${course.code}`, "More for Exam 1"]) await expect(admin.getByRole("button", { name: control })).toBeVisible();
 
-    await admin.goto(`/course/${course.id}/exam-page/${exam1}`);
-    await expect(admin.getByRole("heading", { level: 1, name: "Exam 1" })).toBeVisible();
-    await expect(admin.getByRole("button", { name: "Edit the page" })).toBeVisible();
-    await expect(admin.getByRole("button", { name: "More for Exam 1" })).toBeVisible();
-    await expect(admin.getByRole("button", { name: "Add to Exam 1" })).toBeVisible();
-    await expect(admin.getByRole("heading", { name: "Past exams" })).toBeVisible();
-
-    await folderLink(admin, "Study material on Exam 1", "Week 3").click();
-    await expect(admin.getByText("On Exam 1 · 2 sets · 3 of 5 answered")).toBeVisible();
-    await expect(admin.getByText("Week 3 - Set 2: Antipsychotics")).toBeVisible();
-    await expect(admin.getByRole("link", { name: /^Week 3 - Set/ })).toHaveCount(2);
-    for (const action of ["More for Week 3", "Select sets"]) await expect(admin.getByRole("button", { name: action })).toBeVisible();
-    await expect(admin.getByRole("link", { name: "Import here" })).toBeVisible();
+    await openFolder(admin, "Week 3");
+    await expectAnswered(admin, "Week 3", "3 of 5");
+    await expect(admin.getByRole("list", { name: "Sets in Week 3" }).getByRole("link", { name: /^Week 3 - Set/ })).toHaveCount(2);
+    await expect(admin.getByRole("button", { name: "More for Week 3", exact: true })).toBeVisible();
 
     // An empty folder says what it says to the user.
     const empty = await page.request.post(`/api/courses/${course.id}/folders`, { data: { name: "Week 8" } });
@@ -601,7 +563,7 @@ test.describe("pages", () => {
     await admin.context().close();
   });
 
-  test("she sets a page's badge, sees its tag in Pages, and clears it", async ({ page }) => {
+  test("she sets a page's badge, sees its tag beside the page's name, and clears it", async ({ page }) => {
     await signIn(page);
     const code = `B${Math.random().toString(36).slice(2, 8)}`.toUpperCase();
     const imported = await page.request.post("/api/imports", {
@@ -615,35 +577,29 @@ test.describe("pages", () => {
     const courseId = ((await imported.json()) as { courseId: string }).courseId;
     const week1 = (await courseDetail(page, courseId)).folders[0]?.id;
     if (week1 === undefined) throw new Error("no folder");
-    const exam1 = await addExamPage(page, courseId, "Exam 1", [week1]);
+    await addExamPage(page, courseId, "Exam 1", [week1]);
 
     // A new page has no badge. She sets Concept in the editor.
-    await page.goto(`/course/${courseId}/exam-page/${exam1}`);
-    await page.getByRole("button", { name: "Edit the page" }).click();
-    await page.getByRole("button", { name: "Name and folders" }).click();
+    await page.goto(`/course/${courseId}`);
+    await pickFromMore(page, "Exam 1", "Edit page");
     const editor = sheet(page, "Edit page");
     await expect(editor.getByRole("tab", { name: "None" })).toHaveAttribute("aria-selected", "true");
     await editor.getByRole("tab", { name: "Concept" }).click();
     await editor.getByRole("button", { name: "Done" }).click();
     await expect(editor).toBeHidden();
-
-    // The course's Pages list shows the tag beside the page's name.
-    await page.goto(`/course/${courseId}`);
-    const row = page.getByRole("list", { name: "Pages" }).getByRole("link", { name: /^Exam 1/ });
-    await expect(row.locator(".list-tag")).toHaveText("Concept");
+    const badge = group(page, "Exam 1").locator(".group-badge");
+    await expect(badge).toHaveText("Concept");
+    await page.reload();
+    await expect(badge).toHaveText("Concept");
 
     // None takes the badge off, and the tag goes.
-    await row.click();
-    await page.getByRole("button", { name: "Edit the page" }).click();
-    await page.getByRole("button", { name: "Name and folders" }).click();
+    await pickFromMore(page, "Exam 1", "Edit page");
     await expect(editor.getByRole("tab", { name: "Concept" })).toHaveAttribute("aria-selected", "true");
     await editor.getByRole("tab", { name: "None" }).click();
     await editor.getByRole("button", { name: "Done" }).click();
     await expect(editor).toBeHidden();
-    await page.goto(`/course/${courseId}`);
-    const cleared = page.getByRole("list", { name: "Pages" }).getByRole("link", { name: /^Exam 1/ });
-    await expect(cleared).toBeVisible();
-    await expect(cleared.locator(".list-tag")).toHaveCount(0);
+    await expect(folderRows(page, "Exam 1")).toHaveCount(1);
+    await expect(badge).toHaveCount(0);
   });
 });
 

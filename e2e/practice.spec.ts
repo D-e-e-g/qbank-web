@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { openFolder } from "./course-page";
 import { expect, test } from "./fixtures";
 import { signIn } from "./sign-in";
 
@@ -235,7 +236,7 @@ async function practice(page: Page, built: Built[], title: string): Promise<{ co
   expect(response.ok()).toBeTruthy();
   const imported = (await response.json()) as { courseId: string };
   await page.goto(`/course/${imported.courseId}`);
-  await page.getByRole("link", { name: /^Week 1 / }).click();
+  await openFolder(page, "Week 1");
   await page.getByRole("link", { name: title }).click();
   await expect(page.getByText(`1 of ${String(built.length)}`)).toBeVisible();
   return imported;
@@ -277,7 +278,7 @@ test.describe("practice runner", () => {
     const steps = page.getByRole("list", { name: "By clinical judgment step" });
     await expect(steps.getByRole("listitem").filter({ hasText: "Analyze cues" })).toContainText("116 of 116");
     await expect(steps.getByRole("listitem").filter({ hasText: "Take action" })).toContainText("116 of 116");
-    await expect(page.getByRole("list", { name: "Score summary" }).getByRole("listitem").filter({ hasText: "Guessed" })).toContainText("0");
+    await expect(page.locator(".result-guesses")).toHaveCount(0);
   });
 
   test("a phone can answer every format, including a guess", async ({ page }, testInfo) => {
@@ -290,10 +291,10 @@ test.describe("practice runner", () => {
     await answerAll(page, built, true);
     await expect(page.getByRole("heading", { name: `${String(KINDS.length)} of ${String(KINDS.length)} fully right` })).toBeVisible();
     await expect(page.getByText(`${String(points)} of ${String(points)} points`)).toBeVisible();
-    await expect(page.getByRole("list", { name: "Score summary" }).getByRole("listitem").filter({ hasText: "Guessed" })).toContainText("1");
-    // Only the guess is marked as one, in place of its score's color.
-    await expect(page.locator(".result-mark-guessed")).toHaveText(/^Guessed - /);
-    await expect(page.locator(".result-mark-correct")).toHaveCount(KINDS.length - 1);
+    await expect(page.locator(".result-guesses")).toHaveText("1 of these was a guess");
+    // The guess is marked beside its result, which every question keeps.
+    await expect(page.locator(".result-question").getByRole("img", { name: "Guessed" })).toHaveCount(1);
+    await expect(page.locator(".result-question").getByRole("img", { name: "Correct" })).toHaveCount(KINDS.length);
     expect(await overflows(page)).toBe(false);
   });
 

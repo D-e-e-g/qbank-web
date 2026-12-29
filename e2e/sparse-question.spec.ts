@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { openFolder } from "./course-page";
 import { expect, test } from "./fixtures";
 import { signIn } from "./sign-in";
 
@@ -50,7 +51,7 @@ test.describe("a question with no stem, rationale or takeaway", () => {
     await signIn(page);
     const courseId = await importSparseSet(page);
     await page.goto(`/course/${courseId}`);
-    await page.getByRole("link", { name: /^Week 1 / }).click();
+    await openFolder(page, "Week 1");
     await page.getByRole("link", { name: "Sparse practice" }).click();
 
     await expect(page.locator(".runner-ask")).toHaveText("Which position helps breathing?");
@@ -60,7 +61,7 @@ test.describe("a question with no stem, rationale or takeaway", () => {
     await page.locator(".choice").filter({ hasText: RIGHT }).click();
     await page.getByRole("button", { name: "Check answer" }).click();
     await expect(page.locator(".feedback-label")).toHaveText("Correct");
-    await expect(page.locator(".runner-feedback")).toBeVisible();
+    await expect(page.locator(".runner-feedback, .runner-beside")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Rationale" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Key takeaway" })).toHaveCount(0);
 
