@@ -308,7 +308,15 @@ test.describe("practice runner", () => {
     await expect(status).toContainText("Not correct");
     await expect(status).not.toContainText("Partly");
     const beside = page.getByRole("complementary", { name: "Explanation" });
-    await expect(beside.getByRole("listitem").filter({ hasText: "Missed" })).toContainText("Because 1.");
+    const missed = beside.getByRole("listitem").filter({ hasText: "Missed" });
+    await expect(missed.getByText("Missed")).toBeVisible();
+    await expect(missed.getByText("Because 1.")).toBeVisible();
+    // Her pick keeps the letter its reason goes by, and a screen reader gets the reason with the choice.
+    const picked = page.getByRole("radio", { name: "Distractor A 1" });
+    const letter = await picked.locator(".choice-letter").innerText();
+    expect(letter).toMatch(/^[A-C]$/);
+    await expect(picked).toHaveAccessibleDescription("Not this one.");
+    await expect(beside.getByRole("listitem").filter({ hasText: "Distractor A 1" }).locator(".choice-text")).toHaveText(letter);
     await expect(page.getByText("Rationale for question 1.")).toBeVisible();
     await expect(page.getByText("Takeaway for question 1.")).toBeVisible();
   });

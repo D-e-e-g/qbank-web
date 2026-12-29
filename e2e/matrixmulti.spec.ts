@@ -7,7 +7,7 @@ const ROW_WHEEZE = "Wheeze after a long walk that keeps going when the sentence 
 const ROW_NIGHT = "Wakes at night short of breath and needs more than one line when the row is narrow";
 const TOPIC = "Wheeze findings";
 
-function source(title: string): string {
+function source(title: string, columns: string[]): string {
   return JSON.stringify({
     title,
     desc: "Invented practice set.",
@@ -19,7 +19,7 @@ function source(title: string): string {
         topic: TOPIC,
         stem: "An invented client has two findings. Nothing here is a real case.",
         ask: "For each finding, check every disorder it fits. A finding may fit more than one column.",
-        columns: ["Asthma", "Heart failure", LONG],
+        columns: ["Asthma", "Heart failure", ...columns],
         rows: [
           { t: ROW_WHEEZE, ans: ["Asthma"], why: "Wheeze points to asthma." },
           { t: ROW_NIGHT, ans: ["Asthma", "Heart failure"], why: "Both can wake a client short of breath." },
@@ -57,9 +57,9 @@ interface Imported {
   setId: string;
 }
 
-async function importSet(page: Page, title: string): Promise<Imported> {
+async function importSet(page: Page, title: string, columns = [LONG]): Promise<Imported> {
   const response = await page.request.post("/api/imports", {
-    data: { source: source(title), folderName: "Week 1", newCourse: { code: courseCode(), title: "Invented matrix course", semesterNumber: 1 } },
+    data: { source: source(title, columns), folderName: "Week 1", newCourse: { code: courseCode(), title: "Invented matrix course", semesterNumber: 1 } },
   });
   expect(response.status()).toBe(201);
   return (await response.json()) as Imported;
@@ -114,13 +114,15 @@ async function penClearOfWords(page: Page): Promise<boolean> {
   });
 }
 
-/** The left edge of each row's name and of its reason line, which sit one over the other. */
-async function labelAndReasonEdges(page: Page): Promise<{ label: number; reason: number }[]> {
-  return page.locator(".matrix-row").evaluateAll((rows) =>
-    rows.map((row) => ({
-      label: row.querySelector(".matrix-label")?.getBoundingClientRect().left ?? Number.NaN,
-      reason: row.querySelector(".choice-reason")?.getBoundingClientRect().left ?? Number.NaN,
-    })),
+/** The left edge of each row's name and of its reason line, which sit one over the other: in the table, or in its note. */
+async function labelAndReasonEdges(page: Page, wide: boolean): Promise<{ label: number; reason: number }[]> {
+  return page.locator(wide ? ".runner-beside .segment-note" : ".matrix-row").evaluateAll(
+    (rows, label) =>
+      rows.map((row) => ({
+        label: row.querySelector(label)?.getBoundingClientRect().left ?? Number.NaN,
+        reason: row.querySelector(".choice-reason")?.getBoundingClientRect().left ?? Number.NaN,
+      })),
+    wide ? ".choice-text" : ".matrix-label",
   );
 }
 
@@ -231,12 +233,9 @@ test.describe("matrix, check all that fit", () => {
     await expect(page.getByText("Both can wake a client short of breath.")).toBeVisible();
     expect(await overflows(page)).toBe(false);
     expect(await penClearOfWords(page)).toBe(true);
-    // A wide screen tells the reasons beside the question; a phone tells each under its row's name.
-    if (!wide) {
-      const edges = await labelAndReasonEdges(page);
-      expect(edges).toHaveLength(2);
-      for (const edge of edges) expect(edge.label).toBeCloseTo(edge.reason, 0);
-    }
+    const edges = await labelAndReasonEdges(page, wide);
+    expect(edges).toHaveLength(2);
+    for (const edge of edges) expect(edge.label).toBeCloseTo(edge.reason, 0);
     await shot(page, testInfo, "revealed");
     await night.scrollIntoViewIfNeeded();
     await shot(page, testInfo, "revealed-lower");
@@ -282,6 +281,20 @@ test.describe("matrix, check all that fit", () => {
     await missed.scrollIntoViewIfNeeded();
     expect(await overflows(page)).toBe(false);
     await shot(page, testInfo, "exam-result");
+  });
+
+  // Source: every answer of a question can be reached, on the narrowest screen that keeps the explanation's column free.
+  test("a table with more columns than its room names each choice under its row", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "a phone always names them");
+    await signIn(page);
+    await page.setViewportSize({ width: 960, height: 700 });
+    const columns = Array.from({ length: 9 }, (_, index) => `Disorder ${String(index + 1)}`);
+    const set = await importSet(page, "Eleven columns", columns);
+    await openSet(page, set, "Eleven columns");
+    for (const row of [ROW_WHEEZE, ROW_NIGHT]) for (const column of ["Asthma", "Heart failure", ...columns]) await checkColumn(page, row, column);
+    expect(await clipsText(page, ".matrix, .matrix-choice-label")).toBe(false);
+    await page.getByRole("button", { name: "Check answer" }).click();
+    await expect(page.getByRole("heading", { name: "Rationale" })).toBeVisible();
   });
 });
 
