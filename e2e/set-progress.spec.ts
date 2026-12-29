@@ -267,11 +267,12 @@ test.describe("a set remembers where she left it", () => {
     await expect(page.getByText("Your last answer is still being saved. Start over once it is.")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    // Once it is saved, the row counts it by itself.
+    // Once it is saved, the row counts it and stops saying so, by itself.
     refuse = false;
     await context.setOffline(true);
     await context.setOffline(false);
     await expect(setRow(page, set)).toContainText("2 of 4 answered");
+    await expect(page.getByText("Your last answer is still being saved.", { exact: false })).toHaveCount(0);
 
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
@@ -282,8 +283,11 @@ test.describe("a set remembers where she left it", () => {
       await route.continue();
     });
     const dialog = await startOver(page, set);
-    await expect(page.getByText("Your last answer is still being saved.", { exact: false })).toHaveCount(0);
     await dialog.getByRole("button", { name: "Start over" }).click();
+    // A second one could land after question 1 of the new run is answered, and end that run.
+    await pickFromMore(page, set.title, "Start over");
+    await expect(page.getByText("This set is still being changed. Try again in a moment.")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await setRow(page, set).click();
     await expect(page.getByText("Loading the set.")).toBeVisible();
     release();
@@ -450,6 +454,13 @@ test.describe("a set remembers where she left it", () => {
     const pickUp = page.getByRole("region", { name: "Pick up where you left off" });
     await expect(pickUp).toContainText("question 1 of 4");
     await pickUp.getByRole("link", { name: "Continue" }).click();
+    await expectOnQuestion(page, 1, 4);
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+
+    // Its folder opens it at the same question.
+    await page.goto(folderPage(set));
+    await setRow(page, set).click();
     await expectOnQuestion(page, 1, 4);
     await expect(newRunNotice(page)).toHaveCount(0);
     await expect(progressBar(page)).toHaveAttribute("aria-valuenow", "25");

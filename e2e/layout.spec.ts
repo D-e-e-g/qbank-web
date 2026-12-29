@@ -270,7 +270,18 @@ test.describe("adding where she is", () => {
     // Archiving saves only that: a name typed and not saved yet waits in the sheet.
     await page.getByRole("button", { name: new RegExp(`^${first.name}`) }).click();
     await semester.getByLabel("Name").fill("Fall term");
+    // Nothing can be typed while it saves, as what the save was not sent would be lost.
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/semesters/*", async (route) => {
+      await held;
+      await route.continue();
+    });
     await semester.getByRole("button", { name: "Archive semester" }).click();
+    for (const field of ["Name", "Starts", "Ends"]) await expect(semester.getByLabel(field)).toBeDisabled();
+    release();
     await expect(semester.getByRole("button", { name: "Unarchive semester" })).toBeEnabled();
     await expect(semester.getByLabel("Name")).toHaveValue("Fall term");
     await semester.getByRole("button", { name: "Unarchive semester" }).click();

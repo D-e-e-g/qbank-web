@@ -222,12 +222,14 @@ test.describe("course page", () => {
   test("an old page address opens its group and brings it into view, however far down it is", async ({ page }) => {
     await signIn(page);
     const course = await sevenWeekCourse(page);
-    await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 500 });
+    // Low enough to need the scroll, and no lower than the outline needs to be there with room.
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: onPhone(page) ? 500 : 600 });
     const names = ["Exam 1", "Exam 2", "Exam 3", "Exam 4", "Exam 5", "Exam 6"];
     let last = "";
     for (const [index, name] of names.entries()) last = await addExamPage(page, course.id, name, folderIds(course, [`Week ${String(index + 1)}`]));
     await page.goto(`/course/${course.id}/exam-page/${last}`);
     await expect(page).toHaveURL(`/course/${course.id}`);
+    await expect(page.getByRole("complementary", { name: "Course outline" })).toHaveCount(onPhone(page) ? 0 : 1);
     await expect(group(page, "Exam 6").locator(".group-name")).toBeInViewport();
     await expect(folderRow(page, "Week 6")).toBeVisible();
     await expect(group(page, "Exam 1").locator(".group-name")).not.toBeInViewport();
