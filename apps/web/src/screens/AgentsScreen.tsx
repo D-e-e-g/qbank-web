@@ -259,7 +259,7 @@ export function AgentsScreen() {
             <EmptyState icon="key-round" message="No agent keys yet. When you approve an agent, its key shows here." />
           </div>
         ) : (
-          <ul className="list-group list-group-sets" aria-label="Your agent keys">
+          <ul className="list-group" aria-label="Your agent keys">
             {keys.map((key) => (
               <li key={key.id}>
                 <div className={key.revokedAt === null ? "list-row" : "list-row agent-key-revoked"}>

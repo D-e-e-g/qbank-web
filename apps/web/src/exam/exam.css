@@ -366,6 +366,15 @@
   color: var(--text-3);
 }
 
+/* How far a step of a job has got. */
+.folder-state {
+  flex-shrink: 0;
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
 /* A twin job's steps: done in green, the one running in the tint, the ones not reached quiet. */
 .twin-step-done .row-icon {
   color: var(--correct);

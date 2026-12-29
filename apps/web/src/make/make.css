@@ -96,6 +96,12 @@
   font: var(--weight-bold) var(--size-caption-1) / 1 var(--font-ui);
 }
 
+/* What will be added for a found question: its answer, that the photo marks none, or that it is left out. */
+.copy-line {
+  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
+  color: var(--text-1);
+}
+
 /* The answer a found question will be added with. */
 .make-answer {
   color: var(--tint);

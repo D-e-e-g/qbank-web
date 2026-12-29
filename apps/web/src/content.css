@@ -4,12 +4,6 @@
   gap: 12px;
 }
 
-.form-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
 .field {
   display: flex;
   flex-direction: column;
@@ -25,13 +19,6 @@
 .field-hint {
   font: var(--text-caption);
   color: var(--text-3);
-}
-
-/* A button that stands in for a field's control, as Try again when the courses did not load. It is
-   as wide as its words, not the field. */
-.field .field-action {
-  align-self: flex-start;
-  width: auto;
 }
 
 .control {
@@ -542,10 +529,6 @@ button.list-row:active {
   overflow-wrap: anywhere;
 }
 
-.list-meta-sep {
-  color: var(--text-3);
-}
-
 .list-chevron {
   display: flex;
   flex-shrink: 0;
@@ -649,11 +632,6 @@ button.list-row:active {
   outline-offset: 2px;
 }
 
-/* Select: a check circle on each set; the real checkbox stays for the keyboard and VoiceOver. */
-.list-row-pick {
-  cursor: pointer;
-}
-
 .pick-input,
 .radio-input {
   position: absolute;
@@ -698,6 +676,11 @@ button.list-row:active {
   gap: 8px;
 }
 
+.term-name {
+  font: var(--text-headline);
+  color: var(--text-1);
+}
+
 .term-row,
 .course-edit {
   display: flex;
@@ -707,12 +690,6 @@ button.list-row:active {
   border-radius: var(--radius-md);
   background: var(--surface);
   box-shadow: var(--shadow-card);
-}
-
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 /* A topic's name in Settings, with its up and down at the field's right, level with the box. */
@@ -795,18 +772,6 @@ button.list-row:active {
   text-wrap: balance;
 }
 
-.progress-track {
-  flex: 1;
-}
-
-.progress-pct {
-  min-width: 32px;
-  text-align: right;
-  font: var(--weight-medium) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-3);
-}
-
 .review-pill {
   display: inline-flex;
   align-items: center;
@@ -829,7 +794,7 @@ button.list-row:active {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--correct-mark);
+  background: var(--answered);
 }
 
 .chip-row {
@@ -998,10 +963,6 @@ button.review-row:disabled {
   font: var(--weight-semibold) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
 }
 
-.text-danger {
-  color: var(--wrong);
-}
-
 .sheet-message {
   margin: 8px 0 0;
   font: var(--text-callout);
@@ -1061,21 +1022,6 @@ button.review-row:disabled {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.folder-subhead {
-  margin: 8px 0 0;
-  padding: 0 4px;
-  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
-  color: var(--text-3);
-}
-
-.folder-note {
-  margin: 0;
-  padding: 0 6px;
-  font: var(--text-footnote);
-  color: var(--text-3);
-  text-wrap: pretty;
 }
 
 .exam-preset {
@@ -1339,18 +1285,6 @@ button.review-row:disabled {
 }
 
 @media (min-width: 720px) and (min-height: 600px) {
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-  }
-
-  .form-grid .field:last-child,
-  .form-grid .folder-field,
-  .form-grid .ready {
-    grid-column: 1 / -1;
-  }
-
   .sheet-backdrop {
     align-items: center;
     padding: 24px;

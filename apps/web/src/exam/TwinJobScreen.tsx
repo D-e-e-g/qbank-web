@@ -200,7 +200,7 @@ function Steps({ steps }: { steps: readonly TwinJobStep[] }) {
               <span className="review-copy">
                 <span className="review-topic">{step.label}</span>
               </span>
-              <span className={step.state === "done" ? "folder-state folder-state-done" : "folder-state"}>{stepProgress(step)}</span>
+              <span className="folder-state">{stepProgress(step)}</span>
             </div>
           </li>
         ))}

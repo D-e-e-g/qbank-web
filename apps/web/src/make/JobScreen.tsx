@@ -403,7 +403,7 @@ function Steps({ job }: { job: QuestionJob }) {
               <span className="review-copy">
                 <span className="review-topic">{step.label}</span>
               </span>
-              <span className={step.state === "done" ? "folder-state folder-state-done" : "folder-state"}>{stepProgress(step)}</span>
+              <span className="folder-state">{stepProgress(step)}</span>
             </div>
           </li>
         ))}
@@ -554,8 +554,8 @@ function Copies({
                 <span className="review-copy">
                   <span className="review-topic">{questionShape(copy.question)}</span>
                   <span className="review-meta make-stem">{copy.question.stem}</span>
-                  {isSkipped ? <span className="status-mark">Left out</span> : null}
-                  {!isSkipped && line ? <span className={suggested ? "status-mark mark-partial" : "status-mark make-answer"}>{line}</span> : null}
+                  {isSkipped ? <span className="copy-line">Left out</span> : null}
+                  {!isSkipped && line ? <span className={suggested ? "copy-line" : "copy-line make-answer"}>{line}</span> : null}
                 </span>
                 <Icon name="chevron-right" size={16} />
               </button>
