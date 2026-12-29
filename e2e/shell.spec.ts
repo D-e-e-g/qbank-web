@@ -113,6 +113,14 @@ test("with room for two panes the sidebar opens over the page, keeps the keyboar
   });
   await expect(page.getByRole("heading", { level: 1, name: "Import" })).toBeVisible();
   await expect(drawer).toBeVisible();
+
+  // Left open as the window grows, it is not there again once the window shrinks.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByRole("complementary", { name: "Sidebar" })).toBeVisible();
+  await expect(drawer).toHaveCount(0);
+  await page.setViewportSize({ width: 820, height: 900 });
+  await expect(brand).toBeVisible();
+  await expect(drawer).toHaveCount(0);
 });
 
 test("light and dark override the system and stick", async ({ page }) => {
