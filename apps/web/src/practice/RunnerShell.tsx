@@ -34,8 +34,8 @@ export function RunnerShell({
   onClose?: () => void;
   leading?: ReactNode;
   trailing?: ReactNode;
-  /** How wide the content and the footer run: one question, a checked one beside its explanation, or the results. */
-  layout?: "question" | "checked" | "summary";
+  /** One column for a question, one with the column beside it kept free for the explanation, or the results. */
+  layout?: "question" | "split" | "summary";
   beside?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;

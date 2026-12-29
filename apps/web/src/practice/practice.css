@@ -136,28 +136,39 @@
   border-top: 1px solid var(--separator);
 }
 
+/* The column beside a question is kept free from the start, so checking it moves nothing. */
+.runner-split .runner-column,
+.runner-split .runner-footer-inner {
+  width: min(100%, 1088px);
+}
+
+.runner-split .runner-column {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+  align-items: start;
+}
+
+/* As wide as the question above it: half the row, less half the gap between the columns. */
+.runner-split .runner-footer-inner > .btn:only-child {
+  flex: 0 0 calc(50% - 20px);
+}
+
+.runner-split .runner-beside {
+  margin: 0;
+  padding: 20px 22px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* The guess box leaves once checked. Its room stays, or a question scrolled to its end would drop. */
+.runner-split:has(.runner-beside) .runner-part {
+  padding-bottom: 60px;
+}
+
 @media (min-width: 960px) {
-  .runner-wide.runner-checked .runner-column,
-  .runner-wide.runner-checked .runner-footer-inner {
-    width: min(100%, 1088px);
-  }
-
-  .runner-wide.runner-checked .runner-column {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 40px;
-    align-items: start;
-  }
-
-  .runner-wide.runner-checked .runner-beside {
-    margin: 0;
-    padding: 20px 22px;
-    border: 0;
-    border-radius: var(--radius-md);
-    background: var(--surface);
-    box-shadow: var(--shadow-card);
-  }
-
   .runner-wide.runner-summary .runner-column,
   .runner-wide.runner-summary .runner-footer-inner {
     width: min(100%, 1072px);
@@ -546,6 +557,7 @@
 .passage-segment-correct {
   background: var(--correct-soft);
   border-bottom: 2px solid var(--correct-mark);
+  padding-bottom: 7px;
 }
 
 .passage-segment-wrong {
@@ -556,6 +568,7 @@
 
 .passage-segment-missed {
   border-bottom: 2px dashed var(--correct-mark);
+  padding-bottom: 7px;
 }
 
 .passage-segment-dim {
@@ -571,6 +584,12 @@
   padding: 14px 0 0;
   border-top: 1px solid var(--separator);
   list-style: none;
+}
+
+.runner-feedback .segment-notes {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .segment-note {
@@ -612,6 +631,16 @@
   border-radius: var(--radius-sm);
   background: var(--surface);
   box-shadow: var(--shadow-card);
+}
+
+/* The move buttons leave once checked. Their room stays, so no item wraps anew or changes height. */
+.order-list-steady .order-row {
+  min-height: 60px;
+  box-sizing: border-box;
+}
+
+.order-list-steady .order-row:not(:has(.order-move)) {
+  padding-right: 112px;
 }
 
 .order-correct {

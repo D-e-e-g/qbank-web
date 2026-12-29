@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import { RationaleImages } from "./Exhibits";
 import { hasRationale, hasText, type LoadedQuestion } from "./model";
 
-/** What a question shows once it is checked: the rationale, the takeaway and its terms. */
-export function Explanation({ loaded }: { loaded: LoadedQuestion }) {
+/** What a question shows once it is checked: the rationale, its answers where they are told beside it, the takeaway and the terms. */
+export function Explanation({ loaded, answers }: { loaded: LoadedQuestion; answers?: ReactNode }) {
   return (
     <div className="runner-feedback">
       {hasRationale(loaded) ? (
@@ -12,6 +13,7 @@ export function Explanation({ loaded }: { loaded: LoadedQuestion }) {
           <RationaleImages loaded={loaded} />
         </section>
       ) : null}
+      {answers}
       {hasText(loaded.takeaway) ? (
         <section className="takeaway">
           <h2 className="runner-kicker">Key takeaway</h2>

@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 import { Icon } from "../components/Icon";
 import { Markable } from "./highlight/Markable";
 import { HotspotAnswer } from "./HotspotAnswer";
+import { ChoiceMark, ClozeNotes, CorrectAnswer, HighlightNotes } from "./Reasons";
+import { markText, orderResult, revealState } from "./reveal";
 import {
   choiceLetter,
   clozeParts,
@@ -18,7 +20,9 @@ import {
 
 /**
  * The answer in the question's format. With onStrike, each choice of a choice-list question gets a
- * control to strike it out; struck choices are drawn crossed out and cannot be picked.
+ * control to strike it out; struck choices are drawn crossed out and cannot be picked. With
+ * wordsBeside, AnswerReasons shows what a check has to say, so nothing here takes more room once
+ * checked and every answer stays where it was picked.
  */
 export function AnswerArea({
   loaded,
@@ -26,6 +30,7 @@ export function AnswerArea({
   draft,
   struck = [],
   revealed,
+  wordsBeside = false,
   onDraft,
   onStrike,
 }: {
@@ -34,6 +39,7 @@ export function AnswerArea({
   draft: Draft;
   struck?: readonly number[];
   revealed: boolean;
+  wordsBeside?: boolean;
   onDraft: (draft: Draft) => void;
   onStrike?: ((index: number) => void) | undefined;
 }) {
@@ -53,6 +59,7 @@ export function AnswerArea({
           picked={draft.type === "sata" ? draft.picks : draft.choice === null ? [] : [draft.choice]}
           struck={revealed ? [] : struck}
           revealed={revealed}
+          wordsBeside={wordsBeside}
           onStrike={revealed ? undefined : onStrike}
           onPick={(index) => {
             if (struck.includes(index)) return;
@@ -72,6 +79,7 @@ export function AnswerArea({
           segments={question.segments}
           picks={draft.picks}
           revealed={revealed}
+          wordsBeside={wordsBeside}
           onToggle={(index) => {
             onDraft({ type: "highlight", picks: togglePick(draft.picks, index) });
           }}
@@ -84,6 +92,7 @@ export function AnswerArea({
           items={question.items}
           positions={draft.positions}
           revealed={revealed}
+          wordsBeside={wordsBeside}
           onMove={(index, direction) => {
             onDraft({ type: "order", positions: moveOrder(draft.positions, index, direction) });
           }}
@@ -97,6 +106,7 @@ export function AnswerArea({
           choices={layout.choices}
           selected={draft.choices}
           revealed={revealed}
+          wordsBeside={wordsBeside}
           onSelect={(row, value) => {
             onDraft({
               type: "match",
@@ -115,6 +125,7 @@ export function AnswerArea({
           picked={draft.choices.map((choice) => (choice === null ? [] : [choice]))}
           multi={false}
           revealed={revealed}
+          wordsBeside={wordsBeside}
           onPick={(row, value) => {
             onDraft({
               type: "matrix",
@@ -133,6 +144,7 @@ export function AnswerArea({
           picked={draft.choices}
           multi
           revealed={revealed}
+          wordsBeside={wordsBeside}
           onPick={(row, column) => {
             onDraft({
               type: "matrixmulti",
@@ -150,6 +162,7 @@ export function AnswerArea({
           orders={layout.blanks}
           selected={draft.choices}
           revealed={revealed}
+          wordsBeside={wordsBeside}
           onSelect={(blank, value) => {
             onDraft({
               type: "cloze",
@@ -165,6 +178,7 @@ export function AnswerArea({
           question={question}
           marks={draft.marks}
           revealed={revealed}
+          wordsBeside={wordsBeside}
           onMarks={(marks) => {
             onDraft({ type: "hotspot", marks });
           }}
@@ -181,6 +195,7 @@ function OptionList({
   picked,
   struck,
   revealed,
+  wordsBeside,
   onPick,
   onStrike,
 }: {
@@ -191,6 +206,7 @@ function OptionList({
   picked: readonly number[];
   struck: readonly number[];
   revealed: boolean;
+  wordsBeside: boolean;
   onPick: (index: number) => void;
   onStrike: ((index: number) => void) | undefined;
 }) {
@@ -229,8 +245,8 @@ function OptionList({
                 <span className="choice-text">
                   <Markable piece={`option:${String(original)}`} text={option.t} />
                 </span>
-                {revealed ? <ChoiceMark selected={selected} correct={correct} /> : null}
-                {revealed && option.why ? <span className="choice-reason">{option.why}</span> : null}
+                {revealed ? <ChoiceMark selected={selected} correct={correct} spokenOnly={wordsBeside} /> : null}
+                {revealed && !wordsBeside && option.why ? <span className="choice-reason">{option.why}</span> : null}
               </span>
             </button>
             {onStrike ? (
@@ -257,11 +273,13 @@ function HighlightList({
   segments,
   picks,
   revealed,
+  wordsBeside,
   onToggle,
 }: {
   segments: readonly HighlightSegment[];
   picks: readonly number[];
   revealed: boolean;
+  wordsBeside: boolean;
   onToggle: (index: number) => void;
 }) {
   return (
@@ -287,21 +305,7 @@ function HighlightList({
           </button>
         );
       })}
-      {revealed ? (
-        <ul className="segment-notes">
-          {segments.map((segment, index) => {
-            const selected = picks.includes(index);
-            const correct = segment.ok === true;
-            return (
-              <li key={index} className={`segment-note segment-note-${revealState(selected, correct)}`}>
-                <span className="choice-text">{segment.t}</span>
-                <ChoiceMark selected={selected} correct={correct} />
-                {segment.why ? <span className="choice-reason">{segment.why}</span> : null}
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+      {revealed && !wordsBeside ? <HighlightNotes segments={segments} picks={picks} /> : null}
     </div>
   );
 }
@@ -310,20 +314,21 @@ function OrderList({
   items,
   positions,
   revealed,
+  wordsBeside,
   onMove,
 }: {
   items: readonly { t: string; why?: string }[];
   positions: readonly number[];
   revealed: boolean;
+  wordsBeside: boolean;
   onMove: (index: number, direction: -1 | 1) => void;
 }) {
   return (
-    <ol className="order-list">
+    <ol className={wordsBeside ? "order-list order-list-steady" : "order-list"}>
       {positions.map((original, index) => {
         const item = items[original];
         if (!item) return null;
-        const right = original === index;
-        const state = revealed ? (right ? "order-correct" : "order-wrong") : "";
+        const state = revealed ? (original === index ? "order-correct" : "order-wrong") : "";
         return (
           <li key={original} className={["order-row", state].filter(Boolean).join(" ")}>
             <span className="order-pos">{index + 1}</span>
@@ -331,10 +336,8 @@ function OrderList({
               <span className="order-text">
                 <Markable piece={`order:${String(original)}`} text={item.t} />
               </span>
-              {revealed ? (
-                <span className="choice-tag">{right ? "Right position" : `Belongs in position ${String(original + 1)}`}</span>
-              ) : null}
-              {revealed && item.why ? <span className="choice-reason">{item.why}</span> : null}
+              {revealed ? <span className={wordsBeside ? "sr-only" : "choice-tag"}>{orderResult(original, index)}</span> : null}
+              {revealed && !wordsBeside && item.why ? <span className="choice-reason">{item.why}</span> : null}
             </span>
             {revealed ? null : (
               <>
@@ -374,12 +377,14 @@ function MatchList({
   choices,
   selected,
   revealed,
+  wordsBeside,
   onSelect,
 }: {
   pairs: readonly { l: string; r: string; why?: string }[];
   choices: readonly string[];
   selected: readonly (string | null)[];
   revealed: boolean;
+  wordsBeside: boolean;
   onSelect: (row: number, value: string | null) => void;
 }) {
   return (
@@ -402,8 +407,8 @@ function MatchList({
                 onSelect(row, next);
               }}
             />
-            {state === "wrong" ? <CorrectAnswer text={pair.r} label="Correct match" /> : null}
-            {revealed && pair.why ? <span className="choice-reason">{pair.why}</span> : null}
+            {state === "wrong" && !wordsBeside ? <CorrectAnswer text={pair.r} label="Correct match" /> : null}
+            {revealed && !wordsBeside && pair.why ? <span className="choice-reason">{pair.why}</span> : null}
           </div>
         );
       })}
@@ -425,6 +430,7 @@ function MatrixTable({
   picked,
   multi,
   revealed,
+  wordsBeside,
   onPick,
 }: {
   /** The question's, so a list of questions on one page names each row once. */
@@ -434,6 +440,7 @@ function MatrixTable({
   picked: readonly (readonly string[])[];
   multi: boolean;
   revealed: boolean;
+  wordsBeside: boolean;
   onPick: (row: number, column: string) => void;
 }) {
   const narrow = columns.length <= 2 && columns.every((column) => column.length <= SHORT_COLUMN);
@@ -455,7 +462,7 @@ function MatrixTable({
               <span className="matrix-label" id={rowId}>
                 <Markable piece={`matrix:${String(rowIndex)}`} text={row.t} />
               </span>
-              {revealed && row.why ? <span className="choice-reason">{row.why}</span> : null}
+              {revealed && !wordsBeside && row.why ? <span className="choice-reason">{row.why}</span> : null}
             </div>
             <div className="matrix-choices" role={multi ? "group" : "radiogroup"} aria-labelledby={rowId}>
               {columns.map((column) => {
@@ -500,6 +507,7 @@ function ClozePassage({
   orders,
   selected,
   revealed,
+  wordsBeside,
   onSelect,
 }: {
   text: string;
@@ -507,6 +515,7 @@ function ClozePassage({
   orders: readonly (readonly number[])[];
   selected: readonly (number | null)[];
   revealed: boolean;
+  wordsBeside: boolean;
   onSelect: (blank: number, value: number | null) => void;
 }) {
   return (
@@ -540,25 +549,12 @@ function ClozePassage({
                   onSelect(part, next === null ? null : Number(next));
                 }}
               />
-              {state === "wrong" ? <CorrectAnswer text={blank.opts[blank.ans] ?? ""} label="Correct" /> : null}
+              {state === "wrong" && !wordsBeside ? <CorrectAnswer text={blank.opts[blank.ans] ?? ""} label="Correct" /> : null}
             </span>
           );
         })}
       </p>
-      {revealed && blanks.some((blank) => blank.why) ? (
-        <ul className="segment-notes">
-          {blanks.map((blank, index) => {
-            if (!blank.why) return null;
-            const right = selected[index] === blank.ans;
-            return (
-              <li key={index} className={`segment-note segment-note-${right ? "correct" : "wrong"}`}>
-                <span className="choice-tag">{`Blank ${String(index + 1)} · ${right ? "Correct" : "Not correct"}`}</span>
-                <span className="choice-reason">{blank.why}</span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+      {revealed && !wordsBeside && blanks.some((blank) => blank.why) ? <ClozeNotes blanks={blanks} selected={selected} /> : null}
     </div>
   );
 }
@@ -626,27 +622,6 @@ function ChoiceLetter({ letter, badge }: { letter: string; badge: "check" | "x" 
   );
 }
 
-function CorrectAnswer({ label, text }: { label: string; text: string }) {
-  return (
-    <span className="correct-answer">
-      <span className="correct-answer-label">{label}:</span> {text}
-    </span>
-  );
-}
-
-function ChoiceMark({ selected, correct }: { selected: boolean; correct: boolean }) {
-  const text = markText(selected, correct);
-  if (text === "Not selected") return null;
-  return <span className="choice-tag">{text}</span>;
-}
-
-function markText(selected: boolean, correct: boolean): string {
-  if (selected && correct) return "Your answer · Correct";
-  if (selected) return "Your answer · Not correct";
-  if (correct) return "Missed";
-  return "Not selected";
-}
-
 function choiceClass(revealed: boolean, selected: boolean, correct: boolean): string {
   if (!revealed) return selected ? "choice choice-selected" : "choice";
   if (selected && correct) return "choice choice-correct";
@@ -657,11 +632,4 @@ function choiceClass(revealed: boolean, selected: boolean, correct: boolean): st
 
 function segmentClass(selected: boolean, correct: boolean): string {
   return `passage-segment-${revealState(selected, correct)}`;
-}
-
-function revealState(selected: boolean, correct: boolean): "correct" | "wrong" | "missed" | "dim" {
-  if (selected && correct) return "correct";
-  if (selected) return "wrong";
-  if (correct) return "missed";
-  return "dim";
 }

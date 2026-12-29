@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { ApiError } from "../api";
 import { refreshCatalog } from "../catalog";
 import { Button } from "../components/Button";
@@ -7,6 +7,7 @@ import { showNext } from "../course/place";
 import { loadCourse, reloadCourse, useOpenCourse } from "../course/store";
 import { useFrozen } from "../frozen";
 import { navigate } from "../router";
+import { EXPLANATION_BESIDE_QUERY, useMediaQuery } from "../shell/useMediaQuery";
 import { AnswerArea } from "./Answers";
 import { Markable, MarkingProvider } from "./highlight/Markable";
 import { HighlightPen, QuestionMeta } from "./highlight/QuestionMeta";
@@ -20,6 +21,7 @@ import { NewRunNotice } from "./NewRunNotice";
 import { openPractice } from "./open";
 import { closeLabelIn, type PracticeSource } from "./source";
 import { recordPracticeAnswer, type Feedback } from "./recordPracticeAnswer";
+import { AnswerReasons } from "./Reasons";
 import { MeterList, ScoreSummary } from "./ResultCharts";
 import { ResultQuestions } from "./ResultQuestions";
 import { RunnerShell } from "./RunnerShell";
@@ -76,6 +78,7 @@ export function PracticeScreen({ courseId, source, wide }: { courseId: string; s
 
 function PracticeRunner({ opened, source, wide }: { opened: Session; source: PracticeSource; wide: boolean }) {
   const { guard } = useFrozen();
+  const split = useMediaQuery(EXPLANATION_BESIDE_QUERY);
   const [session, dispatch] = useReducer(practiceStep, opened);
 
   useEffect(() => {
@@ -85,20 +88,6 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
   const loaded = session.questions[session.index];
   const attempt = session.attempts[session.index];
   const score = attempt ? scoreOf(attempt) : null;
-
-  // A wide screen gives up half its width to the explanation, which can wrap the question onto more
-  // lines. The answers stay at the height they were checked at, so the one just picked is not lost.
-  const answers = useRef<HTMLDivElement>(null);
-  const checkedAt = useRef<number | null>(null);
-  const checked = score !== null;
-  useLayoutEffect(() => {
-    const before = checkedAt.current;
-    checkedAt.current = null;
-    const area = answers.current;
-    const scroller = area?.closest(".runner-scroll");
-    if (!checked || before === null || !area || !scroller) return;
-    scroller.scrollTop += area.getBoundingClientRect().top - before;
-  }, [checked]);
 
   // The answer on its way: what was sent, never the answer area as it is now. Each of these stays the
   // same value for as long as the question is being checked, so the answer is posted once. Leaving
@@ -135,7 +124,6 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
           void refreshCatalog();
           void reloadCourse(courseId);
         }
-        checkedAt.current = answers.current?.getBoundingClientRect().top ?? null;
         dispatch({ type: "checked", clientAttemptId, score: saved });
       },
       (caught: unknown) => {
@@ -182,11 +170,14 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
         current={session.index}
         onClose={close}
         trailing={<HighlightPen />}
-        layout={revealed && hasExplanation(loaded) ? "checked" : "question"}
+        layout={split ? "split" : "question"}
         beside={
-          revealed && hasExplanation(loaded) ? (
+          revealed && (split || hasExplanation(loaded)) ? (
             <aside className="runner-beside" aria-label="Explanation">
-              <Explanation loaded={loaded} />
+              <Explanation
+                loaded={loaded}
+                answers={split ? <AnswerReasons loaded={loaded} layout={attempt.layout} draft={attempt.draft} /> : null}
+              />
             </aside>
           ) : null
         }
@@ -216,13 +207,6 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
         }
       >
         <NewRunNotice session={session} />
-        {session.error ? <p className="form-error">{session.error}</p> : null}
-        {phase.phase === "checking" && phase.retrying ? (
-          <p className="status-banner" role="status">
-            <Icon name="clock" size={16} />
-            <span>No connection. Your answer is saved as soon as you are back online.</span>
-          </p>
-        ) : null}
         <QuestionMeta format={FORMAT_LABELS[loaded.question.type]} topic={loaded.topic} pen={false} />
         {hasText(loaded.stem) ? (
           <p className="runner-stem">
@@ -233,25 +217,32 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
         <p className="runner-ask">
           <Markable piece="ask" text={loaded.ask} />
         </p>
-        <div ref={answers}>
-          <AnswerArea
-            loaded={loaded}
-            layout={attempt.layout}
-            draft={attempt.draft}
-            struck={attempt.struck}
-            revealed={revealed}
-            onDraft={(draft) => {
-              dispatch({ type: "edit", change: () => ({ draft }) });
-            }}
-            onStrike={
-              revealed
-                ? undefined
-                : (option) => {
-                    dispatch({ type: "edit", change: (entry) => toggleStrike(entry.draft, entry.struck, option) });
-                  }
-            }
-          />
-        </div>
+        <AnswerArea
+          loaded={loaded}
+          layout={attempt.layout}
+          draft={attempt.draft}
+          struck={attempt.struck}
+          revealed={revealed}
+          wordsBeside={split}
+          onDraft={(draft) => {
+            dispatch({ type: "edit", change: () => ({ draft }) });
+          }}
+          onStrike={
+            revealed
+              ? undefined
+              : (option) => {
+                  dispatch({ type: "edit", change: (entry) => toggleStrike(entry.draft, entry.struck, option) });
+                }
+          }
+        />
+        {/* Under the answers: these come and go around a check, and the answers stay where they were picked. */}
+        {session.error ? <p className="form-error">{session.error}</p> : null}
+        {phase.phase === "checking" && phase.retrying ? (
+          <p className="status-banner" role="status">
+            <Icon name="clock" size={16} />
+            <span>No connection. Your answer is saved as soon as you are back online.</span>
+          </p>
+        ) : null}
         {revealed ? null : (
           <GuessRow
             checked={attempt.guessed}

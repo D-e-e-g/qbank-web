@@ -6,6 +6,9 @@ export const WIDE_LAYOUT_QUERY = "(min-width: 720px) and (min-height: 600px)";
 /** Room for the sidebar, the outline and the page at once. Below it, the brand button opens the sidebar. */
 export const SIDEBAR_QUERY = "(min-width: 1100px) and (min-height: 600px)";
 
+/** Room for a question and, beside it, its explanation, each at a readable width. */
+export const EXPLANATION_BESIDE_QUERY = "(min-width: 960px) and (min-height: 600px)";
+
 export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (onStoreChange) => subscribe(query, onStoreChange),

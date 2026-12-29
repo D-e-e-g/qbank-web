@@ -14,15 +14,17 @@ export function HotspotAnswer({
   question,
   marks,
   revealed,
+  wordsBeside = false,
   onMarks,
 }: {
   question: HotspotBody;
   marks: HotspotMarks;
   revealed: boolean;
+  wordsBeside?: boolean;
   onMarks: (marks: HotspotMarks) => void;
 }) {
   const [zoomed, setZoomed] = useState(false);
-  if (revealed) return <HotspotResult question={question} marks={marks} />;
+  if (revealed) return <HotspotResult question={question} marks={marks} wordsBeside={wordsBeside} />;
   const placed = marks.filter((mark) => mark !== null).length;
   return (
     <div className="hotspot">
@@ -68,15 +70,14 @@ export function HotspotAnswer({
   );
 }
 
-function HotspotResult({ question, marks }: { question: HotspotBody; marks: HotspotMarks }) {
+function HotspotResult({ question, marks, wordsBeside }: { question: HotspotBody; marks: HotspotMarks; wordsBeside: boolean }) {
   const { spots } = question;
   const finders = foundBy(spots, marks);
   const found = finders.map((finder) => finder !== null);
   const states = markStates(spots, marks);
-  const repeats = sameAs(spots, marks);
   const several = marks.length > 1;
   const rightMarks = states.some((state, index) => state === "right" && marks[index] !== null);
-  const wrongMarks = marks.flatMap((mark, index) => (mark !== null && states[index] === "wrong" ? [index] : []));
+  const wrongMarks = states.some((state, index) => state === "wrong" && marks[index] !== null);
   const missedAny = found.includes(false);
   return (
     <div className="hotspot">
@@ -86,7 +87,7 @@ function HotspotResult({ question, marks }: { question: HotspotBody; marks: Hots
         {several ? (
           <>
             {rightMarks ? <LegendItem kind="right" text="Your mark, right" /> : null}
-            {wrongMarks.length > 0 ? <LegendItem kind="wrong" text="Your mark, not right" /> : null}
+            {wrongMarks ? <LegendItem kind="wrong" text="Your mark, not right" /> : null}
             {missedAny ? <LegendItem kind="missed" text="A right place you missed" /> : null}
           </>
         ) : (
@@ -96,38 +97,51 @@ function HotspotResult({ question, marks }: { question: HotspotBody; marks: Hots
           </>
         )}
       </ul>
-      <ul className="segment-notes hotspot-notes">
-        {spots.map((spot, index) => {
-          const finder = finders[index] ?? null;
-          if (finder === null) return null;
-          return (
-            <li key={`spot-${String(index)}`} className="segment-note segment-note-correct">
-              <span className="choice-text">{spot.label}</span>
-              <span className="choice-tag">{several ? `Mark ${String(finder)} - Correct` : "Your mark - Correct"}</span>
-              {spot.why ? <span className="choice-reason">{spot.why}</span> : null}
-            </li>
-          );
-        })}
-        {several
-          ? wrongMarks.map((index) => (
-              <li key={`mark-${String(index)}`} className="segment-note segment-note-wrong">
-                <span className="choice-text">Mark {index + 1}</span>
-                <span className="choice-tag">{repeats[index] ? `Same place as mark ${String(repeats[index])}, no extra point` : "Not on a right place"}</span>
-              </li>
-            ))
-          : null}
-        {spots.map((spot, index) => {
-          if (finders[index] !== null) return null;
-          return (
-            <li key={`missed-${String(index)}`} className="segment-note segment-note-missed">
-              <span className="choice-text">{spot.label}</span>
-              <span className="choice-tag">Missed</span>
-              {spot.why ? <span className="choice-reason">{spot.why}</span> : null}
-            </li>
-          );
-        })}
-      </ul>
+      {wordsBeside ? null : <HotspotNotes question={question} marks={marks} />}
     </div>
+  );
+}
+
+/** A note for each place and each mark that missed, by name, with the reason. */
+export function HotspotNotes({ question, marks }: { question: HotspotBody; marks: HotspotMarks }) {
+  const { spots } = question;
+  const finders = foundBy(spots, marks);
+  const states = markStates(spots, marks);
+  const repeats = sameAs(spots, marks);
+  const several = marks.length > 1;
+  const wrongMarks = marks.flatMap((mark, index) => (mark !== null && states[index] === "wrong" ? [index] : []));
+  return (
+    <ul className="segment-notes hotspot-notes">
+      {spots.map((spot, index) => {
+        const finder = finders[index] ?? null;
+        if (finder === null) return null;
+        return (
+          <li key={`spot-${String(index)}`} className="segment-note segment-note-correct">
+            <span className="choice-text">{spot.label}</span>
+            <span className="choice-tag">{several ? `Mark ${String(finder)} - Correct` : "Your mark - Correct"}</span>
+            {spot.why ? <span className="choice-reason">{spot.why}</span> : null}
+          </li>
+        );
+      })}
+      {several
+        ? wrongMarks.map((index) => (
+            <li key={`mark-${String(index)}`} className="segment-note segment-note-wrong">
+              <span className="choice-text">Mark {index + 1}</span>
+              <span className="choice-tag">{repeats[index] ? `Same place as mark ${String(repeats[index])}, no extra point` : "Not on a right place"}</span>
+            </li>
+          ))
+        : null}
+      {spots.map((spot, index) => {
+        if (finders[index] !== null) return null;
+        return (
+          <li key={`missed-${String(index)}`} className="segment-note segment-note-missed">
+            <span className="choice-text">{spot.label}</span>
+            <span className="choice-tag">Missed</span>
+            {spot.why ? <span className="choice-reason">{spot.why}</span> : null}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
