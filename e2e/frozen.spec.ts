@@ -280,7 +280,13 @@ test.describe("the owner's frozen view", () => {
     await admin.getByRole("radio").first().click();
     await admin.getByRole("button", { name: "Submit and continue" }).click();
     await expect(note).toBeVisible();
-    await admin.getByRole("button", { name: "Skip for now" }).click();
+    // Source: a notice shows above any bar, so the next step stays in reach under it.
+    const skip = admin.getByRole("button", { name: "Skip for now" });
+    const card = await admin.locator(".undo-toast").boundingBox();
+    const step = await skip.boundingBox();
+    if (card === null || step === null) throw new Error("the note or the button is not drawn");
+    expect(card.y + card.height).toBeLessThanOrEqual(step.y);
+    await skip.click();
     await admin.getByRole("link", { name: "Accounts" }).click();
     await expect(admin.getByRole("list", { name: "User accounts" })).toBeVisible();
     expect(writes).toEqual([]);
