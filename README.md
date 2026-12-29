@@ -47,12 +47,12 @@ them a hot spot question, and show how Qbank scores and explains an answer.
   everything in it for good.
 
 <p align="center">
-  <img src="e2e/screenshots/desktop-light.png" alt="Home on a Mac, in light mode: courses by semester, with the sidebar" width="49%">
+  <img src="e2e/screenshots/desktop-light.png" alt="Home on a Mac, in light mode: the set to pick up again, then courses by semester, with the sidebar" width="49%">
   <img src="e2e/screenshots/desktop-dark.png" alt="A practice question on a Mac, in dark mode, after checking the answer" width="49%">
 </p>
 <p align="center">
   <img src="e2e/screenshots/iphone-light.png" alt="A practice question with a table of readings on an iPhone, in light mode" width="32%">
-  <img src="e2e/screenshots/iphone-dark.png" alt="A course on an iPhone, in dark mode: Exam, Review, and Terms, then its exam page Exam 1 and its other folders, Weeks 4 to 7, with their progress" width="32%">
+  <img src="e2e/screenshots/iphone-dark.png" alt="A course on an iPhone, in dark mode: Exam, Review, and Terms, then its folders under each exam, one of them open on its sets" width="32%">
   <img src="e2e/screenshots/iphone-settings-dark.png" alt="Settings on an iPhone, in dark mode" width="32%">
 </p>
 <p align="center"><sub>A local copy with invented sample questions.</sub></p>
