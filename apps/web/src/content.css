@@ -780,16 +780,6 @@ button.list-row:active {
   text-wrap: balance;
 }
 
-.review-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font: var(--text-footnote);
-  font-weight: 600;
-  color: var(--text-1);
-  white-space: nowrap;
-}
-
 .progress-track {
   display: block;
   height: 6px;

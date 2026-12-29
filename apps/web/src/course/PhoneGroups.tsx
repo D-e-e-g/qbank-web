@@ -32,16 +32,26 @@ export function PhoneGroups({ course, linkedId, rememberedId }: { course: Course
     if (shown !== null) root.current?.querySelector(`[data-group="${shown}"]`)?.scrollIntoView({ block: "start" });
   }, [course]);
 
-  /** Opens or closes a folder without moving its row, though another may close above it. */
+  /**
+   * Opens or closes a folder without moving its row, though another may close above it. Where the
+   * page cannot scroll far enough for that, at its top, at its end or when it all fits, the rest is
+   * left as space over or under the groups until the next press. All of it is before the next paint.
+   */
   const toggle = (folder: CourseFolder, row: HTMLElement) => {
     const next = folder.id === openId ? null : folder.id;
     const scroller = row.closest("main");
     const before = row.getBoundingClientRect().top;
+    const moved = () => row.getBoundingClientRect().top - before;
+    root.current?.style.removeProperty("padding-block");
     flushSync(() => {
       openFolder(course.id, next);
       replacePath(next === null ? `/course/${course.id}` : folderPath(course.id, next));
     });
-    if (scroller !== null) scroller.scrollTop += row.getBoundingClientRect().top - before;
+    if (scroller === null) return;
+    scroller.scrollTop += moved();
+    const rest = moved();
+    root.current?.style.setProperty("padding-block", `${String(Math.max(0, -rest))}px ${String(Math.max(0, rest))}px`);
+    scroller.scrollTop += moved();
   };
 
   return (

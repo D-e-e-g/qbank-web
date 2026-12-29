@@ -304,7 +304,10 @@
   background: var(--surface-sunken);
   color: var(--text-2);
   font: var(--weight-medium) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
-  white-space: nowrap;
+}
+
+.review-pill .icon {
+  flex-shrink: 0;
 }
 
 /* ---- Home ---- */
