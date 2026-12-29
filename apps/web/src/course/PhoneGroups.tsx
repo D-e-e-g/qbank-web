@@ -35,7 +35,8 @@ export function PhoneGroups({ course, linkedId, rememberedId }: { course: Course
   /**
    * Opens or closes a folder without moving its row, though another may close above it. Where the
    * page cannot scroll far enough for that, at its top, at its end or when it all fits, the rest is
-   * left as space over or under the groups until the next press. All of it is before the next paint.
+   * left as space over or under the groups, worked out again at the next press. All of it is before
+   * the next paint.
    */
   const toggle = (folder: CourseFolder, row: HTMLElement) => {
     const next = folder.id === openId ? null : folder.id;
@@ -50,7 +51,10 @@ export function PhoneGroups({ course, linkedId, rememberedId }: { course: Course
     if (scroller === null) return;
     scroller.scrollTop += moved();
     const rest = moved();
-    root.current?.style.setProperty("padding-block", `${String(Math.max(0, -rest))}px ${String(Math.max(0, rest))}px`);
+    // Space under a page that ends above the window's end adds no scroll until it reaches that end.
+    const end = row.closest(".screen-body")?.getBoundingClientRect().bottom ?? 0;
+    const short = Math.max(0, scroller.getBoundingClientRect().bottom - end);
+    root.current?.style.setProperty("padding-block", `${String(Math.max(0, -rest))}px ${String(rest > 0 ? rest + short : 0)}px`);
     scroller.scrollTop += moved();
   };
 
