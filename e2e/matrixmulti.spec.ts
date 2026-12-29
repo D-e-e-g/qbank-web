@@ -231,7 +231,8 @@ test.describe("matrix, check all that fit", () => {
     await expect(page.getByText("Both can wake a client short of breath.")).toBeVisible();
     expect(await overflows(page)).toBe(false);
     expect(await penClearOfWords(page)).toBe(true);
-    if (wide) {
+    // A wide screen tells the reasons beside the question; a phone tells each under its row's name.
+    if (!wide) {
       const edges = await labelAndReasonEdges(page);
       expect(edges).toHaveLength(2);
       for (const edge of edges) expect(edge.label).toBeCloseTo(edge.reason, 0);

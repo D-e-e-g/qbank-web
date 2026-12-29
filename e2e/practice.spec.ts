@@ -307,8 +307,8 @@ test.describe("practice runner", () => {
     const status = page.getByRole("status");
     await expect(status).toContainText("Not correct");
     await expect(status).not.toContainText("Partly");
-    await expect(page.getByText("Missed")).toBeVisible();
-    await expect(page.getByText("Because 1.")).toBeVisible();
+    const beside = page.getByRole("complementary", { name: "Explanation" });
+    await expect(beside.getByRole("listitem").filter({ hasText: "Missed" })).toContainText("Because 1.");
     await expect(page.getByText("Rationale for question 1.")).toBeVisible();
     await expect(page.getByText("Takeaway for question 1.")).toBeVisible();
   });
