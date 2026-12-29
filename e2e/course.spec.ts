@@ -40,6 +40,10 @@ interface Course {
   folders: Record<string, string>;
 }
 
+// What a phone's browser shows between its bars. Seven weeks are taller than that, so a row can keep
+// its place when a folder above it closes: a page with nothing to scroll has nowhere to keep it.
+const PHONE = { width: 390, height: 660 };
+
 /**
  * Seven weeks, as she has them today: she finished Weeks 1 and 2, is partway through Week 3, and
  * has not started Weeks 4 to 7. Imported into folders named after the weeks and answered through
@@ -185,7 +189,7 @@ test.describe("course page", () => {
   });
 
   test("on a phone one folder is open at a time, and the row she taps stays where it is", async ({ page }) => {
-    test.skip(!onPhone(page), "with room a folder is a page of its own");
+    await page.setViewportSize(PHONE);
     await signIn(page);
     const course = await sevenWeekCourse(page);
     await page.goto(`/course/${course.id}/folder/${course.folders["Week 3"] ?? ""}`);
@@ -202,7 +206,7 @@ test.describe("course page", () => {
 
   // Source: a fold is kept, and only an address that names the folder opens its group again.
   test("on a phone a group folded over its open folder stays folded after a reload, and a link to the folder opens it", async ({ page }) => {
-    test.skip(!onPhone(page), "with room the open folder is not in the group");
+    await page.setViewportSize(PHONE);
     await signIn(page);
     const course = await sevenWeekCourse(page);
     const link = `/course/${course.id}/folder/${course.folders["Week 3"] ?? ""}`;

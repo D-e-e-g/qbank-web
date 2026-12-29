@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { QuestionCopies, QuestionJob } from "../apps/web/src/api";
+import { contrast, resolved, rgb } from "./colors";
 import { expect, test } from "./fixtures";
 import { signIn } from "./sign-in";
 
@@ -103,10 +104,11 @@ test("a set being written shows how far it is as a bar, in no result's color", a
   await expect(bar).toBeVisible();
   const [track, fill] = [await bar.boundingBox(), await bar.locator("span").boundingBox()];
   expect(fill?.height).toBeGreaterThanOrEqual(4);
-  // 12 of 30 is 40 percent.
   expect((fill?.width ?? 0) / (track?.width ?? 1)).toBeCloseTo(0.4, 1);
-  const color = await bar.locator("span").evaluate((span) => getComputedStyle(span).backgroundColor);
-  expect(await painted(page, ["--correct-mark", "--partial-mark", "--wrong-mark"])).not.toContain(color);
+  const background = (part: Element) => getComputedStyle(part).backgroundColor;
+  const [trackColor, fillColor] = [rgb(await bar.evaluate(background)), rgb(await bar.locator("span").evaluate(background))];
+  expect(contrast(fillColor, trackColor)).toBeGreaterThanOrEqual(3);
+  expect(fillColor).toEqual((await resolved(page, ["--answered"]))["--answered"]);
 });
 
 test("a question whose answer the photo does not mark says so in plain small text", async ({ page }) => {
@@ -119,19 +121,6 @@ test("a question whose answer the photo does not mark says so in plain small tex
   ];
   expect(suggestedLook.fill).toBe("rgba(0, 0, 0, 0)");
   expect(suggestedLook.size).toBeLessThanOrEqual(stemSize);
-  expect(await painted(page, ["--partial", "--partial-mark", "--on-partial"])).not.toContain(suggestedLook.color);
+  const results = await resolved(page, ["--partial", "--partial-mark", "--on-partial"]);
+  expect(Object.values(results)).not.toContainEqual(rgb(suggestedLook.color));
 });
-
-/** The colors as the browser resolves them, to compare with a painted element. */
-function painted(page: Page, tokens: string[]): Promise<string[]> {
-  return page.evaluate((names) => {
-    const probe = document.createElement("i");
-    document.body.append(probe);
-    const colors = names.map((name) => {
-      probe.style.color = `var(${name})`;
-      return getComputedStyle(probe).color;
-    });
-    probe.remove();
-    return colors;
-  }, tokens);
-}
