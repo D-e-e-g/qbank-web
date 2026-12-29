@@ -76,7 +76,8 @@ export function SidebarDrawer({ items, pathname, onClose }: { items: readonly Ap
       aria-label="Navigation"
       onClose={onClose}
       onClick={(event) => {
-        if (event.target === event.currentTarget || (event.target as Element).closest("a") !== null) onClose();
+        // Closed by the browser, as Escape closes it: until then the page behind takes no focus back.
+        if (event.target === event.currentTarget || (event.target as Element).closest("a") !== null) layer.current?.close();
       }}
     >
       <div className="drawer">

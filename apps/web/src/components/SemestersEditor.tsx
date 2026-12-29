@@ -88,9 +88,12 @@ function SemesterSheet({ semester, onClose }: { semester: SemesterGroup; onClose
         save({ name, startsOn: startsOn === "" ? null : startsOn, endsOn: endsOn === "" ? null : endsOn }, onClose);
       }}
     >
-      <TextField label="Name" value={name} onChange={setName} />
-      <DateField label="Starts" value={startsOn} onChange={setStartsOn} />
-      <DateField label="Ends" value={endsOn} onChange={setEndsOn} />
+      {/* What a save on its way was not sent would be lost when it closes the sheet. */}
+      <fieldset className="sheet-fields" disabled={busy}>
+        <TextField label="Name" value={name} onChange={setName} />
+        <DateField label="Starts" value={startsOn} onChange={setStartsOn} />
+        <DateField label="Ends" value={endsOn} onChange={setEndsOn} />
+      </fieldset>
       {/* By hand only: nothing archives a semester when it ends. */}
       <Button
         variant="secondary"

@@ -7,7 +7,7 @@ import { Icon } from "../components/Icon";
 import { MoreMenu, type MenuItem } from "../components/Menu";
 import { useFrozen } from "../frozen";
 import { startOverMessage } from "../practice/session";
-import { changeOnItsWay, hasAnswerOnItsWay } from "../practice/set-work";
+import { changeOnItsWay, useSetWork, type SetWork } from "../practice/set-work";
 import { ResultBar, ResultStrip } from "../progress/Bars";
 import type { SetSteps } from "../progress/set-steps";
 import { offersContinue, statusLine } from "../screens/set-status";
@@ -33,11 +33,15 @@ export function SetRow({
   steps: SetSteps;
   onMove: () => void;
   onDelete: () => void;
-  /** Says why Start over or Restore was refused, or null once one is asked again. */
+  /** Says why the server refused Start over or Restore, or null once one is sent again. */
   onError: (message: string | null) => void;
 }) {
   const { guard } = useFrozen();
   const [asking, setAsking] = useState<"start-over" | "restore" | null>(null);
+  // What Start over or Restore was held back for. Its line goes with it, whatever else the row offers by then.
+  const work = useSetWork(set.id);
+  const [heldFor, setHeldFor] = useState<SetWork>(null);
+  if (heldFor !== null && heldFor !== work) setHeldFor(null);
   const midway = offersContinue(set);
   const answered = set.sitting?.answeredCount ?? set.answeredCount;
   const items: MenuItem[] = [
@@ -48,9 +52,8 @@ export function SetRow({
             label: "Start over",
             icon: "rotate-ccw" as const,
             onSelect: guard(() => {
-              const waiting = hasAnswerOnItsWay(set.id);
-              onError(waiting ? "Your last answer is still being saved. Start over once it is." : null);
-              if (!waiting) setAsking("start-over");
+              if (work === null) setAsking("start-over");
+              else setHeldFor(work);
             }),
           },
         ]
@@ -87,6 +90,11 @@ export function SetRow({
           </span>
         )}
       </div>
+      {heldFor === null ? null : (
+        <p className="list-row-extra list-meta" role="status">
+          {heldFor === "answer" ? "Your last answer is still being saved. Start over once it is." : "This set is still being changed. Try again in a moment."}
+        </p>
+      )}
       {set.canRestore ? (
         <div className="list-row-extra">
           <Button
@@ -95,7 +103,8 @@ export function SetRow({
             aria-label={`Restore the previous “${set.title}”`}
             aria-describedby={`restore-note-${set.id}`}
             onClick={guard(() => {
-              setAsking("restore");
+              if (work === "change") setHeldFor(work);
+              else setAsking("restore");
             })}
           >
             Restore

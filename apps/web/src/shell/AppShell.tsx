@@ -40,7 +40,7 @@ export function AppShell({ role }: { role: Role }) {
   const brand = useRef<HTMLButtonElement>(null);
   const closeDrawer = useCallback(() => {
     setDrawer(false);
-    // Unmounting the dialog does not give the focus back by itself, and Safari never focused the button it was clicked with.
+    // Closing the dialog gives the focus back to what had it, which in Safari is not the button it was clicked with.
     brand.current?.focus();
   }, []);
   const [bar, setBar] = useState<HTMLElement | null>(null);
