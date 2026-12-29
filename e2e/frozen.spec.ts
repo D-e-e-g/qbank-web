@@ -140,6 +140,28 @@ test.describe("the owner's frozen view", () => {
     await expect(userPage.getByText("Viewing ", { exact: false })).toHaveCount(0);
   });
 
+  // Source: the frozen view shows one user account at a time, never one's sets under another's name.
+  test("another account's Home never offers the set the last one left midway", async ({ browser }) => {
+    const built = await buildCourse(userPage);
+    const other = await newAccount(browser, "frozen-empty");
+    const admin = await adminPage(browser);
+    await openAccount(admin, user.email);
+    await admin.goto(`/course/${built.courseId}`);
+    await expect(admin.getByRole("heading", { level: 1, name: "Frozen course" })).toBeVisible();
+    const sections = admin.getByRole("navigation", { name: /^(Sections|Tabs)$/ });
+    await sections.getByRole("link", { name: "Home" }).click();
+    const pickUp = admin.getByRole("region", { name: "Pick up where you left off" });
+    await expect(pickUp).toContainText("Week 1 - Set 1");
+
+    // Links from here on: a page loaded again would have forgotten the first account by itself.
+    await admin.getByRole("link", { name: "Accounts" }).click();
+    await admin.getByRole("list", { name: "User accounts" }).getByRole("button", { name: new RegExp(other.email) }).click();
+    await expect(admin.getByText(`Viewing ${other.email}`)).toBeVisible();
+    await expect(admin.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+    await expect(pickUp).toHaveCount(0);
+    await admin.context().close();
+  });
+
   test("with no account to view there is no line, and the navigation keeps Admin", async ({ browser }) => {
     const admin = await adminPage(browser);
     await admin.route("**/api/admin/students", (route) => route.fulfill({ json: { students: [], viewingId: null } }));

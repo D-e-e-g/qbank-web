@@ -266,6 +266,18 @@ test.describe("adding where she is", () => {
     await semester.getByRole("button", { name: "Save" }).click();
     await expect(semester).toBeHidden();
     expect((await semesters(page)).find((one) => one.id === first.id)).toMatchObject({ name: first.name, startsOn: "2026-01-12", endsOn: "2026-05-01" });
+
+    // Archiving saves only that: a name typed and not saved yet waits in the sheet.
+    await page.getByRole("button", { name: new RegExp(`^${first.name}`) }).click();
+    await semester.getByLabel("Name").fill("Fall term");
+    await semester.getByRole("button", { name: "Archive semester" }).click();
+    await expect(semester.getByRole("button", { name: "Unarchive semester" })).toBeEnabled();
+    await expect(semester.getByLabel("Name")).toHaveValue("Fall term");
+    await semester.getByRole("button", { name: "Unarchive semester" }).click();
+    await expect(semester.getByRole("button", { name: "Archive semester" })).toBeEnabled();
+    await expect(semester.getByLabel("Name")).toHaveValue("Fall term");
+    await semester.getByRole("button", { name: "Cancel" }).click();
+    expect((await semesters(page)).find((one) => one.id === first.id)).toMatchObject({ name: first.name, archivedAt: null });
     await expect(page.getByRole("button", { name: /^Add Semester/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Add a course/ })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Study topics" })).toHaveCount(0);

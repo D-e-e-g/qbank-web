@@ -200,6 +200,39 @@ test.describe("course page", () => {
     expect(Math.abs(((await below.boundingBox())?.y ?? 0) - before)).toBeLessThanOrEqual(1);
   });
 
+  // Source: a fold is kept, and only an address that names the folder opens its group again.
+  test("on a phone a group folded over its open folder stays folded after a reload, and a link to the folder opens it", async ({ page }) => {
+    test.skip(!onPhone(page), "with room the open folder is not in the group");
+    await signIn(page);
+    const course = await sevenWeekCourse(page);
+    const link = `/course/${course.id}/folder/${course.folders["Week 3"] ?? ""}`;
+    await page.goto(link);
+    await expectFolderOpen(page, "Week 3");
+    const fold = group(page, "Folders").getByRole("button", { name: /^Folders/ });
+    await fold.click();
+    await expect(page).toHaveURL(`/course/${course.id}`);
+    await page.reload();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(folderRows(page, "Folders")).toHaveCount(0);
+    await page.goto(link);
+    await expectFolderOpen(page, "Week 3");
+  });
+
+  // Source: an address a page had when it was a screen of its own lands on its group, in view.
+  test("an old page address opens its group and brings it into view, however far down it is", async ({ page }) => {
+    await signIn(page);
+    const course = await sevenWeekCourse(page);
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 500 });
+    const names = ["Exam 1", "Exam 2", "Exam 3", "Exam 4", "Exam 5", "Exam 6"];
+    let last = "";
+    for (const [index, name] of names.entries()) last = await addExamPage(page, course.id, name, folderIds(course, [`Week ${String(index + 1)}`]));
+    await page.goto(`/course/${course.id}/exam-page/${last}`);
+    await expect(page).toHaveURL(`/course/${course.id}`);
+    await expect(group(page, "Exam 6").locator(".group-name")).toBeInViewport();
+    await expect(folderRow(page, "Week 6")).toBeVisible();
+    await expect(group(page, "Exam 1").locator(".group-name")).not.toBeInViewport();
+  });
+
   test("a folder's More imports into it, renames it, changes its page and deletes it", async ({ page }) => {
     await signIn(page);
     const course = await sevenWeekCourse(page);

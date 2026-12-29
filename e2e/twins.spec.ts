@@ -282,6 +282,17 @@ test.describe("exam twins", () => {
     await expect(page.getByRole("button", { name: "End exam" })).toBeVisible();
   });
 
+  // Source: her exam twins are a list of their own, so it never waits on what an exam can draw from.
+  test("the twins already written are listed when the exam setup cannot be read", async ({ page }) => {
+    const course = await importCourse(page);
+    await makeQuestionsOn(page);
+    await page.route("**/api/twin-jobs", (route) => route.fulfill({ json: { jobs: [twinJob(course, "done", "done")] } }));
+    await page.route(`**/api/courses/${course.id}/exams`, (route) => route.fulfill({ status: 500, json: { error: "server_error", message: "Try again in a moment." } }));
+    await page.goto(`/course/${course.id}/exam`);
+    await expect(page.getByText("Try again in a moment.")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Exam twins" }).getByRole("button")).toHaveCount(1);
+  });
+
   test("a refusal shows its sentence on Exam setup, and a stopped or failed job says so", async ({ page }) => {
     const course = await importCourse(page);
     await makeQuestionsOn(page);

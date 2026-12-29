@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { pickFromMore } from "./course-page";
+import { homeRow, pickFromMore } from "./course-page";
 import { expect, test } from "./fixtures";
 import { ADMIN_EMAIL, ADMIN_PASSWORD, firstLoad, signIn } from "./sign-in";
 
@@ -69,6 +69,20 @@ async function answerBeforeSittings(page: Page, questionId: string | undefined, 
     data: { clientAttemptId: crypto.randomUUID(), questionId, response: { type: "single", choice }, guessed: false, fromReview: true },
   });
   expect(response.status()).toBe(201);
+}
+
+/** Answers a question as the runner does, which opens a sitting of its set. */
+async function answerInSet(page: Page, questionId: string | undefined): Promise<void> {
+  const response = await page.request.post("/api/attempts", {
+    data: { clientAttemptId: crypto.randomUUID(), questionId, response: { type: "single", choice: 0 }, guessed: false },
+  });
+  expect(response.status()).toBe(201);
+}
+
+/** Home from its link, which keeps the page: loading "/" again lands on the last course. */
+async function goHome(page: Page): Promise<void> {
+  await page.getByRole("navigation", { name: /^(Sections|Tabs)$/ }).getByRole("link", { name: "Home" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
 }
 
 function folderPage(set: Imported): string {
@@ -206,6 +220,10 @@ test.describe("a set remembers where she left it", () => {
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
     await expect(setRow(page, set)).toContainText("Continue");
+    await setRow(page, set).click();
+    await expectOnQuestion(page, 3, 5);
+    await expect(progressBar(page)).toHaveAttribute("aria-valuenow", "40");
+    await page.getByRole("button", { name: "Close" }).click();
 
     await startOver(page, set);
     await dialog.getByRole("button", { name: "Start over" }).click();
@@ -220,12 +238,123 @@ test.describe("a set remembers where she left it", () => {
     // It opens at 1 until she answers, and then remembers the new sitting.
     await setRow(page, set).click();
     await expectOnQuestion(page, 1, 5);
+    await expect(progressBar(page)).toHaveAttribute("aria-valuenow", "0");
     await expect(newRunNotice(page)).toHaveCount(0);
     await answerAndGoOn(page, 1);
     await page.getByRole("button", { name: "Close" }).click();
     await expect(setRow(page, set)).toContainText(/1 of 5 answered.*Continue/);
     await setRow(page, set).click();
     await expectOnQuestion(page, 2, 5);
+  });
+
+  // Source: what the server takes in turn must not be asked out of turn. An answer given before Start
+  // over belongs to the run it ends, and a set opened right after Start over opens at question 1.
+  test("Start over waits for an answer still being saved, and the set opens only once it has begun again", async ({ page, context }) => {
+    await signIn(page);
+    const set = await importSet(page, 4);
+    await page.goto(folderPage(set));
+    await setRow(page, set).click();
+    await answerAndGoOn(page, 1);
+
+    // The connection drops with question 2's answer on its way, and she closes the set.
+    let refuse = true;
+    await page.route("**/api/attempts", (route) => (refuse ? route.abort() : route.continue()));
+    await page.getByRole("radio", { name: RIGHT, exact: true }).click();
+    await page.getByRole("button", { name: "Check answer" }).click();
+    await expect(page.getByText("No connection. Your answer is saved as soon as you are back online.")).toBeVisible();
+    await page.getByRole("button", { name: "Close" }).click();
+    await pickFromMore(page, set.title, "Start over");
+    await expect(page.getByText("Your last answer is still being saved. Start over once it is.")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // Once it is saved, the row counts it by itself.
+    refuse = false;
+    await context.setOffline(true);
+    await context.setOffline(false);
+    await expect(setRow(page, set)).toContainText("2 of 4 answered");
+
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/start-over", async (route) => {
+      await held;
+      await route.continue();
+    });
+    const dialog = await startOver(page, set);
+    await expect(page.getByText("Your last answer is still being saved.", { exact: false })).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Start over" }).click();
+    await setRow(page, set).click();
+    await expect(page.getByText("Loading the set.")).toBeVisible();
+    release();
+    await expectOnQuestion(page, 1, 4);
+    await expect(progressBar(page)).toHaveAttribute("aria-valuenow", "0");
+  });
+
+  // Source: Home, the sidebar and the row that resumes the set must agree on what was answered.
+  test("closing a set after one answer moves its course's counts on Home", async ({ page }) => {
+    await signIn(page);
+    const set = await importSet(page, 4);
+    await page.goto(folderPage(set));
+    await setRow(page, set).click();
+    await answerRight(page);
+    await page.getByRole("button", { name: "Close" }).click();
+    await goHome(page);
+    await expect(page.getByRole("region", { name: "Pick up where you left off" })).toContainText("question 2 of 4");
+    const code = (await (await page.request.get(`/api/courses/${set.courseId}`)).json()) as { code: string };
+    await expect(homeRow(page, code.code)).toContainText("1 of 4 answered");
+  });
+
+  // Source: each unfinished set is read once, however slowly the others arrive, and a failed read is tried again when shown again.
+  test("a folder reads each set left midway once, and one that failed again when the folder is shown again", async ({ page }) => {
+    await signIn(page);
+    const set = await importSet(page, 3);
+    const ids = [set.setId];
+    await answerInSet(page, set.questionIds[0]);
+    for (const title of ["Second set", "Third set"]) {
+      const imported = await page.request.post("/api/imports", { data: { source: bank(title, 3), folderId: set.folderId, courseId: set.courseId } });
+      const { setId } = (await imported.json()) as { setId: string };
+      const loaded = (await (await page.request.get(`/api/practice-sets/${setId}`)).json()) as { questions: { id: string }[] };
+      await answerInSet(page, loaded.questions[0]?.id);
+      ids.push(setId);
+    }
+    const reads: string[] = [];
+    let fail = true;
+    await page.route("**/api/practice-sets/*", async (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").at(-1) ?? "";
+      reads.push(id);
+      if (id === ids[2] && fail) return route.abort();
+      // One after another, so each lands while the next is still on its way.
+      await new Promise((resolve) => setTimeout(resolve, 150 * (ids.indexOf(id) + 1)));
+      return route.continue();
+    });
+    await page.goto(folderPage(set));
+    const strips = page.locator(".set-item .strip-step");
+    await expect(strips).toHaveCount(6);
+    expect([...reads].sort()).toEqual([...ids].sort());
+
+    fail = false;
+    await goHome(page);
+    await page.goBack();
+    await expect(strips).toHaveCount(9);
+    expect(reads.filter((id) => id === ids[2])).toHaveLength(2);
+    expect(reads.filter((id) => id === ids[1])).toHaveLength(1);
+  });
+
+  // Source: the strip shows where she is in any set the app takes, the longest included.
+  test("a set of 400 questions keeps its whole strip, and where she is in it, on screen", async ({ page }) => {
+    await signIn(page);
+    const set = await importSet(page, 400);
+    await page.goto(folderPage(set));
+    await setRow(page, set).click();
+    await expectOnQuestion(page, 1, 400);
+    const bar = await progressBar(page).boundingBox();
+    const now = await page.locator(".runner-progress .strip-now").boundingBox();
+    const last = await page.locator(".runner-progress .strip-step").last().boundingBox();
+    if (bar === null || now === null || last === null) throw new Error("no strip");
+    expect(now.width).toBeGreaterThanOrEqual(3);
+    expect(now.x).toBeGreaterThanOrEqual(bar.x - 0.5);
+    expect(last.x + last.width).toBeLessThanOrEqual(bar.x + bar.width + 0.5);
   });
 
   test("a finished set says Done and opens fresh, and answering it again is a retake", async ({ page }) => {
@@ -314,8 +443,13 @@ test.describe("a set remembers where she left it", () => {
     const set = await importSet(page, 4);
     await answerBeforeSittings(page, set.questionIds[1]);
 
+    // Home names the question the set opens at, which is not the one after as many as were answered.
     await page.goto(folderPage(set));
-    await setRow(page, set).click();
+    await expect(setRow(page, set)).toContainText("Continue");
+    await goHome(page);
+    const pickUp = page.getByRole("region", { name: "Pick up where you left off" });
+    await expect(pickUp).toContainText("question 1 of 4");
+    await pickUp.getByRole("link", { name: "Continue" }).click();
     await expectOnQuestion(page, 1, 4);
     await expect(newRunNotice(page)).toHaveCount(0);
     await expect(progressBar(page)).toHaveAttribute("aria-valuenow", "25");
