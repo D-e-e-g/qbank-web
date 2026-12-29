@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { api, type ReviewList, type SetSummary } from "../api";
 import { useCourseVersion } from "../course/deletion";
 import { readPracticeSet } from "../practice/model";
@@ -26,20 +26,68 @@ export function doneSteps(set: Pick<SetSummary, "questionIds" | "questionCount" 
 /** A set's steps, null when its results cannot be told question by question, or undefined until they are read. */
 export type SetSteps = StripStep[] | null | undefined;
 
+// One set's steps change only when it is answered, so each reading is kept by the set and its last answer.
 const midwayKey = (set: SetSummary) => `${set.id} ${set.lastAnsweredAt ?? ""}`;
 
-// One set's steps change only when it is answered, which its key says, so a folder opened again draws at once.
+/** What each reading found: null when the steps could not be told, which showing the set again asks anew. */
 const midway = new Map<string, StripStep[] | null>();
+const reading = new Set<string>();
+const listeners = new Set<() => void>();
+let landed = 0;
 
-async function readMidway(setId: string): Promise<StripStep[] | null> {
-  const loaded = readPracticeSet(await api<unknown>(`/api/practice-sets/${setId}`));
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function readMidway(key: string): void {
+  if (reading.has(key) || (midway.get(key) ?? null) !== null) return;
+  reading.add(key);
+  const land = (steps: StripStep[] | null) => {
+    reading.delete(key);
+    midway.set(key, steps);
+    landed += 1;
+    for (const listener of listeners) listener();
+  };
+  api<unknown>(`/api/practice-sets/${key.split(" ")[0] ?? ""}`).then(
+    (body) => {
+      land(midwaySteps(body));
+    },
+    () => {
+      land(null);
+    },
+  );
+}
+
+/** A set's steps as it was left midway, or null when it cannot be read that way. The first "todo" is where it opens. */
+export function midwaySteps(body: unknown): StripStep[] | null {
+  const loaded = readPracticeSet(body);
   if (loaded?.sitting == null) return null;
   const answers = new Map(loaded.sitting.answers.map((answer) => [answer.questionId, answer.status]));
   const answered = new Set(loaded.sitting.answeredQuestionIds);
   return loaded.questions.map((question) => {
+    if (!answered.has(question.id)) return "todo";
     const status = answers.get(question.id);
-    return status !== undefined ? STEP[status] : answered.has(question.id) ? "answered" : "todo";
+    return status === undefined ? "answered" : STEP[status];
   });
+}
+
+/** Reads the sets with these keys, each once however many places show it. */
+function useMidwayReads(keys: string): void {
+  useSyncExternalStore(subscribe, () => landed, () => landed);
+  useEffect(() => {
+    if (keys === "") return;
+    for (const key of keys.split(",")) readMidway(key);
+  }, [keys]);
+}
+
+/** The steps of one set left midway, however long it is. */
+export function useMidwaySteps(set: SetSummary): SetSteps {
+  const key = midwayKey(set);
+  useMidwayReads(key);
+  return midway.get(key);
 }
 
 /** The steps of each set in an open folder. Nothing is read for a set not answered yet. */
@@ -48,7 +96,6 @@ export function useSetSteps(courseId: string, sets: readonly SetSummary[]): (set
   const short = sets.filter((set) => set.questionCount > 0 && set.questionCount <= MOST_STEPS);
   const doneKey = short.filter((set) => set.run === "done").map((set) => `${set.id} ${set.lastAnsweredAt ?? ""}`).join(",");
   const [review, setReview] = useState<{ courseId: string; outcomes: Outcomes | null } | null>(null);
-  const [, setRead] = useState(0);
 
   useEffect(() => {
     if (doneKey === "") return;
@@ -66,29 +113,7 @@ export function useSetSteps(courseId: string, sets: readonly SetSummary[]): (set
     };
   }, [courseId, doneKey, version]);
 
-  const unread = short.filter((set) => set.run === "midway" && !midway.has(midwayKey(set)));
-  const unreadKeys = unread.map(midwayKey).join(",");
-  useEffect(() => {
-    if (unreadKeys === "") return;
-    let cancel = false;
-    const keep = (key: string, steps: StripStep[] | null) => {
-      midway.set(key, steps);
-      if (!cancel) setRead((count) => count + 1);
-    };
-    for (const key of unreadKeys.split(",")) {
-      readMidway(key.split(" ")[0] ?? "").then(
-        (steps) => {
-          keep(key, steps);
-        },
-        () => {
-          keep(key, null);
-        },
-      );
-    }
-    return () => {
-      cancel = true;
-    };
-  }, [unreadKeys]);
+  useMidwayReads(short.filter((set) => set.run === "midway").map(midwayKey).join(","));
 
   return (set) => {
     if (set.questionCount === 0 || set.questionCount > MOST_STEPS) return null;

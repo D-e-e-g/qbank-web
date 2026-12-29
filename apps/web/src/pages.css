@@ -113,13 +113,14 @@
 .strip {
   display: flex;
   align-items: flex-end;
-  gap: var(--strip-gap, 3px);
+  /* At most a third of a step's share of the width, so every step fits however many there are. */
+  gap: min(var(--strip-gap, 3px), 100% / (3 * var(--strip-count, 1)));
   height: 10px;
 }
 
 .strip-step {
   flex: 1;
-  min-width: 1px;
+  min-width: 0;
   max-width: 20px;
   height: 3px;
   border-radius: 1.5px;
@@ -150,6 +151,8 @@
 }
 
 .strip-now {
+  flex-shrink: 0;
+  min-width: 3px;
   outline: 1.5px solid var(--text-1);
   outline-offset: 1.5px;
 }

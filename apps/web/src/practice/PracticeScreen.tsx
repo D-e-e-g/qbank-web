@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { ApiError } from "../api";
+import { refreshCatalog } from "../catalog";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
 import { showNext } from "../course/place";
-import { loadCourse, useOpenCourse } from "../course/store";
+import { loadCourse, reloadCourse, useOpenCourse } from "../course/store";
 import { useFrozen } from "../frozen";
 import { navigate } from "../router";
 import { AnswerArea } from "./Answers";
@@ -22,6 +23,7 @@ import { recordPracticeAnswer, type Feedback } from "./recordPracticeAnswer";
 import { MeterList, ScoreSummary } from "./ResultCharts";
 import { ResultQuestions } from "./ResultQuestions";
 import { RunnerShell } from "./RunnerShell";
+import { answerOnItsWay } from "./set-work";
 import { answeredCount, nextIndex, progressStrip, practiceStep, type Session } from "./session";
 
 export function PracticeScreen({ courseId, source, wide }: { courseId: string; source: PracticeSource; wide: boolean }) {
@@ -107,12 +109,32 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
   const guessed = attempt?.guessed;
   const layout = attempt?.layout;
   const fromReview = session.kind === "review";
+  const setId = fromReview ? null : source.key;
+  const { courseId } = session;
+  // Home and the sidebar count answers too. Neither shows beside a question, so they are read again
+  // when it closes, and once more for an answer that lands after that.
+  const open = useRef(true);
+  const uncounted = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+      if (uncounted.current) void refreshCatalog();
+    };
+  }, []);
   useEffect(() => {
     if (sent === null || questionId === undefined || clientAttemptId === undefined || guessed === undefined || layout === undefined) return;
-    void recordPracticeAnswer({ clientAttemptId, questionId, response: sent, guessed, layout, fromReview }, () => {
+    const answer = recordPracticeAnswer({ clientAttemptId, questionId, response: sent, guessed, layout, fromReview }, () => {
       dispatch({ type: "checkRetrying", clientAttemptId });
-    }).then(
+    });
+    if (setId !== null) answerOnItsWay(setId, answer);
+    void answer.then(
       (saved) => {
+        uncounted.current = true;
+        if (!open.current) {
+          void refreshCatalog();
+          void reloadCourse(courseId);
+        }
         checkedAt.current = answers.current?.getBoundingClientRect().top ?? null;
         dispatch({ type: "checked", clientAttemptId, score: saved });
       },
@@ -120,7 +142,7 @@ function PracticeRunner({ opened, source, wide }: { opened: Session; source: Pra
         dispatch({ type: "checkFailed", clientAttemptId, message: caught instanceof ApiError ? caught.message : "Could not save that answer." });
       },
     );
-  }, [sent, questionId, clientAttemptId, guessed, layout, fromReview]);
+  }, [sent, questionId, clientAttemptId, guessed, layout, fromReview, setId, courseId]);
 
   const close = () => {
     navigate(source.closeTo);

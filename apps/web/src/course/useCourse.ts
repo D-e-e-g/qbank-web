@@ -4,7 +4,7 @@ import { useCatalogCourse } from "../catalog";
 import { useSession } from "../login/session-context";
 import { useCourseVersion } from "./deletion";
 import { courseName, kindWords, type KindWords } from "./pages";
-import { loadCourse, replaceCourse, useOpenCourse } from "./store";
+import { loadCourse, reloadCourse, replaceCourse, useOpenCourse } from "./store";
 
 /**
  * Keeps the open course read: when it opens, each time another of its pages is shown (`page`), and
@@ -22,7 +22,7 @@ export function useCourseReads(courseId: string | null, page: string | null): vo
 export function useCourse(courseId: string): { course: CourseDetail | null; error: string | null; reload: () => void; replace: (course: CourseDetail) => void } {
   const open = useOpenCourse();
   const reload = useCallback(() => {
-    void loadCourse(courseId);
+    void reloadCourse(courseId);
   }, [courseId]);
   const mine = open.courseId === courseId;
   return { course: mine ? open.course : null, error: mine ? open.error : null, reload, replace: replaceCourse };

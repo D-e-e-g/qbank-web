@@ -13,8 +13,9 @@ import { TextField } from "./TextField";
  */
 export function SemestersEditor() {
   const catalog = useCatalog();
-  const [open, setOpen] = useState<SemesterGroup | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const saved = catalog.status === "ready" ? catalog.semesters : [];
+  const open = saved.find((semester) => semester.id === openId);
 
   return (
     <section className="group">
@@ -28,7 +29,7 @@ export function SemestersEditor() {
                 className="list-row"
                 aria-haspopup="dialog"
                 onClick={() => {
-                  setOpen(semester);
+                  setOpenId(semester.id);
                 }}
               >
                 <RowBody icon="calendar" title={semester.name} tag={semester.archivedAt === null ? null : "Archived"} meta={dateSpan(semester.startsOn, semester.endsOn)} />
@@ -43,11 +44,11 @@ export function SemestersEditor() {
       ) : (
         <p className="group-footer">{saved.length === 0 ? "Add a semester with the + on Home." : "Open a semester to name it, set its dates or archive it."}</p>
       )}
-      {open === null ? null : (
+      {open === undefined ? null : (
         <SemesterSheet
           semester={open}
           onClose={() => {
-            setOpen(null);
+            setOpenId(null);
           }}
         />
       )}
@@ -62,12 +63,14 @@ function SemesterSheet({ semester, onClose }: { semester: SemesterGroup; onClose
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const save = (json: Record<string, unknown>) => {
+  const edited = name !== semester.name || startsOn !== (semester.startsOn ?? "") || endsOn !== (semester.endsOn ?? "");
+
+  const save = (json: Record<string, unknown>, done: () => void) => {
     setError(null);
     setBusy(true);
     void api(`/api/semesters/${semester.id}`, { method: "PATCH", json })
       .then(() => refreshCatalog())
-      .then(onClose)
+      .then(done)
       .catch((caught: unknown) => {
         setError(caught instanceof ApiError ? caught.message : "Could not save that.");
         setBusy(false);
@@ -82,7 +85,7 @@ function SemesterSheet({ semester, onClose }: { semester: SemesterGroup; onClose
       error={error}
       onClose={onClose}
       onDone={() => {
-        save({ name, startsOn: startsOn === "" ? null : startsOn, endsOn: endsOn === "" ? null : endsOn });
+        save({ name, startsOn: startsOn === "" ? null : startsOn, endsOn: endsOn === "" ? null : endsOn }, onClose);
       }}
     >
       <TextField label="Name" value={name} onChange={setName} />
@@ -93,7 +96,11 @@ function SemesterSheet({ semester, onClose }: { semester: SemesterGroup; onClose
         variant="secondary"
         disabled={busy}
         onClick={() => {
-          save({ archived: semester.archivedAt === null });
+          // Archiving saves only that, so the sheet stays while it holds a name or dates not saved yet.
+          save({ archived: semester.archivedAt === null }, () => {
+            if (edited) setBusy(false);
+            else onClose();
+          });
         }}
       >
         {semester.archivedAt === null ? "Archive semester" : "Unarchive semester"}

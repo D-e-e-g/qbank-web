@@ -178,6 +178,8 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
     </Button>
   );
   const note = <p className="group-footer">Feedback comes at the end. Leaving midway ends the exam and scores what you answered.</p>;
+  // Its own list, so it shows when the setup could not be read, or has no folder to draw from.
+  const jobs = twinJobs !== null && twinJobs.length > 0 ? <TwinJobs courseId={courseId} jobs={twinJobs} /> : null;
   const twins = canTwin(maker) ? (
     <section className="exam-twins">
       <p className="group-footer">
@@ -282,7 +284,7 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
                   {twins}
                 </>
               )}
-              {twinJobs !== null && twinJobs.length > 0 ? <TwinJobs courseId={courseId} jobs={twinJobs} /> : null}
+              {jobs}
               <PastExamList
                 courseId={courseId}
                 exams={setup?.exams ?? []}
@@ -297,7 +299,9 @@ export function ExamSetupScreen({ courseId, preset }: { courseId: string; preset
             </div>
           </div>
         </div>
-      ) : null}
+      ) : (
+        jobs
+      )}
       {ready && !wide ? (
         <BottomBar label="Start the exam">
           <div className="exam-bar" aria-live="polite" aria-busy={updating || undefined}>

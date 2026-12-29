@@ -74,7 +74,7 @@ describe("courseGroups", () => {
 
 // Home and the course page offer the one set left midway most recently.
 describe("pickUpOf", () => {
-  it("takes the set left midway most recently, at the question after the last one answered", () => {
+  it("takes the set left midway most recently, with its folder", () => {
     const found = pickUpOf(
       course([
         folder("w1", "Week 1", [set({ id: "older", run: "midway", answeredCount: 2, lastAnsweredAt: "2026-12-01T10:00:00Z" })]),
@@ -85,7 +85,7 @@ describe("pickUpOf", () => {
         ]),
       ]),
     );
-    expect([found?.set.id, found?.folder.name, found?.at]).toEqual(["latest", "Week 2", 6]);
+    expect([found?.set.id, found?.folder.name]).toEqual(["latest", "Week 2"]);
   });
 
   it("offers nothing when no set is midway", () => {

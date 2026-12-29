@@ -1,9 +1,10 @@
+import { useEffect, useRef } from "react";
 import { useCatalogCourse } from "../catalog";
 import { Icon, type IconName } from "../components/Icon";
 import { folderProgress } from "../course/folders";
 import { EmptyGroup, GroupHeading, PrimerLink } from "../course/GroupHeading";
 import { courseGroups } from "../course/groups";
-import { useFolded } from "../course/place";
+import { takeShown, useFolded } from "../course/place";
 import { useCourse } from "../course/useCourse";
 import type { CourseDetail } from "../api";
 import type { CourseGroup } from "../course/groups";
@@ -25,8 +26,14 @@ export function CourseOutline({ courseId, pathname }: { courseId: string; pathna
   const card = useCatalogCourse(courseId);
   const known = course ?? card;
   const root = `/course/${courseId}`;
+  const pane = useRef<HTMLElement>(null);
+  // A page just made, or one an old address named. The address changes with the course already read, so it is asked again then.
+  useEffect(() => {
+    const shown = course === null ? null : takeShown([...course.exams.map((page) => page.id), course.id]);
+    if (shown !== null) pane.current?.querySelector(`[data-group="${shown}"]`)?.scrollIntoView({ block: "start" });
+  }, [course, pathname]);
   return (
-    <aside className="outline" aria-label="Course outline">
+    <aside ref={pane} className="outline" aria-label="Course outline">
       <header className="outline-head">
         {known === undefined || known.kind === "topic" ? null : <p className="eyebrow">{known.code}</p>}
         <h2 className="outline-title">{known?.title ?? "Course"}</h2>

@@ -13,14 +13,24 @@ import { groupExamPath, type CourseGroup } from "./groups";
 import { OrderFoldersSheet } from "./OrderFoldersSheet";
 import { badgeLabel, pageBadge } from "./pages";
 import { fold, useFolded } from "./place";
-import { loadCourse } from "./store";
+import { reloadCourse } from "./store";
 
 /**
  * A page of the course as a heading over its folders: how much of it is answered, its Start exam,
  * and a "…" with everything else done to a page. The name folds the group, and the count stays. The
  * folders on no page have the same heading, with only their order in the "…".
  */
-export function GroupHeading({ course, group, level }: { course: CourseDetail; group: CourseGroup; level: 2 | 3 }) {
+export function GroupHeading({
+  course,
+  group,
+  level,
+  onFold,
+}: {
+  course: CourseDetail;
+  group: CourseGroup;
+  level: 2 | 3;
+  onFold?: (folded: boolean) => void;
+}) {
   const folded = useFolded(group.key);
   const Heading = level === 2 ? "h2" : "h3";
   const examPath = groupExamPath(course.id, group);
@@ -34,6 +44,7 @@ export function GroupHeading({ course, group, level }: { course: CourseDetail; g
           aria-expanded={!folded}
           onClick={() => {
             fold(group.key, !folded);
+            onFold?.(!folded);
           }}
         >
           <Icon name="chevron-right" size={14} strokeWidth={2} />
@@ -79,7 +90,7 @@ function GroupMenu({ course, group }: { course: CourseDetail; group: CourseGroup
   const { page, folders } = group;
   const saved = () => {
     setSheet(null);
-    void loadCourse(course.id);
+    void reloadCourse(course.id);
   };
   const show = (next: GroupSheet) =>
     guard(() => {
@@ -155,7 +166,7 @@ export function EmptyGroup({ course, group }: { course: CourseDetail; group: Cou
           page={group.page}
           onSaved={() => {
             setEditing(false);
-            void loadCourse(course.id);
+            void reloadCourse(course.id);
           }}
           onClose={close}
         />

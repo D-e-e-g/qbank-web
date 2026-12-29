@@ -13,17 +13,19 @@ import { fold, openFolder, takeShown, useFolded } from "./place";
 
 /**
  * A course's groups on a phone, with one folder open at a time. The open folder is in the address,
- * so a link to it, and closing a set in it, come back to it open.
+ * so a link to it, and closing a set in it, come back to it open (`linkedId`). Without one, the
+ * folder open here last is (`rememberedId`), in a group that stays folded if it was.
  */
-export function PhoneGroups({ course, openId }: { course: CourseDetail; openId: string | null }) {
+export function PhoneGroups({ course, linkedId, rememberedId }: { course: CourseDetail; linkedId: string | null; rememberedId: string | null }) {
+  const openId = linkedId ?? rememberedId;
   const groups = courseGroups(course);
   const root = useRef<HTMLDivElement>(null);
 
   // A folder in the address shows even when its group was folded here.
-  const home = course.folders.find((folder) => folder.id === openId)?.examPageId ?? course.id;
+  const home = course.folders.find((folder) => folder.id === linkedId)?.examPageId ?? course.id;
   useEffect(() => {
-    if (openId !== null) fold(home, false);
-  }, [openId, home]);
+    if (linkedId !== null) fold(home, false);
+  }, [linkedId, home]);
 
   useEffect(() => {
     const shown = takeShown([...course.exams.map((page) => page.id), course.id]);
@@ -45,7 +47,17 @@ export function PhoneGroups({ course, openId }: { course: CourseDetail; openId: 
   return (
     <div ref={root} className="phone-groups">
       {groups.map((group) => (
-        <PhoneGroup key={group.key} course={course} group={group} openId={openId} onToggle={toggle} />
+        <PhoneGroup
+          key={group.key}
+          course={course}
+          group={group}
+          openId={openId}
+          onToggle={toggle}
+          onFold={(folded) => {
+            // The address would open the group again when the page is next loaded.
+            if (folded && linkedId !== null && group.key === home) replacePath(`/course/${course.id}`);
+          }}
+        />
       ))}
     </div>
   );
@@ -56,16 +68,18 @@ function PhoneGroup({
   group,
   openId,
   onToggle,
+  onFold,
 }: {
   course: CourseDetail;
   group: CourseGroup;
   openId: string | null;
   onToggle: (folder: CourseFolder, row: HTMLElement) => void;
+  onFold: (folded: boolean) => void;
 }) {
   const folded = useFolded(group.key);
   return (
     <section className="phone-group">
-      <GroupHeading course={course} group={group} level={2} />
+      <GroupHeading course={course} group={group} level={2} onFold={onFold} />
       {folded ? null : (
         <div className="list-group">
           {group.page?.linkUrl == null ? null : <PrimerLink url={group.page.linkUrl} className="primer-row" />}

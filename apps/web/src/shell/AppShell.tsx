@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AGENTS_PATH } from "../agents/agents";
 import { api } from "../api";
 import { refreshCatalog, retryCatalogWhenOnline } from "../catalog";
@@ -37,8 +37,11 @@ export function AppShell({ role }: { role: Role }) {
   const wide = useWide();
   const roomy = useMediaQuery(SIDEBAR_QUERY);
   const [drawer, setDrawer] = useState(false);
+  const brand = useRef<HTMLButtonElement>(null);
   const closeDrawer = useCallback(() => {
     setDrawer(false);
+    // Unmounting the dialog does not give the focus back by itself, and Safari never focused the button it was clicked with.
+    brand.current?.focus();
   }, []);
   const [bar, setBar] = useState<HTMLElement | null>(null);
   const [toast, setToast] = useState<HTMLElement | null>(null);
@@ -106,7 +109,7 @@ export function AppShell({ role }: { role: Role }) {
         <div className="shell-column">
           {wide && !roomy && !bare ? (
             <div className="shell-top">
-              <button type="button" className="brand" aria-haspopup="dialog" aria-expanded={drawer} aria-label="Open the sidebar" onClick={() => { setDrawer(true); }}>
+              <button ref={brand} type="button" className="brand" aria-haspopup="dialog" aria-expanded={drawer} aria-label="Open the sidebar" onClick={() => { setDrawer(true); }}>
                 <BrandMark />
                 <span>Qbank</span>
                 <Icon name="panel-left" size={18} />

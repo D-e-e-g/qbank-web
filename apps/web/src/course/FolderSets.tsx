@@ -14,7 +14,7 @@ import { BottomBar } from "../shell/slots";
 import { examPageOf, folderEmptyMessage, folderPlace } from "./folders";
 import { takeShown } from "./place";
 import { SetCopy, SetRow } from "./SetRow";
-import { loadCourse } from "./store";
+import { reloadCourse } from "./store";
 
 type Sheet = { kind: "rename" } | { kind: "page" } | { kind: "delete" } | { kind: "move" | "delete-sets"; sets: readonly SetSummary[] };
 
@@ -56,7 +56,7 @@ export function FolderSets({
     setSheet(null);
   };
   const reload = () => {
-    void loadCourse(course.id);
+    void reloadCourse(course.id);
   };
   const saved = () => {
     setSheet(null);

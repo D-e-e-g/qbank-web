@@ -55,7 +55,7 @@ export function ResultRing({ size, stroke, percent = false, ...counts }: Counts 
  */
 export type StripStep = "right" | "partial" | "missed" | "answered" | "skipped" | "todo";
 
-/** Steps keep a gap while each stays wide enough to read; a long set becomes one continuous bar. */
+/** The widest gap between steps; pages.css narrows it where there is less room. A long set becomes one continuous bar. */
 function stripGap(count: number): string {
   if (count <= 40) return "3px";
   if (count <= 100) return "1px";
@@ -65,7 +65,7 @@ function stripGap(count: number): string {
 /** A set's questions, one step each. `current` is the question on screen, from 0. */
 export function ResultStrip({ steps, current = null }: { steps: readonly StripStep[]; current?: number | null }) {
   return (
-    <span className="strip" style={{ "--strip-gap": stripGap(steps.length) } as CSSProperties} aria-hidden="true">
+    <span className="strip" style={{ "--strip-gap": stripGap(steps.length), "--strip-count": steps.length } as CSSProperties} aria-hidden="true">
       {steps.map((step, index) => (
         <span key={index} className={`strip-step strip-${step}${index === current ? " strip-now" : ""}`} />
       ))}

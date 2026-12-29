@@ -691,18 +691,24 @@ button.text-action {
 .drawer-layer {
   position: fixed;
   inset: 0;
-  z-index: 38;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  padding: 0;
+  border: 0;
   background: var(--overlay);
+  color: inherit;
+}
+
+.drawer-layer::backdrop {
+  background: none;
 }
 
 .drawer {
   width: max-content;
   height: 100%;
   box-shadow: var(--shadow-popover);
-}
-
-.drawer:focus-visible {
-  outline: none;
 }
 
 @media (hover: hover) and (pointer: fine) {

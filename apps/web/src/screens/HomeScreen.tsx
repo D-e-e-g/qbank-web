@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../api";
 import type { CourseLink, ReadyCatalog, SemesterGroup } from "../catalog";
-import { homeLayout, refreshCatalog, useCatalog } from "../catalog";
+import { courseStanding, homeLayout, refreshCatalog, useCatalog } from "../catalog";
 import { Button } from "../components/Button";
 import { NewCourseSheet, RenameCourseSheet } from "../components/CourseSheets";
 import { DeleteSheet } from "../components/DeleteSheet";
@@ -183,7 +183,7 @@ function HomeCourses({ catalog }: { catalog: ReadyCatalog }) {
 
   return (
     <Screen title="Home" action={<AddMenu label="Add" items={addItems} />}>
-      <HomePickUp />
+      <HomePickUp catalog={catalog} />
       {semesters.map(({ semester, courses }) => (
         <section key={semester.id} className="group">
           <h2 className="group-header">{semester.label}</h2>
@@ -297,18 +297,23 @@ function plural(count: number, noun: string): string {
 
 /**
  * Offers to go on with the set last left midway in the course studied last, and shows nothing when
- * there is none. That course shows at once when it is the one last open here.
+ * there is none, or when that course was archived or deleted. The course shows at once when it is the
+ * one last open here.
  */
-function HomePickUp() {
+function HomePickUp({ catalog }: { catalog: ReadyCatalog }) {
   const { course } = useOpenCourse();
   useEffect(() => {
+    let cancel = false;
     api<{ courseId: string | null }>("/api/me/place")
-      .then((place) => (place.courseId === null ? undefined : loadCourse(place.courseId)))
+      .then((place) => (cancel || place.courseId === null ? undefined : loadCourse(place.courseId)))
       .catch((caught: unknown) => {
         console.error(caught);
       });
+    return () => {
+      cancel = true;
+    };
   }, []);
-  const pickUp = course === null ? null : pickUpOf(course);
+  const pickUp = course === null || courseStanding(catalog, course.id) !== "theirs" ? null : pickUpOf(course);
   return course === null || pickUp === null ? null : <PickUpRow course={course} pickUp={pickUp} hero />;
 }
 

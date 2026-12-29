@@ -42,7 +42,10 @@ export function useOpenCourse(): OpenCourse {
   return useSyncExternalStore(subscribe, currentCourse, currentCourse);
 }
 
-/** Reads a course and shows it. Only the newest read is taken, so a slow one never brings back an older course. */
+/**
+ * Makes a course the open one, and reads it. Only the newest read is taken, so a slow one never brings
+ * back an older course. Only a screen being shown calls this; after a change, use `reloadCourse`.
+ */
 export async function loadCourse(courseId: string): Promise<void> {
   if (snapshot.courseId !== courseId) publish({ ...NONE, courseId });
   reads += 1;
@@ -56,6 +59,11 @@ export async function loadCourse(courseId: string): Promise<void> {
   }
 }
 
+/** Reads the course again after a change to it, unless another course was opened since: a slow save never takes that one's place. */
+export async function reloadCourse(courseId: string): Promise<void> {
+  if (snapshot.courseId === courseId) await loadCourse(courseId);
+}
+
 /** Shows a change before the server has answered, such as a new folder order. */
 export function replaceCourse(course: CourseDetail): void {
   if (snapshot.courseId !== course.id) return;
@@ -63,7 +71,7 @@ export function replaceCourse(course: CourseDetail): void {
   publish({ ...snapshot, course });
 }
 
-/** Forgets the course on sign-out, so the next account on this device never sees it. */
+/** Forgets the course on sign-out, and when the admin views another account, so no account's course shows under another's name. */
 export function forgetCourse(): void {
   reads += 1;
   publish(NONE);

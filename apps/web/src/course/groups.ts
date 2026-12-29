@@ -39,8 +39,6 @@ export function groupExamPath(courseId: string, group: CourseGroup): string | nu
 export interface PickUp {
   set: SetSummary;
   folder: CourseFolder;
-  /** The question it opens at, counted from 1. */
-  at: number;
 }
 
 export function pickUpOf(course: CourseDetail): PickUp | null {
@@ -49,7 +47,7 @@ export function pickUpOf(course: CourseDetail): PickUp | null {
     for (const set of folder.sets) {
       if (set.run !== "midway" || set.lastAnsweredAt === null) continue;
       if (latest !== null && (latest.set.lastAnsweredAt ?? "") >= set.lastAnsweredAt) continue;
-      latest = { set, folder, at: (set.sitting?.answeredCount ?? set.answeredCount) + 1 };
+      latest = { set, folder };
     }
   }
   return latest;

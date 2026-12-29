@@ -137,6 +137,9 @@ export function courseStanding(catalog: Catalog, id: string | null): CourseStand
 
 // Goes up on sign-out, so an answer asked for by the last account is dropped when it arrives.
 let signOuts = 0;
+// Reads can overlap, as each saved change asks again: an answer older than the one on screen is dropped.
+let asked = 0;
+let shown = 0;
 
 /**
  * Reads the catalog from the server. After a failed load it is loading again while this asks, which
@@ -144,10 +147,14 @@ let signOuts = 0;
  */
 export async function refreshCatalog(): Promise<void> {
   const askedFor = signOuts;
+  asked += 1;
+  const read = asked;
   if (snapshot.status === "failed") publish({ status: "loading" });
   try {
     const record = await api<CatalogRecord>("/api/semesters");
-    if (askedFor === signOuts) publish(fromRecord(record));
+    if (askedFor !== signOuts || read < shown) return;
+    shown = read;
+    publish(fromRecord(record));
   } catch (caught) {
     if (askedFor !== signOuts || snapshot.status === "ready") return;
     publish({ status: "failed", message: caught instanceof ApiError ? caught.message : "Could not load your courses." });

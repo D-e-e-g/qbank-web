@@ -61,30 +61,27 @@ function SideCourse({ course, pathname }: { course: CourseLink; pathname: string
 
 /**
  * The sidebar where there is no room to keep it open: it slides over the page from the brand
- * button. Choosing a place in it, Escape, or a tap outside closes it.
+ * button. Choosing a place in it, Escape, or a tap outside closes it. It is a modal dialog of the
+ * browser's own, which keeps the focus out of the page behind it.
  */
 export function SidebarDrawer({ items, pathname, onClose }: { items: readonly AppRoute[]; pathname: string; onClose: () => void }) {
-  const panel = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    panel.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+    layer.current?.showModal();
+  }, []);
   return (
-    <div
+    <dialog
+      ref={layer}
       className="drawer-layer"
+      aria-label="Navigation"
+      onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget || (event.target as Element).closest("a") !== null) onClose();
       }}
     >
-      <div ref={panel} className="drawer" role="dialog" aria-modal="true" aria-label="Navigation" tabIndex={-1}>
+      <div className="drawer">
         <Sidebar items={items} pathname={pathname} />
       </div>
-    </div>
+    </dialog>
   );
 }

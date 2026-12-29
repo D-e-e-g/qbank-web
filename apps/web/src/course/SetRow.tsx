@@ -7,11 +7,12 @@ import { Icon } from "../components/Icon";
 import { MoreMenu, type MenuItem } from "../components/Menu";
 import { useFrozen } from "../frozen";
 import { startOverMessage } from "../practice/session";
+import { changeOnItsWay, hasAnswerOnItsWay } from "../practice/set-work";
 import { ResultBar, ResultStrip } from "../progress/Bars";
 import type { SetSteps } from "../progress/set-steps";
 import { offersContinue, statusLine } from "../screens/set-status";
 import { ShellLink } from "../shell/ShellLink";
-import { loadCourse } from "./store";
+import { reloadCourse } from "./store";
 
 /**
  * A set in its folder: its name, how each of its questions went, and where it stands. The row opens
@@ -32,8 +33,8 @@ export function SetRow({
   steps: SetSteps;
   onMove: () => void;
   onDelete: () => void;
-  /** Says why Start over or Restore was refused. */
-  onError: (message: string) => void;
+  /** Says why Start over or Restore was refused, or null once one is asked again. */
+  onError: (message: string | null) => void;
 }) {
   const { guard } = useFrozen();
   const [asking, setAsking] = useState<"start-over" | "restore" | null>(null);
@@ -47,7 +48,9 @@ export function SetRow({
             label: "Start over",
             icon: "rotate-ccw" as const,
             onSelect: guard(() => {
-              setAsking("start-over");
+              const waiting = hasAnswerOnItsWay(set.id);
+              onError(waiting ? "Your last answer is still being saved. Start over once it is." : null);
+              if (!waiting) setAsking("start-over");
             }),
           },
         ]
@@ -58,11 +61,12 @@ export function SetRow({
 
   const change = (action: "start-over" | "restore", refused: string) => {
     setAsking(null);
-    api(`/api/practice-sets/${set.id}/${action}`, { method: "POST" })
-      .then(() => Promise.all([loadCourse(courseId), refreshCatalog()]))
-      .catch((caught: unknown) => {
-        onError(caught instanceof ApiError ? caught.message : refused);
-      });
+    onError(null);
+    const changed = api(`/api/practice-sets/${set.id}/${action}`, { method: "POST" }).then(() => Promise.all([reloadCourse(courseId), refreshCatalog()]));
+    changeOnItsWay(set.id, changed);
+    changed.catch((caught: unknown) => {
+      onError(caught instanceof ApiError ? caught.message : refused);
+    });
   };
 
   return (

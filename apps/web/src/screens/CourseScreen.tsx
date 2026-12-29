@@ -32,7 +32,7 @@ export function CourseScreen({ courseId, folderId }: { courseId: string; folderI
   const wide = useWide();
   const { course, error, reload } = useCourse(courseId);
   const { words } = useCourseNaming(courseId, course);
-  const { action, sheets } = useCourseActions(courseId, course, reload, wide);
+  const { action, sheets } = useCourseActions(courseId, course, reload);
   const remembered = useOpenFolder(courseId);
   useRememberPlace(courseId);
 
@@ -71,7 +71,7 @@ export function CourseScreen({ courseId, folderId }: { courseId: string; folderI
             <p>{answeredLine(course.answeredCount, course.questionCount, course.fullyRightCount)}</p>
           </div>
           <CourseLinks course={course} />
-          <PhoneGroups course={course} openId={folderId ?? remembered} />
+          <PhoneGroups course={course} linkedId={folderId} rememberedId={remembered} />
         </>
       )}
       {sheets}
@@ -101,7 +101,7 @@ function CourseLinks({ course }: { course: CourseDetail }) {
 }
 
 /** The course's "…" and +, and the sheets they open. */
-function useCourseActions(courseId: string, course: CourseDetail | null, reload: () => void, wide: boolean) {
+function useCourseActions(courseId: string, course: CourseDetail | null, reload: () => void) {
   const { guard } = useFrozen();
   const [sheet, setSheet] = useState<"rename" | "page" | "folder" | null>(null);
   const canMakeQuestions = useCanMakeQuestions(courseId);
@@ -148,8 +148,8 @@ function useCourseActions(courseId: string, course: CourseDetail | null, reload:
             course={course}
             page={null}
             onSaved={(page) => {
-              // The outline shows the new page where it is; on a phone it may be a long way down.
-              if (!wide) showNext(page.id);
+              // It goes last, which may be a long way down.
+              showNext(page.id);
               saved();
             }}
             onClose={close}
