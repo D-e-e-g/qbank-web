@@ -263,6 +263,8 @@ test.describe("a set remembers where she left it", () => {
     await page.getByRole("button", { name: "Check answer" }).click();
     await expect(page.getByText("No connection. Your answer is saved as soon as you are back online.")).toBeVisible();
     await page.getByRole("button", { name: "Close" }).click();
+    // The row's "…" moves over for Continue once question 1's answer is read.
+    await expect(setRow(page, set)).toContainText("Continue");
     await pickFromMore(page, set.title, "Start over");
     await expect(page.getByText("Your last answer is still being saved. Start over once it is.")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);

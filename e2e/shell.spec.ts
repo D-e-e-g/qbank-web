@@ -102,6 +102,17 @@ test("with room for two panes the sidebar opens over the page, keeps the keyboar
   await page.mouse.click(800, 450);
   await expect(drawer).toHaveCount(0);
   await expect(brand).toBeFocused();
+
+  // Pressed again before the browser has told of the close, it still opens.
+  await page.keyboard.press("Enter");
+  await expect(drawer).toBeVisible();
+  await page.evaluate(async () => {
+    document.querySelector<HTMLElement>("dialog a[href='/import']")?.click();
+    await Promise.resolve();
+    document.querySelector<HTMLElement>("button.brand")?.click();
+  });
+  await expect(page.getByRole("heading", { level: 1, name: "Import" })).toBeVisible();
+  await expect(drawer).toBeVisible();
 });
 
 test("light and dark override the system and stick", async ({ page }) => {
