@@ -94,6 +94,9 @@ export function AppShell({ role }: { role: Role }) {
 
   // A practice question has the whole window; a timed exam keeps the sidebar it has always had.
   const bare = practice !== null;
+  // The button and the drawer it opens go together, and the drawer does not wait to come back with it.
+  const tucked = wide && !roomy && !bare;
+  if (drawer && !tucked) setDrawer(false);
   // A phone opens a folder in place on the course's page, so the course is read once for both.
   const inPlace = !wide && (detail?.kind === "course" || detail?.kind === "folder");
   useCourseReads(detail?.courseId ?? null, detail === null ? null : inPlace ? "course" : pathname);
@@ -105,7 +108,7 @@ export function AppShell({ role }: { role: Role }) {
         {frozenScreen ? <FrozenLine /> : null}
         {wide && roomy && !bare ? <Sidebar items={items} pathname={pathname} /> : null}
         <div className="shell-column">
-          {wide && !roomy && !bare ? (
+          {tucked ? (
             <div className="shell-top">
               <button ref={brand} type="button" className="brand" aria-haspopup="dialog" aria-expanded={drawer} aria-label="Open the sidebar" onClick={() => { setDrawer(true); }}>
                 <BrandMark />
@@ -160,7 +163,7 @@ export function AppShell({ role }: { role: Role }) {
             </div>
           </div>
         </div>
-        {drawer && wide && !roomy ? <SidebarDrawer items={items} pathname={pathname} opener={brand} onClose={closeDrawer} /> : null}
+        {drawer ? <SidebarDrawer items={items} pathname={pathname} opener={brand} onClose={closeDrawer} /> : null}
         {/* Undo after a delete stays while the screen changes, as a deleted folder's screen goes back. */}
         {runner ? null : <UndoToast />}
         {role === "admin" ? <FrozenNote /> : null}

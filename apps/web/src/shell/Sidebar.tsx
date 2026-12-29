@@ -98,9 +98,10 @@ export function SidebarDrawer({
         event.preventDefault();
         onClose();
       }}
-      // The browser may close it without asking first. Once it is gone, a late word of its own closing is not a new one.
+      // The browser may close it without asking first. Its word comes late, so it counts only while the
+      // dialog is still here and closed: in development, effects run twice and open it again by then.
       onClose={() => {
-        if (layer.current !== null) onClose();
+        if (layer.current?.open === false) onClose();
       }}
       onClick={(event) => {
         if (event.target === event.currentTarget || (event.target as Element).closest("a") !== null) onClose();
