@@ -57,6 +57,40 @@
   color: var(--text-2);
 }
 
+/* Under the sign-in form: where to go for someone it cannot sign in. */
+.auth-signpost {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 0.5px solid var(--separator);
+  text-align: center;
+}
+
+.auth-signpost p {
+  margin: 0;
+  font: var(--text-subhead);
+  color: var(--text-2);
+  text-wrap: balance;
+}
+
+/* A line too long for the card breaks between its question and its answer. */
+.auth-signpost span {
+  display: inline-block;
+}
+
+.auth-signpost a {
+  position: relative;
+  font-weight: var(--weight-semibold);
+}
+
+/* A 44px hit target around one line of text, without moving the line. */
+.auth-signpost a::after {
+  content: "";
+  position: absolute;
+  inset: -13px 0;
+}
+
 .field {
   display: flex;
   flex-direction: column;
