@@ -19,14 +19,14 @@ test("the sign-in screen asks for a password only and does not send email", asyn
 });
 
 test("the sign-in screen alone points new visitors and Apple sign-ups to the iPhone app", async ({ page }) => {
-  await page.goto("/");
+  await firstLoad(page);
   const newVisitor = page.getByText("New to QBank? Get it on the App Store.");
   const appleSignUp = page.getByText("Signed up with Apple? Open QBank on your iPhone.");
   const store = page.getByRole("link", { name: "Get it on the App Store" });
 
   await expect(newVisitor).toBeVisible();
   await expect(appleSignUp).toBeVisible();
-  await expect(store).toHaveAttribute("href", /^https:\/\/apps\.apple\.com\/app\/id\d+$/);
+  await expect(store).toHaveAttribute("href", "https://apps.apple.com/app/id6823794984");
   await expect(store).toHaveAttribute("target", "_blank");
   await expect(store).toHaveAttribute("rel", "noopener");
 
@@ -34,12 +34,14 @@ test("the sign-in screen alone points new visitors and Apple sign-ups to the iPh
   await expect(page.getByRole("heading", { name: "Sign up" })).toBeVisible();
   await expect(newVisitor).toHaveCount(0);
   await expect(appleSignUp).toHaveCount(0);
+  await expect(store).toHaveCount(0);
 
   await page.getByRole("button", { name: "I have an account" }).click();
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await expect(page.getByRole("heading", { name: "Forgot password?" })).toBeVisible();
   await expect(newVisitor).toHaveCount(0);
   await expect(appleSignUp).toHaveCount(0);
+  await expect(store).toHaveCount(0);
 });
 
 test("signing out leaves none of her courses on screen for the next account", async ({ browser, page }) => {
@@ -245,6 +247,9 @@ test.describe("signed-in account", () => {
     await page.getByLabel("Password").fill("temp-pass-1");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+    await expect(page.getByText("New to QBank? Get it on the App Store.")).toHaveCount(0);
+    await expect(page.getByText("Signed up with Apple? Open QBank on your iPhone.")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Get it on the App Store" })).toHaveCount(0);
     await page.getByLabel("Temporary password").fill("temp-pass-1");
     await page.getByLabel("New password").fill(STUDENT_PASSWORD);
     await page.getByRole("button", { name: "Save password" }).click();
