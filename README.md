@@ -12,11 +12,16 @@ them a hot spot question, and show how Qbank scores and explains an answer.
 - **Practice sets in folders.** She imports a question file into a folder of
   its course (Unsorted unless she picks one), and arranges the folders herself:
   rename them, move sets between them, put them in her own order, and gather
-  the ones an exam covers on a page (Exam 1 over Weeks 1-3), with the exams
-  she took over them. A page can carry a badge, Exam, Concept, or Study, that
-  says what it is for. Courses, topics, pages, sets, folders, and past exams
-  can be deleted after a warning naming everything that goes (a page goes
-  alone, and its folders stay), and Undo brings them back for 30 days.
+  the ones an exam covers on a page, a heading over them in the course (Exam 1
+  over Weeks 1-3). Start exam on the heading opens Exam setup with those
+  folders ticked, and her past exams are listed there. A page can carry a
+  badge, Exam, Concept, or Study, that says what it is for. Courses, topics,
+  pages, sets, folders, and past exams can be deleted after a warning naming
+  everything that goes (a page goes alone, and its folders stay), and Undo
+  brings them back for 30 days.
+- **Picking up again.** Continue, on Home and in a course, opens a set at its
+  next unanswered question, and in a wide window the explanation opens beside
+  the question.
 - **Ten NCLEX question formats.** Single answer, priority, select all that
   apply, highlight, ordering, matching, matrix, a matrix where one row can
   fit more than one column, drop-down, and hot spot (mark the right places
