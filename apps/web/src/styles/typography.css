@@ -1,6 +1,6 @@
 /* Type follows Apple's Dynamic Type "Large" sizes so every style maps 1:1 to a
-   SwiftUI Font.TextStyle. SF Pro (system font) for all text, Inter as the web
-   fallback off Apple platforms; SF Mono / JetBrains Mono for small labels and numbers. */
+   SwiftUI Font.TextStyle. The system font everywhere, with Inter as the web fallback off Apple
+   platforms. Monospace is for code alone: the JSON box, commands and keys. */
 
 :root {
   /* -apple-system resolves to SF Pro on iPhone/iPad/Mac; Inter is the web fallback. */
@@ -17,7 +17,7 @@
   /* size / line-height pairs — SwiftUI TextStyle in comments */
   --size-large-title: 34px; --lh-large-title: 41px;  /* .largeTitle */
   --size-title-1: 28px;     --lh-title-1: 34px;      /* .title */
-  --size-title-2: 22px;     --lh-title-2: 28px;      /* .title2 */
+  --size-title-2: 20px;     --lh-title-2: 25px;      /* .title3, bold */
   --size-title-3: 20px;     --lh-title-3: 25px;      /* .title3 */
   --size-headline: 17px;    --lh-headline: 22px;     /* .headline (semibold) */
   --size-body: 17px;        --lh-body: 22px;         /* .body */
@@ -29,11 +29,10 @@
 
   /* reading styles — same face, extra leading for long stems */
   --size-reading: 18px;     --lh-reading: 28px;      /* stem on iPhone */
-  --size-reading-lg: 20px;  --lh-reading-lg: 31px;   /* stem on iPad/Mac */
+  --size-reading-lg: 19px;  --lh-reading-lg: 30px;   /* stem on iPad/Mac */
   --size-reading-sm: 16px;  --lh-reading-sm: 25px;   /* rationale, option reasons */
 
   --tracking-tight: -0.4px;  /* large title / title 1 */
-  --tracking-caps: 0.06em;   /* small uppercase section labels */
 
   /* semantic shorthands */
   --text-large-title: var(--weight-bold) var(--size-large-title)/var(--lh-large-title) var(--font-display);
@@ -44,9 +43,9 @@
   --text-body: var(--weight-regular) var(--size-body)/var(--lh-body) var(--font-ui);
   --text-callout: var(--weight-regular) var(--size-callout)/var(--lh-callout) var(--font-ui);
   --text-subhead: var(--weight-regular) var(--size-subhead)/var(--lh-subhead) var(--font-ui);
-  --text-footnote: var(--weight-regular) var(--size-footnote)/var(--lh-footnote) var(--font-mono);   /* small labels → mono */
-  --text-caption: var(--weight-regular) var(--size-caption-1)/var(--lh-caption-1) var(--font-mono);
-  --text-caption-2: var(--weight-regular) var(--size-caption-2)/var(--lh-caption-2) var(--font-mono);
+  --text-footnote: var(--weight-regular) var(--size-footnote)/var(--lh-footnote) var(--font-ui);
+  --text-caption: var(--weight-regular) var(--size-caption-1)/var(--lh-caption-1) var(--font-ui);
+  --text-caption-2: var(--weight-regular) var(--size-caption-2)/var(--lh-caption-2) var(--font-ui);
   --text-reading: var(--weight-regular) var(--size-reading)/var(--lh-reading) var(--font-reading);
   --text-reading-lg: var(--weight-regular) var(--size-reading-lg)/var(--lh-reading-lg) var(--font-reading);
   --text-reading-sm: var(--weight-regular) var(--size-reading-sm)/var(--lh-reading-sm) var(--font-reading);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ConfirmSheet } from "../components/ConfirmSheet";
+import { RowBody } from "../components/NavRow";
 import { requestSignOut, SIGN_OUT_ROWS, type SignOutScope } from "./sign-out";
-import { Button } from "./ui";
 
 /** Where a row is: at rest, asking its question, waiting for the server, or showing why it was refused. */
 type RowState = { kind: "idle" } | { kind: "asking" } | { kind: "sending" } | { kind: "refused"; message: string };
@@ -9,7 +9,7 @@ type RowState = { kind: "idle" } | { kind: "asking" } | { kind: "sending" } | { 
 /**
  * Settings' Sign out and Sign out everywhere. Sign out everywhere asks once first. Sign-in shows
  * only once the server has ended the session, or says it had already ended. A refusal ends
- * nothing: the account stays signed in, and the row says why under its button.
+ * nothing: the account stays signed in, and the row says why.
  */
 export function SignOutRow({ scope, onSignedOut }: { scope: SignOutScope; onSignedOut: () => void }) {
   const row = SIGN_OUT_ROWS[scope];
@@ -24,21 +24,20 @@ export function SignOutRow({ scope, onSignedOut }: { scope: SignOutScope; onSign
   };
 
   return (
-    <>
-      <Button
-        variant="quiet"
-        size="md"
-        icon="log-out"
+    <li>
+      <button
+        type="button"
+        className="list-row"
         disabled={state.kind === "sending"}
         onClick={() => {
           if (row.question === null) send();
           else setState({ kind: "asking" });
         }}
       >
-        {row.label}
-      </Button>
+        <RowBody icon="log-out" title={row.label} />
+      </button>
       {state.kind === "refused" ? (
-        <p className="form-error" role="alert">
+        <p className="form-error list-row-said" role="alert">
           {state.message}
         </p>
       ) : null}
@@ -53,6 +52,6 @@ export function SignOutRow({ scope, onSignedOut }: { scope: SignOutScope; onSign
           }}
         />
       ) : null}
-    </>
+    </li>
   );
 }

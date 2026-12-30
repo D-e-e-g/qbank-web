@@ -10,6 +10,7 @@ import { navigate } from "../router";
 import { AnswerArea } from "../practice/Answers";
 import { StemExhibits } from "../practice/Exhibits";
 import { Markable, MarkingProvider } from "../practice/highlight/Markable";
+import { GuessRow } from "../practice/GuessRow";
 import { QuestionMeta } from "../practice/highlight/QuestionMeta";
 import {
   FORMAT_LABELS,
@@ -344,21 +345,13 @@ function ExamRunner({ exam, wide, onEnded }: { exam: LoadedExam; wide: boolean; 
           }}
         />
       </MarkingProvider>
-      <label className="guess-row">
-        <input
-          type="checkbox"
-          checked={item.guessed}
-          disabled={saving}
-          onChange={(event) => {
-            const guessed = event.target.checked;
-            dispatch({ type: "edit", change: () => ({ guessed }) });
-          }}
-        />
-        <span>
-          <span className="guess-label">I'm guessing</span>
-          <span className="guess-detail">Flag for review</span>
-        </span>
-      </label>
+      <GuessRow
+        checked={item.guessed}
+        disabled={saving}
+        onChange={(guessed) => {
+          dispatch({ type: "edit", change: () => ({ guessed }) });
+        }}
+      />
       {confirming ? (
         <ConfirmSheet
           title="End the exam now?"

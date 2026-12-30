@@ -123,6 +123,25 @@ describe("signing out", () => {
   });
 });
 
+// Source: Home and the sidebar must agree with the answers just saved, and each save asks again.
+describe("reads that overlap", () => {
+  it("keeps the newest answer when an older one arrives after it", async () => {
+    const waiting: ((record: CatalogRecord) => void)[] = [];
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => {
+      waiting.push((record) => { resolve(new Response(JSON.stringify(record), { status: 200 })); });
+    })));
+    const older = refreshCatalog();
+    const newer = refreshCatalog();
+    waiting[1]?.({ semesters: [], topics: [card("t1", "topic", "One answered")] });
+    await newer;
+    waiting[0]?.({ semesters: [], topics: [card("t1", "topic", "None answered")] });
+    await older;
+    expect(findCourse(currentCatalog(), "t1")?.title).toBe("One answered");
+    forgetCatalog();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("a load that fails", () => {
   afterEach(() => {
     forgetCatalog();

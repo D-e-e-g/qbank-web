@@ -185,7 +185,7 @@ test.describe("tables and images", () => {
     const admin = await signedInPage(browser, ADMIN_EMAIL, ADMIN_PASSWORD);
     await admin.goto(`/course/${courseId}`);
     await admin.getByRole("link", { name: /^Exam/ }).click();
-    await admin.getByRole("button", { name: /^Week 1 · today/ }).click();
+    await admin.getByRole("button", { name: /^Week 1 today/ }).click();
     await expect(admin.getByRole("heading", { name: "1 of 1 fully right" })).toBeVisible();
     await admin.locator(".result-question summary").click();
     const adminDetail = admin.locator(".result-detail");

@@ -1,4 +1,5 @@
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
+import { expectFolderOpen, folderRows, group, groupNames, homeRow, onPhone, pickFromMore } from "./course-page";
 import { expect, test } from "./fixtures";
 import { ADMIN_EMAIL, ADMIN_PASSWORD, signIn } from "./sign-in";
 
@@ -65,6 +66,11 @@ function main(page: Page) {
   return page.getByRole("main");
 }
 
+/** Where Exam setup names its course: the way back on a phone, the line over the title in a wide window. */
+function examBelongsTo(page: Page): Locator {
+  return onPhone(page) ? page.locator(".back-link-label") : main(page).locator(".eyebrow");
+}
+
 test.describe("study topics", () => {
   test.afterEach(async ({ page }) => {
     await archiveEverything(page);
@@ -84,21 +90,19 @@ test.describe("study topics", () => {
     await make.getByRole("textbox", { name: "Topic name" }).fill(name);
     await make.getByRole("button", { name: "Done" }).click();
 
-    // Done opens it: the course screen, by the topic's name, with Topics to go back.
+    // Done opens it: the course screen, by the topic's name.
     await expect(page).toHaveURL(/\/course\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-    await expect(main(page).getByText("0 questions · 0 folders", { exact: true })).toBeVisible();
     await expect(page.getByText("This topic has no question sets yet.")).toBeVisible();
-    await expect(page.getByRole("link", { name: /^Exam/ })).toContainText("Not ready");
     await expect(page).toHaveTitle(`${name} · Qbank`);
     if (testInfo.project.name === "desktop-chrome") {
       await expect(page.getByRole("complementary", { name: "Sidebar" }).getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
     }
 
-    // Back on Home it is a card under Study topics, by its name alone.
-    await main(page).getByRole("link", { name: "Topics", exact: true }).click();
+    // Back on Home it is a row under Study topics, by its name alone.
+    await page.getByRole("link", { name: "Home", exact: true }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
-    await expect(main(page).getByRole("link", { name: new RegExp(`^${name}`) })).toContainText("0 questions · 0 folders");
+    await expect(homeRow(page, name)).toHaveText(`${name}No questions yet`);
 
     // A second topic of the same name, in any case, is refused, and her typing stays.
     await addFromMenu(page, "Add", "New study topic");
@@ -131,8 +135,7 @@ test.describe("study topics", () => {
     await page.goto(`/course/${topicId}`);
 
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Pages" })).toBeVisible();
-    await expect(page.getByText("No pages yet. Tap + to make Page 1.")).toBeVisible();
+    await expect(groupNames(page)).toHaveText(["Folders"]);
     await addFromMenu(page, `Add to ${name}`, "New page");
     const editor = sheet(page, "New page");
     await expect(editor.getByRole("textbox", { name: "Page name" })).toHaveValue("Page 1");
@@ -146,33 +149,25 @@ test.describe("study topics", () => {
     await editor.getByRole("textbox", { name: "Primer link" }).fill("notes.example.com/stage-1");
     await editor.getByRole("button", { name: "Done" }).click();
 
-    // Done opens the page: its primer, Start exam, its folders, and no past exam yet.
-    await expect(page.getByRole("heading", { level: 1, name: "Page 1" })).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`/course/${topicId}/exam-page/[0-9a-f-]{36}$`));
-    await expect(page.getByText("1 folder · 1 practice set · 3 questions")).toBeVisible();
-    const primer = page.getByRole("list", { name: "Primer" }).getByRole("link");
+    // Done puts the page in the topic's list: its primer, Start exam and its folders.
+    await expect(editor).toBeHidden();
+    await expect(page).toHaveURL(`/course/${topicId}`);
+    await expect(groupNames(page)).toHaveText(["Page 1"]);
+    const primer = group(page, "Page 1").getByRole("link", { name: /^Open the primer/ });
     await expect(primer).toHaveText(/^Open the primernotes\.example\.com/);
     await expect(primer).toHaveAttribute("href", "https://notes.example.com/stage-1");
     await expect(primer).toHaveAttribute("target", "_blank");
-    await expect(page.getByRole("list", { name: "Study material on Page 1" }).getByRole("link")).toHaveText([/^Unsorted/]);
-    await expect(page.getByText("All 3 questions in this folder, or wrong questions only.")).toBeVisible();
-    await expect(page.getByText("Exams you finish over Page 1 show up here with their scores.")).toBeVisible();
+    await expect(folderRows(page, "Page 1")).toHaveText([/^Unsorted0 of 3/]);
 
-    // Its editor keeps the link; the topic lists the page.
-    await page.getByRole("button", { name: "Edit the page" }).click();
-    await page.getByRole("button", { name: "Name and folders" }).click();
+    // Its editor keeps the link.
+    await pickFromMore(page, "Page 1", "Edit page");
     await expect(sheet(page, "Edit page").getByRole("textbox", { name: "Primer link" })).toHaveValue("https://notes.example.com/stage-1");
     await sheet(page, "Edit page").getByRole("button", { name: "Cancel" }).click();
-    await page.getByRole("button", { name: "Done editing the page" }).click();
-    await main(page).getByRole("link", { name, exact: true }).click();
-    await expect(page.getByRole("list", { name: "Pages" }).getByRole("link")).toHaveText([/^Page 1/]);
-    await page.getByRole("list", { name: "Pages" }).getByRole("link", { name: /^Page 1/ }).click();
 
     // The timed exam is the course's: Start exam ticks the page's folders, and the exam runs as in a course.
-    await page.getByRole("link", { name: "Start exam" }).click();
+    await page.getByRole("link", { name: "Start an exam over Page 1" }).click();
     await expect(page.getByText("Page 1 · 1 folder ticked for you")).toBeVisible();
-    await expect(main(page).getByRole("link", { name: "Topic", exact: true })).toBeVisible();
-    await expect(main(page).getByText(name, { exact: true })).toBeVisible();
+    await expect(examBelongsTo(page)).toHaveText(name);
     await page.getByRole("button", { name: "Start exam" }).click();
     await expect(page).toHaveURL(new RegExp(`/course/${topicId}/exam/[0-9a-f-]{36}$`));
     for (const [index, step] of ["Submit and continue", "Submit and continue", "Finish exam"].entries()) {
@@ -185,9 +180,9 @@ test.describe("study topics", () => {
     await page.getByRole("button", { name: "Back to topic" }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 
-    // The exam over its folder is the page's past exam.
-    await page.getByRole("list", { name: "Pages" }).getByRole("link", { name: /^Page 1/ }).click();
-    await expect(page.getByRole("button", { name: /^Unsorted · today/ })).toContainText("3 of 3");
+    // The exam over the page's folder is its past exam, by the page's name.
+    await page.goto(`/course/${topicId}/exam`);
+    await expect(page.getByRole("button", { name: /^Page 1 today/ })).toContainText("3 of 3");
   });
 
   test("her course and a topic both say pages, and differ only in what they are called", async ({ page }) => {
@@ -201,35 +196,28 @@ test.describe("study topics", () => {
       {
         id: course.courseId,
         folderId: course.folderId,
+        folderName: "Week 1",
         heading: code,
-        back: "Courses",
-        note: `${code} course · 2 questions · 1 folder`,
+        title: `${code} course`,
         container: "course",
-        Container: "Course",
-        setupNote: `${code} · ${code} course`,
         primer: 0,
       },
       {
         id: topic.courseId,
         folderId: topic.folderId,
+        folderName: "Stage 1",
         heading: name,
-        back: "Topics",
-        note: "2 questions · 1 folder",
+        title: name,
         container: "topic",
-        Container: "Topic",
-        setupNote: name,
         primer: 1,
       },
     ];
     for (const screen of screens) {
       await page.goto(`/course/${screen.id}`);
-      await expect(page.getByRole("heading", { level: 1, name: screen.heading })).toBeVisible();
-      await expect(main(page).getByRole("link", { name: screen.back, exact: true })).toBeVisible();
-      await expect(main(page).getByText(screen.note, { exact: true })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Pages" })).toBeVisible();
-      await expect(page.getByText("No pages yet. Tap + to make Page 1.")).toBeVisible();
-      await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveCount(1);
-      await expect(page.getByText("Open a folder to see its sets.")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: screen.title, exact: true })).toBeVisible();
+      if (!onPhone(page)) await expect(main(page).getByText("2 questions in 1 folder", { exact: true })).toBeVisible();
+      await expect(groupNames(page)).toHaveText(["Folders"]);
+      await expect(folderRows(page, "Folders")).toHaveCount(1);
 
       await addFromMenu(page, `Add to ${screen.heading}`, "New page");
       const editor = sheet(page, "New page");
@@ -239,18 +227,15 @@ test.describe("study topics", () => {
       await editor.getByRole("button", { name: "Cancel" }).click();
 
       await page.goto(`/course/${screen.id}/folder/${screen.folderId}`);
-      await expect(page.getByText("On no page · 1 set · 2 questions")).toBeVisible();
-      await expect(main(page).getByRole("link", { name: screen.heading, exact: true })).toBeVisible();
-      await main(page).getByRole("button", { name: /^More for / }).click();
-      await page.getByRole("menuitem", { name: "Change page" }).click();
+      await expectFolderOpen(page, screen.folderName);
+      await pickFromMore(page, screen.folderName, "Change page");
       const pick = sheet(page, "Page");
       await expect(pick.getByRole("radio", { name: `No page Stays in the ${screen.container}’s Folders list` })).toBeChecked();
       await expect(pick.getByRole("radio", { name: "New page Page 1" })).toBeVisible();
       await pick.getByRole("button", { name: "Cancel" }).click();
 
       await page.goto(`/course/${screen.id}/exam`);
-      await expect(main(page).getByRole("link", { name: screen.Container, exact: true })).toBeVisible();
-      await expect(main(page).getByText(screen.setupNote, { exact: true })).toBeVisible();
+      await expect(examBelongsTo(page)).toHaveText(screen.title);
     }
   });
 
@@ -268,8 +253,8 @@ test.describe("study topics", () => {
     await page.reload();
     await openHome(page);
     const topics = main(page)
-      .locator("section.semester")
-      .filter({ has: page.getByRole("heading", { name: "Study topics", exact: true }) })
+      .locator("section.group")
+      .filter({ has: page.getByRole("heading", { level: 2, name: "Study topics", exact: true }) })
       .getByRole("link");
     await expect(topics).toHaveText(starts(first, second));
 
@@ -325,16 +310,14 @@ test.describe("study topics", () => {
     const admin = await signedInPage(browser, ADMIN_EMAIL, ADMIN_PASSWORD);
     await expect(admin.getByRole("heading", { name: "Study topics" })).toBeVisible();
     await expect(admin.getByRole("button", { name: "Add", exact: true })).toBeVisible();
-    await main(admin).getByRole("link", { name: new RegExp(`^${name}`) }).click();
+    await homeRow(admin, name).click();
     await expect(admin.getByText("Viewing student@example.com")).toBeVisible();
     await expect(admin.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(admin.getByRole("button", { name: `More for ${name}` })).toBeVisible();
-    await expect(admin.getByRole("list", { name: "Pages" }).getByRole("link")).toHaveText([/^Page 1/]);
+    await expect(groupNames(admin)).toHaveText(["Page 1"]);
     await expect(admin.getByRole("button", { name: `Add to ${name}` })).toBeVisible();
-    await admin.getByRole("list", { name: "Pages" }).getByRole("link", { name: /^Page 1/ }).click();
-    await expect(admin.getByRole("link", { name: "Start exam" })).toBeVisible();
+    await expect(admin.getByRole("link", { name: "Start an exam over Page 1" })).toBeVisible();
     await expect(admin.getByRole("button", { name: "More for Page 1" })).toBeVisible();
-    await expect(admin.getByRole("heading", { name: "Past exams" })).toBeVisible();
     await admin.context().close();
   });
 });

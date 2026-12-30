@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { Button } from "../components/Button";
 import { AnswerArea } from "../practice/Answers";
 import { scoreOf } from "../practice/attempt";
@@ -13,7 +13,6 @@ import { RunnerShell } from "../practice/RunnerShell";
 import { answeredCount, beginSession, nextIndex, practiceStep, progressStrip, type Session } from "../practice/session";
 import { navigate } from "../router";
 import { useMediaQuery, WIDE_LAYOUT_QUERY } from "../shell/useMediaQuery";
-import { DEFAULT_PALETTE } from "../theme";
 import { gradeSample } from "./grade";
 import { demoSet } from "./questions";
 
@@ -26,12 +25,6 @@ import { demoSet } from "./questions";
 export function DemoScreen() {
   const wide = useMediaQuery(WIDE_LAYOUT_QUERY);
   const [run, setRun] = useState(0);
-
-  // Always the default colors, and only on the page: an account's color scheme is remembered on the
-  // device, and the demo neither reads nor clears it.
-  useLayoutEffect(() => {
-    document.documentElement.dataset.palette = DEFAULT_PALETTE;
-  }, []);
 
   useEffect(() => {
     document.title = "Sample questions · Qbank";

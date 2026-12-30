@@ -108,7 +108,7 @@ describe("a select-all question where every option is correct", () => {
     expect(html).toContain("Correct");
     expect(html).toContain("3 of 3 points");
     expect(html).toContain(RULE);
-    expect(count(html, "Your answer - Correct")).toBe(3);
+    expect(count(html, "Your answer · Correct")).toBe(3);
     expect(count(html, "choice-correct")).toBe(3);
     expect(html).not.toContain("Missed");
     expect(html).not.toContain("Partly correct");
@@ -128,7 +128,7 @@ describe("a select-all question where every option is correct", () => {
     expect(html).toContain("Partly correct");
     expect(html).toContain("1 of 3 points");
     expect(html).toContain(RULE);
-    expect(count(html, "Your answer - Correct")).toBe(1);
+    expect(count(html, "Your answer · Correct")).toBe(1);
     expect(count(html, ">Missed<")).toBe(2);
     expect(count(html, "choice-missed")).toBe(2);
     expect(html).not.toContain("Not correct");

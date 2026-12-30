@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { expectFolderOpen, folderRows, homeRow, onPhone, openFolder, pickFromMore } from "./course-page";
 import { expect, test } from "./fixtures";
 import { ADMIN_EMAIL, ADMIN_PASSWORD, signIn } from "./sign-in";
 
@@ -60,10 +61,9 @@ test.describe("phone import", () => {
     await page.getByLabel("Course code").fill(code);
     await page.getByLabel("Course name").fill("Adult Health");
     // A new course has no folder yet: the set goes to Unsorted, which the import makes.
-    const folders = page.getByRole("radiogroup", { name: "Folder" });
-    await expect(folders.getByRole("radio")).toHaveCount(2);
-    await expect(folders.getByRole("radio", { name: "Unsorted new" })).toBeChecked();
-    await expect(page.getByText("Pick a folder now, or leave it in Unsorted and move it later.")).toBeVisible();
+    const folder = page.getByLabel("Folder", { exact: true });
+    await expect(folder.getByRole("option")).toHaveText(["Unsorted", "New folder"]);
+    await expect(folder.getByRole("option", { selected: true })).toHaveText("Unsorted");
     await page.getByRole("button", { name: "Check file" }).click();
     await expect(page.getByText("Ready: 2 questions, 1 term")).toBeVisible();
     await page.getByRole("button", { name: "Import", exact: true }).click();
@@ -74,9 +74,9 @@ test.describe("phone import", () => {
     // The next file goes to the same course, and to Unsorted again unless she picks a folder.
     await page.getByRole("button", { name: "Import another file" }).click();
     await expect(page.getByLabel("Course", { exact: true })).toHaveValue(/[0-9a-f-]{36}/);
-    await expect(folders.getByRole("radio", { name: "Unsorted", exact: true })).toBeChecked();
+    await expect(folder.getByRole("option", { selected: true })).toHaveText("Unsorted");
     await page.getByLabel("Paste JSON").fill(file(title, ["First invented stem.", "A changed invented stem.", "A third invented stem."]));
-    await folders.getByRole("radio", { name: "New folder" }).check();
+    await folder.selectOption({ label: "New folder" });
     await page.getByRole("textbox", { name: "New folder name" }).fill("Week 4");
     await page.getByRole("button", { name: "Check file" }).click();
     await page.getByRole("button", { name: "Import", exact: true }).click();
@@ -89,9 +89,9 @@ test.describe("phone import", () => {
     await expect(dialog).toHaveCount(0);
 
     await page.getByRole("link", { name: "Home" }).click();
-    await page.getByRole("main").getByRole("link", { name: new RegExp(code) }).click();
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([/^Unsorted1 set · 2 questions/]);
-    await page.getByRole("link", { name: /^Unsorted / }).click();
+    await homeRow(page, code).click();
+    await expect(folderRows(page, "Folders")).toHaveText([/^Unsorted0 of 2/]);
+    await openFolder(page, "Unsorted");
     await expect(page.getByText("Imported today · 2 questions")).toBeVisible();
 
     await page.goto("/import");
@@ -113,7 +113,7 @@ test.describe("phone import", () => {
     await page.getByRole("button", { name: `Restore the previous “${title}”` }).click();
     await dialog.getByRole("button", { name: "Restore" }).click();
     await expect(page.getByText("Restored today · 2 questions")).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: "Unsorted" })).toBeVisible();
+    await expectFolderOpen(page, "Unsorted");
     expect(await overflows(page)).toBe(false);
   });
 });
@@ -135,14 +135,15 @@ test.describe("import into a folder", () => {
     expect(made.status()).toBe(201);
 
     await page.goto(`/course/${courseId}/folder/${folderId}`);
-    await page.getByRole("link", { name: "Import here" }).click();
+    if (onPhone(page)) await pickFromMore(page, "Week 1", "Import here");
+    else await page.getByRole("link", { name: "Import here" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Import" })).toBeVisible();
     await expect(page.getByLabel("Course", { exact: true })).toHaveValue(courseId);
-    const folders = page.getByRole("radiogroup", { name: "Folder" });
-    await expect(folders.getByRole("radio", { name: "Week 1" })).toBeChecked();
-    // Her folders are grouped by exam page; Unsorted is offered first, made when first used.
-    await expect(folders.locator(".folder-chip")).toHaveText(["Unsortednew", "Week 1", "New folder"]);
-    await expect(folders.getByText("Exam 1", { exact: true })).toBeVisible();
+    const folder = page.getByLabel("Folder", { exact: true });
+    await expect(folder.getByRole("option", { selected: true })).toHaveText("Week 1");
+    // Her folders are grouped by page; Unsorted is offered first, made when first used.
+    await expect(folder.getByRole("option")).toHaveText(["Unsorted", "Week 1", "New folder"]);
+    await expect(folder.locator('optgroup[label="Exam 1"] option')).toHaveText(["Week 1"]);
 
     await page.getByLabel("Paste JSON").fill(file("Week 1 - Set 2", ["Another invented stem.", "A third invented stem."]));
     await page.getByRole("button", { name: "Check file" }).click();
@@ -151,11 +152,10 @@ test.describe("import into a folder", () => {
     await expect(page.getByRole("link", { name: "Open Week 1" })).toHaveAttribute("href", `/course/${courseId}/folder/${folderId}`);
 
     await page.getByRole("button", { name: "Import another file" }).click();
-    await expect(folders.getByRole("radio", { name: "Unsorted new" })).toBeChecked();
-    await expect(folders.getByRole("radio", { name: "Week 1" })).not.toBeChecked();
+    await expect(folder.getByRole("option", { selected: true })).toHaveText("Unsorted");
     await page.goto(`/course/${courseId}/folder/${folderId}`);
     await expect(page.getByRole("list", { name: "Sets in Week 1" }).getByRole("link")).toHaveText([/^Week 1 - Set 1/, /^Week 1 - Set 2/]);
-    await expect(page.getByText("On Exam 1 · 2 sets · 3 questions")).toBeVisible();
+    await expect(folderRows(page, "Exam 1")).toHaveText([/^Week 10 of 3/]);
   });
 });
 
@@ -176,7 +176,7 @@ test.describe("admin import", () => {
     await page.getByLabel("Course code").fill(code);
     await page.getByLabel("Course name").fill("Foundations");
     await page.getByLabel("Semester").selectOption("2");
-    await page.getByRole("radiogroup", { name: "Folder" }).getByRole("radio", { name: "New folder" }).check();
+    await page.getByLabel("Folder", { exact: true }).selectOption({ label: "New folder" });
     await page.getByRole("textbox", { name: "New folder name" }).fill("Week 1");
     await page.getByRole("button", { name: "Check file" }).click();
     await page.getByRole("button", { name: "Import", exact: true }).click();

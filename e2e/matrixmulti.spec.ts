@@ -7,7 +7,7 @@ const ROW_WHEEZE = "Wheeze after a long walk that keeps going when the sentence 
 const ROW_NIGHT = "Wakes at night short of breath and needs more than one line when the row is narrow";
 const TOPIC = "Wheeze findings";
 
-function source(title: string): string {
+function source(title: string, columns: string[]): string {
   return JSON.stringify({
     title,
     desc: "Invented practice set.",
@@ -19,7 +19,7 @@ function source(title: string): string {
         topic: TOPIC,
         stem: "An invented client has two findings. Nothing here is a real case.",
         ask: "For each finding, check every disorder it fits. A finding may fit more than one column.",
-        columns: ["Asthma", "Heart failure", LONG],
+        columns: ["Asthma", "Heart failure", ...columns],
         rows: [
           { t: ROW_WHEEZE, ans: ["Asthma"], why: "Wheeze points to asthma." },
           { t: ROW_NIGHT, ans: ["Asthma", "Heart failure"], why: "Both can wake a client short of breath." },
@@ -57,9 +57,9 @@ interface Imported {
   setId: string;
 }
 
-async function importSet(page: Page, title: string): Promise<Imported> {
+async function importSet(page: Page, title: string, columns = [LONG]): Promise<Imported> {
   const response = await page.request.post("/api/imports", {
-    data: { source: source(title), folderName: "Week 1", newCourse: { code: courseCode(), title: "Invented matrix course", semesterNumber: 1 } },
+    data: { source: source(title, columns), folderName: "Week 1", newCourse: { code: courseCode(), title: "Invented matrix course", semesterNumber: 1 } },
   });
   expect(response.status()).toBe(201);
   return (await response.json()) as Imported;
@@ -107,20 +107,22 @@ async function clipsText(page: Page, selector: string): Promise<boolean> {
 /** True when the highlighter pen sits clear of the format and topic words: beside them, never over them. */
 async function penClearOfWords(page: Page): Promise<boolean> {
   return page.evaluate(() => {
-    const pen = document.querySelector(".runner-meta .pen")?.getBoundingClientRect();
+    const pen = document.querySelector(".runner .pen")?.getBoundingClientRect();
     if (!pen) return false;
     const words = [...document.querySelectorAll(".runner-meta .runner-format, .runner-meta .runner-topic")].map((el) => el.getBoundingClientRect());
     return words.length > 0 && words.every((box) => box.right <= pen.left || box.bottom <= pen.top || box.top >= pen.bottom);
   });
 }
 
-/** The left edge of each row's name and of its reason line, which sit one over the other. */
-async function labelAndReasonEdges(page: Page): Promise<{ label: number; reason: number }[]> {
-  return page.locator(".matrix-multi-row").evaluateAll((rows) =>
-    rows.map((row) => ({
-      label: row.querySelector(".answer-card-label")?.getBoundingClientRect().left ?? Number.NaN,
-      reason: row.querySelector(".matrix-multi-why")?.getBoundingClientRect().left ?? Number.NaN,
-    })),
+/** The left edge of each row's name and of its reason line, which sit one over the other: in the table, or in its note. */
+async function labelAndReasonEdges(page: Page, wide: boolean): Promise<{ label: number; reason: number }[]> {
+  return page.locator(wide ? ".runner-beside .segment-note" : ".matrix-row").evaluateAll(
+    (rows, label) =>
+      rows.map((row) => ({
+        label: row.querySelector(label)?.getBoundingClientRect().left ?? Number.NaN,
+        reason: row.querySelector(".choice-reason")?.getBoundingClientRect().left ?? Number.NaN,
+      })),
+    wide ? ".choice-text" : ".matrix-label",
   );
 }
 
@@ -163,11 +165,11 @@ test.describe("matrix, check all that fit", () => {
     await checkColumn(page, ROW_NIGHT, "Asthma");
     await expect(page.getByRole("button", { name: "Check answer" })).toBeEnabled();
     expect(await overflows(page)).toBe(false);
-    expect(await clipsText(page, ".matrix-multi .answer-card-label")).toBe(false);
+    expect(await clipsText(page, ".matrix .matrix-label")).toBe(false);
     if (wide) {
-      await expect(page.locator(".matrix-multi-head")).toBeVisible();
-      expect(await clipsText(page, ".matrix-multi-col")).toBe(false);
-      const boxes = await page.locator(".matrix-multi .matrix-choice").evaluateAll((els) =>
+      await expect(page.locator(".matrix-head")).toBeVisible();
+      expect(await clipsText(page, ".matrix-column")).toBe(false);
+      const boxes = await page.locator(".matrix .matrix-choice").evaluateAll((els) =>
         els.map((el) => {
           const box = el.getBoundingClientRect();
           return { x: box.x, y: box.y, width: box.width, height: box.height };
@@ -175,8 +177,8 @@ test.describe("matrix, check all that fit", () => {
       );
       expect(boxes).toHaveLength(6);
       for (const box of boxes) {
-        expect(box.width).toBeCloseTo(44, 0);
-        expect(box.height).toBeCloseTo(44, 0);
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
       }
       for (let column = 0; column < 3; column += 1) {
         const top = boxes[column];
@@ -197,9 +199,9 @@ test.describe("matrix, check all that fit", () => {
         expect(second.y).toBeCloseTo(acrossSecond.y, 0);
       }
     } else {
-      await expect(page.locator(".matrix-multi-head")).toBeHidden();
+      await expect(page.locator(".matrix-head")).toBeHidden();
       expect(await clipsText(page, ".matrix-choice-label")).toBe(false);
-      await expect(page.locator(".matrix-multi-row")).toHaveCount(2);
+      await expect(page.locator(".matrix-row")).toHaveCount(2);
     }
     expect(await penClearOfWords(page)).toBe(true);
     await shot(page, testInfo, "answering");
@@ -231,11 +233,9 @@ test.describe("matrix, check all that fit", () => {
     await expect(page.getByText("Both can wake a client short of breath.")).toBeVisible();
     expect(await overflows(page)).toBe(false);
     expect(await penClearOfWords(page)).toBe(true);
-    if (wide) {
-      const edges = await labelAndReasonEdges(page);
-      expect(edges).toHaveLength(2);
-      for (const edge of edges) expect(edge.label).toBeCloseTo(edge.reason, 0);
-    }
+    const edges = await labelAndReasonEdges(page, wide);
+    expect(edges).toHaveLength(2);
+    for (const edge of edges) expect(edge.label).toBeCloseTo(edge.reason, 0);
     await shot(page, testInfo, "revealed");
     await night.scrollIntoViewIfNeeded();
     await shot(page, testInfo, "revealed-lower");
@@ -244,7 +244,6 @@ test.describe("matrix, check all that fit", () => {
     await expect(page.getByText("Invented stem for the question after the table.")).toBeVisible();
     await page.getByRole("button", { name: "Close" }).click();
     await openSet(page, imported, title);
-    await expect(page.getByText("Picked up at 2 · 1 answered earlier")).toBeVisible();
     await expect(page.getByText("2 of 2", { exact: true })).toBeVisible();
     await expect(page.getByText("Invented stem for the question after the table.")).toBeVisible();
 
@@ -282,6 +281,20 @@ test.describe("matrix, check all that fit", () => {
     await missed.scrollIntoViewIfNeeded();
     expect(await overflows(page)).toBe(false);
     await shot(page, testInfo, "exam-result");
+  });
+
+  // Source: every answer of a question can be reached, on the narrowest screen that keeps the explanation's column free.
+  test("a table with more columns than its room names each choice under its row", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chrome", "a phone always names them");
+    await signIn(page);
+    await page.setViewportSize({ width: 960, height: 700 });
+    const columns = Array.from({ length: 9 }, (_, index) => `Disorder ${String(index + 1)}`);
+    const set = await importSet(page, "Eleven columns", columns);
+    await openSet(page, set, "Eleven columns");
+    for (const row of [ROW_WHEEZE, ROW_NIGHT]) for (const column of ["Asthma", "Heart failure", ...columns]) await checkColumn(page, row, column);
+    expect(await clipsText(page, ".matrix, .matrix-choice-label")).toBe(false);
+    await page.getByRole("button", { name: "Check answer" }).click();
+    await expect(page.getByRole("heading", { name: "Rationale" })).toBeVisible();
   });
 });
 

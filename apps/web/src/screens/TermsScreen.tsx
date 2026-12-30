@@ -5,13 +5,12 @@ import { folderLabel } from "../course/folders";
 import { useCourseVersion } from "../course/deletion";
 import { useCourse, useCourseNaming } from "../course/useCourse";
 import { Screen } from "../shell/Screen";
-import { ShellLink } from "../shell/ShellLink";
 
 export function TermsScreen({ courseId }: { courseId: string }) {
   const [terms, setTerms] = useState<CourseTerm[] | null>(null);
   // Her folders, so a folder name two exam pages share says which page.
   const { course } = useCourse(courseId);
-  const { words } = useCourseNaming(courseId, course);
+  const { title, words } = useCourseNaming(courseId, course);
   // A delete or an Undo changes which sets define terms.
   const version = useCourseVersion(courseId);
   const [error, setError] = useState<string | null>(null);
@@ -31,10 +30,7 @@ export function TermsScreen({ courseId }: { courseId: string }) {
   }, [courseId, version]);
 
   return (
-    <Screen title="Terms">
-      <ShellLink to={`/course/${courseId}`} className="text-action" current={false}>
-        {words.Container}
-      </ShellLink>
+    <Screen title="Terms" eyebrow={title ?? undefined} back={{ to: `/course/${courseId}`, label: title ?? words.Container }}>
       <p className="note">When a term is defined in more than one set, the newest set’s definition is the one shown here.</p>
       {error ? <p className="form-error">{error}</p> : null}
       {terms?.length === 0 ? (
@@ -46,7 +42,7 @@ export function TermsScreen({ courseId }: { courseId: string }) {
         <ul className="term-list">
           {terms.map((term) => (
             <li key={term.key} className="term-row">
-              <div className="course-card-title">{term.term}</div>
+              <div className="term-name">{term.term}</div>
               <p className="term-meaning">{term.meaning}</p>
               <div className="course-meta">
                 {course ? folderLabel(course, term.folderId, term.folderName) : term.folderName} · {term.setTitle}

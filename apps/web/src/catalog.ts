@@ -135,21 +135,28 @@ export function courseStanding(catalog: Catalog, id: string | null): CourseStand
   return [...courses, ...topics].some((course) => course.id === id) ? "theirs" : "not-theirs";
 }
 
-// Goes up on sign-out, so an answer asked for by the last account is dropped when it arrives.
-let signOuts = 0;
+// Goes up when the catalog is forgotten, so an answer asked for the last account is dropped when it arrives.
+let forgotten = 0;
+// Reads can overlap, as each saved change asks again: an answer older than the one on screen is dropped.
+let asked = 0;
+let shown = 0;
 
 /**
  * Reads the catalog from the server. After a failed load it is loading again while this asks, which
  * is what Try again does. A read that fails once the catalog is ready keeps the courses on screen.
  */
 export async function refreshCatalog(): Promise<void> {
-  const askedFor = signOuts;
+  const askedFor = forgotten;
+  asked += 1;
+  const read = asked;
   if (snapshot.status === "failed") publish({ status: "loading" });
   try {
     const record = await api<CatalogRecord>("/api/semesters");
-    if (askedFor === signOuts) publish(fromRecord(record));
+    if (askedFor !== forgotten || read < shown) return;
+    shown = read;
+    publish(fromRecord(record));
   } catch (caught) {
-    if (askedFor !== signOuts || snapshot.status === "ready") return;
+    if (askedFor !== forgotten || snapshot.status === "ready") return;
     publish({ status: "failed", message: caught instanceof ApiError ? caught.message : "Could not load your courses." });
   }
 }
@@ -168,9 +175,9 @@ export function retryCatalogWhenOnline(): () => void {
   };
 }
 
-/** Forgets the courses and topics on sign-out, so the next account on this device never sees them. */
+/** Forgets the courses and topics on sign-out, and when the admin views another account, so none show under another's name. */
 export function forgetCatalog(): void {
-  signOuts += 1;
+  forgotten += 1;
   publish({ status: "loading" });
 }
 

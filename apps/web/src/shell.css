@@ -68,7 +68,6 @@ body,
 }
 
 .shell-phone {
-  position: relative;
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -81,6 +80,31 @@ body,
   overflow: hidden;
 }
 
+/* Beside the sidebar: the bar that opens it where it is closed, then the outline and the page. */
+.shell-column {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-top {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: var(--safe-top) 16px 0;
+  border-bottom: 1px solid var(--separator);
+  background: var(--bg-sidebar);
+}
+
+.shell-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
 .shell-main {
   flex: 1;
   min-width: 0;
@@ -89,8 +113,43 @@ body,
   flex-direction: column;
 }
 
-.shell-phone .shell-main {
-  height: 100%;
+.screen-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The page's one next step, under its scrolling column and over the tab bar. */
+.bottom-bar {
+  padding: 10px 16px;
+  border-top: 1px solid var(--separator);
+  background: var(--bg);
+}
+
+.shell-wide .bottom-bar {
+  padding: 10px max(32px, calc((100% - var(--page-max)) / 2)) calc(10px + env(safe-area-inset-bottom));
+}
+
+.bottom-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bottom-bar .btn {
+  width: auto;
+}
+
+.shell-phone .bottom-bar .btn-primary:last-child {
+  white-space: normal;
+  flex: 1;
+  min-width: 0;
+}
+
+.shell-wide .bottom-bar .btn-primary:last-child {
+  margin-left: auto;
 }
 
 .screen {
@@ -99,124 +158,163 @@ body,
   overflow-y: auto;
 }
 
-.shell-phone .screen {
-  padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
-}
-
 .screen-body {
   box-sizing: border-box;
-  width: min(100%, var(--content-max-wide));
+  width: min(100%, var(--page-max));
   margin: 0 auto;
-  padding: calc(12px + var(--safe-top)) var(--gutter-phone) 32px;
+  padding: calc(14px + var(--safe-top)) var(--gutter-phone) 28px;
   display: flex;
   flex-direction: column;
   gap: var(--gap-section);
 }
 
 .shell-wide .screen-body {
-  padding: calc(28px + var(--safe-top)) var(--gutter-tablet) 48px;
+  width: 100%;
+  padding: 26px max(32px, calc((100% - var(--page-max)) / 2)) 36px;
 }
 
-.screen-body-narrow {
-  width: min(100%, var(--content-max));
+/* On a phone, a page opened from another: the way back and its actions stay as the page scrolls. */
+.screen-nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin: calc(-14px - var(--safe-top)) calc(-1 * var(--gutter-phone)) -18px;
+  padding: var(--safe-top) 8px 0;
+  background: var(--bg);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  align-self: flex-start;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--tint);
+  font: var(--text-callout);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.back-link:hover {
+  color: var(--tint-pressed);
+  text-decoration: none;
+}
+
+.back-link-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-wide .back-link {
+  margin: -14px 0 -20px -8px;
 }
 
 .screen-intro {
-  margin-bottom: -12px;
+  margin-bottom: -6px;
+}
+
+.eyebrow {
+  margin: 0 0 2px;
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
+  color: var(--text-2);
+}
+
+.screen-intro-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
 }
 
 .screen-title {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font: var(--text-large-title);
+  font: var(--text-title-1);
   letter-spacing: var(--tracking-tight);
   color: var(--text-1);
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
-/* A screen that holds things has its + at the title's right edge, level with the title's first line.
-   A course, topic or page also has a quiet "…" just to the left of that +; a folder has the "…" alone. */
-.screen-intro-action {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+.screen-lead {
+  margin: 4px 0 0;
+  font: var(--text-subhead);
+  color: var(--text-2);
 }
 
 .screen-actions {
   display: flex;
   flex-shrink: 0;
-  align-items: flex-start;
-  gap: 4px;
-  margin-top: calc((var(--lh-large-title) - 44px) / 2);
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
 }
 
-.screen-actions .add-button {
-  margin-top: 0;
+.screen-intro .screen-actions {
+  margin: -2px -8px -2px 0;
 }
 
-/* The card "…" is pinned to its card and hides until hover. In the title row it stays put and visible. */
-.screen-actions .card-more {
-  position: static;
-  opacity: 1;
-}
-
-.screen-intro-action .screen-title {
-  flex: 1;
-  min-width: 0;
-}
-
-.add-button {
+.screen-intro .btn {
+  width: auto;
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  margin-top: calc((var(--lh-large-title) - 44px) / 2);
+  margin: -5px 0;
+}
+
+/* The page's + and "…": tint, with no plate until pressed. */
+.add-button,
+.card-more {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: var(--radius-pill);
-  background: var(--tint-soft);
+  border-radius: 10px;
+  background: transparent;
   color: var(--tint);
   cursor: pointer;
-  transition:
-    background var(--dur-instant) var(--ease-standard),
-    transform var(--dur-instant) var(--ease-standard);
 }
 
 .add-button:hover,
-.add-button[aria-expanded="true"] {
-  background: var(--tint-soft-border);
-  color: var(--tint);
+.card-more:hover,
+.add-button[aria-expanded="true"],
+.card-more[aria-expanded="true"] {
+  background: var(--surface-pressed);
+  color: var(--tint-pressed);
 }
 
-.add-button:active {
-  transform: scale(0.96);
+/* A finger needs more than the icon's own size. */
+@media (pointer: coarse) {
+  .shell-phone .screen-nav .add-button,
+  .shell-phone .screen-nav .card-more {
+    height: 44px;
+  }
 }
 
-.semester {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.semester-label {
-  margin: 0;
-  padding: 0 4px;
-  font: var(--text-title-3);
-  color: var(--text-1);
-}
-
-/* What she archived by hand: last on Home, closed until she opens it. */
+/* What was archived by hand: last on Home, closed until it is opened. */
 .archived-summary {
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  margin: -10px 0;
+  margin: -12px 0;
+  padding: 0 4px;
   cursor: pointer;
   list-style: none;
-  color: var(--text-3);
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
+  color: var(--text-2);
 }
 
 .archived-summary::-webkit-details-marker {
@@ -224,7 +322,8 @@ body,
 }
 
 .archived-summary svg {
-  transition: transform 0.2s ease;
+  color: var(--text-3);
+  transition: transform var(--dur-quick) var(--ease-standard);
 }
 
 .archived[open] > .archived-summary svg {
@@ -236,20 +335,6 @@ body,
   flex-direction: column;
   gap: var(--gap-section);
   margin-top: 20px;
-}
-
-.course-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-stack);
-}
-
-.course-code {
-  font: var(--text-caption);
-  color: var(--text-3);
 }
 
 .empty-card {
@@ -299,22 +384,20 @@ body,
 .group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .group-header {
   margin: 0;
-  padding: 0 16px;
-  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-mono);
-  color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
+  padding: 0 4px;
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
+  color: var(--text-2);
 }
 
 .group-card {
   background: var(--surface);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card), inset 0 0 0 0.5px var(--separator);
+  box-shadow: var(--shadow-card);
   padding: 12px;
 }
 
@@ -327,60 +410,79 @@ body,
 
 .group-footer {
   margin: 0;
-  padding: 0 16px;
+  padding: 0 4px;
   font: var(--text-footnote);
-  color: var(--text-3);
+  color: var(--text-2);
   text-wrap: pretty;
+}
+
+/* A live line with nothing to say yet stays in the page, so it is read out when it fills, but takes no room. */
+.group-footer:empty {
+  margin-top: -8px;
 }
 
 .segments {
   display: flex;
-  padding: 2px;
-  gap: 2px;
-  border-radius: 9px;
-  background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 0.5px var(--separator);
+  flex-wrap: wrap;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--surface-pressed);
 }
 
-/* Segments share the width equally, but one grows to fit its label rather than wrap it, like iOS. */
+/* Segments share the width equally, but one grows to fit its label rather than wrap it, like iOS.
+   With larger text, those that do not fit go on a second line. */
 .segment {
   flex: 1;
-  min-height: 44px;
+  min-height: 34px;
   min-width: max-content;
-  padding: 0 8px;
+  padding: 0 10px;
   border: none;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-2);
   cursor: pointer;
-  font: var(--weight-medium) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
+  font: var(--weight-medium) 14px / 20px var(--font-ui);
   transition:
     background var(--dur-quick) var(--ease-standard),
     color var(--dur-quick) var(--ease-standard);
 }
 
+/* A phone zoomed in has no room to grow into, so there a label wraps. */
+@media (max-width: 359px) {
+  .segment {
+    min-width: 0;
+    padding: 4px 6px;
+  }
+}
+
+@media (pointer: coarse) {
+  .segment {
+    min-height: 40px;
+  }
+}
+
 .segment[aria-selected="true"] {
-  background: var(--surface-raised);
-  color: var(--text-1);
+  background: var(--surface);
+  color: var(--tint);
   box-shadow: var(--shadow-raised);
   font-weight: var(--weight-semibold);
 }
 
 .segment:disabled {
-  color: var(--text-4);
+  color: var(--text-3);
   cursor: default;
 }
 
-/* iOS-style on/off switch: the knob slides over a track that fills with the tint when on. */
+/* On/off: the knob slides over a track that fills with the tint when on. */
 .switch {
   appearance: none;
   position: relative;
   flex-shrink: 0;
-  width: 51px;
-  height: 31px;
+  width: 46px;
+  height: 28px;
   margin: 0;
   border-radius: var(--radius-pill);
-  background: var(--separator-strong);
+  background: var(--edge);
   cursor: pointer;
   transition: background var(--dur-quick) var(--ease-standard);
 }
@@ -388,15 +490,12 @@ body,
 .switch::before {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 27px;
-  height: 27px;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: var(--paper-0);
-  box-shadow:
-    0 3px 8px rgb(0 0 0 / 0.15),
-    0 1px 1px rgb(0 0 0 / 0.16);
+  background: var(--surface);
   transition: transform var(--dur-quick) var(--ease-standard);
 }
 
@@ -405,7 +504,8 @@ body,
 }
 
 .switch:checked::before {
-  transform: translateX(20px);
+  background: var(--text-on-tint);
+  transform: translateX(18px);
 }
 
 .text-action {
@@ -431,53 +531,90 @@ button.text-action {
   text-underline-offset: 2px;
 }
 
-/* A back link and the summary line under it read as one header: the link's 44px tap height is the
-   only space between them, not the screen's section gap as well. */
-.text-action + .note {
-  margin-top: calc(-1 * var(--gap-section));
-}
-
+/* Where you are is ink on a pressed plate: the tint is only for what you press or picked. */
 .tabbar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 20;
+  flex-shrink: 0;
   display: flex;
-  padding-bottom: env(safe-area-inset-bottom);
-  background: var(--material);
-  backdrop-filter: var(--blur-material);
-  border-top: 0.5px solid var(--separator-strong);
+  padding: 8px 12px env(safe-area-inset-bottom);
+  border-top: 1px solid var(--separator);
+  background: var(--bg);
 }
 
 .tab {
   flex: 1;
-  height: var(--tabbar-height);
+  min-height: 50px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 2px;
   text-decoration: none;
-  color: var(--text-3);
-  font: var(--weight-medium) 10px / 12px var(--font-ui);
+  color: var(--text-2);
+  font: var(--weight-medium) 11px / 14px var(--font-ui);
+}
+
+.tab-icon {
+  padding: 1px 18px;
+  border-radius: 13px;
 }
 
 .tab[aria-current="page"] {
-  color: var(--tint);
+  color: var(--text-1);
+  font-weight: var(--weight-bold);
+}
+
+.tab[aria-current="page"] .tab-icon {
+  background: var(--surface-pressed);
 }
 
 .tab:hover {
   text-decoration: none;
-  color: var(--text-3);
-}
-
-.tab[aria-current="page"]:hover {
-  color: var(--tint);
+  color: var(--text-1);
 }
 
 .tab:focus-visible {
   outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 8px 16px;
+  border: none;
+  background: none;
+  color: var(--text-1);
+  font: var(--weight-semibold) 16px / 20px var(--font-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.brand:hover {
+  color: var(--text-1);
+  text-decoration: none;
+}
+
+.shell-top .brand {
+  min-height: 44px;
+  padding: 0 8px;
+  margin-left: -8px;
+}
+
+.shell-top .brand > .icon {
+  color: var(--text-2);
+}
+
+.brand-mark {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: linear-gradient(#6C5BF0, #3A2AB0);
+  color: #FFFFFF;
+}
+
+.brand-mark svg {
+  display: block;
 }
 
 .sidebar {
@@ -487,77 +624,62 @@ button.text-action {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: calc(16px + var(--safe-top)) 12px 16px calc(12px + env(safe-area-inset-left));
+  padding: calc(14px + var(--safe-top)) 10px 16px calc(10px + env(safe-area-inset-left));
   background: var(--bg-sidebar);
-  border-right: 0.5px solid var(--separator-strong);
+  border-right: 1px solid var(--separator);
   overflow-y: auto;
-}
-
-.sidebar-title {
-  padding: 4px 10px 0;
-  font: var(--text-title-3);
-  color: var(--text-1);
 }
 
 .sidebar-nav,
 .sidebar-semester {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .sidebar-semester-label {
-  padding: 0 10px 4px;
-  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-mono);
+  padding: 18px 8px 4px;
+  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
   color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
 }
 
 .sidebar-empty {
-  padding: 4px 10px;
+  padding: 4px 8px;
   font: var(--text-footnote);
-  color: var(--text-4);
+  color: var(--text-3);
 }
 
 .side-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 6px 10px;
-  box-sizing: border-box;
-  border: none;
-  border-radius: 8px;
-  text-align: left;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 9px;
   text-decoration: none;
-  cursor: pointer;
-  background: transparent;
-  color: var(--text-1);
+  color: var(--text-2);
+  font: var(--weight-medium) 14px / 20px var(--font-ui);
 }
 
 .side-item-course {
-  padding-left: 12px;
+  gap: 8px;
+  min-height: 34px;
+  color: var(--text-1);
+  font-weight: var(--weight-regular);
 }
 
-.side-item svg {
-  color: var(--tint);
+.side-item:hover {
+  color: var(--text-1);
+  text-decoration: none;
 }
 
 .side-item[aria-current="page"] {
-  background: var(--tint);
-  color: var(--text-on-tint);
+  background: var(--surface-pressed);
+  color: var(--text-1);
 }
 
-.side-item[aria-current="page"] svg {
-  color: currentColor;
-}
-
-.side-item:hover,
-.side-item:active {
-  text-decoration: none;
+.side-item-course[aria-current="page"] {
+  font-weight: var(--weight-semibold);
 }
 
 .side-item-label {
@@ -566,46 +688,36 @@ button.text-action {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--weight-medium) var(--size-subhead) / var(--lh-subhead) var(--font-ui);
 }
 
-.side-course {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+.drawer-layer {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--overlay);
+  color: inherit;
 }
 
-.side-course-code {
-  font: var(--weight-semibold) var(--size-caption-2) / var(--lh-caption-2) var(--font-mono);
-  color: var(--text-3);
-  letter-spacing: 0.02em;
+.drawer-layer::backdrop {
+  background: none;
 }
 
-.side-item[aria-current="page"] .side-course-code {
-  color: currentColor;
-  opacity: 0.8;
-}
-
-.side-badge {
-  font: var(--weight-medium) var(--size-footnote) / 1 var(--font-mono);
-  color: var(--text-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.side-item[aria-current="page"] .side-badge {
-  color: currentColor;
+.drawer {
+  width: max-content;
+  height: 100%;
+  box-shadow: var(--shadow-popover);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .side-item:hover {
+  .side-item:hover,
+  .outline-row:hover,
+  .outline-folder:hover {
     background: var(--surface-pressed);
-  }
-
-  .side-item[aria-current="page"]:hover {
-    background: var(--tint);
-    color: var(--text-on-tint);
   }
 }
 

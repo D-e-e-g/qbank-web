@@ -6,7 +6,7 @@ const JOB = "6a1f0b8e-2c4d-4e6f-8a0b-1c2d3e4f5a6b";
 
 describe("matchDetail", () => {
   it("opens a twin job's page under its course", () => {
-    expect(matchDetail(`/course/${COURSE}/twins/${JOB}`)).toEqual({ courseId: COURSE, label: "Exam twins", width: "reading", kind: "twins", jobId: JOB });
+    expect(matchDetail(`/course/${COURSE}/twins/${JOB}`)).toEqual({ courseId: COURSE, label: "Exam twins", kind: "twins", jobId: JOB });
     expect(matchDetail(`/course/${COURSE}/twins/${JOB}/`)).toMatchObject({ kind: "twins", jobId: JOB });
   });
 
@@ -17,7 +17,7 @@ describe("matchDetail", () => {
   });
 
   it("opens a course's Recently deleted", () => {
-    expect(matchDetail(`/course/${COURSE}/deleted`)).toEqual({ courseId: COURSE, label: "Recently deleted", width: "reading", kind: "deleted" });
+    expect(matchDetail(`/course/${COURSE}/deleted`)).toEqual({ courseId: COURSE, label: "Recently deleted", kind: "deleted" });
     expect(matchDetail(`/course/${COURSE}/deleted/${JOB}`)).toBeNull();
   });
 

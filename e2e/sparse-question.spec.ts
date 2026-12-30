@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { openFolder } from "./course-page";
 import { expect, test } from "./fixtures";
 import { signIn } from "./sign-in";
 
@@ -46,11 +47,11 @@ test.describe("a question with no stem, rationale or takeaway", () => {
     await archiveCourses(page);
   });
 
-  test("shows its two options and no empty section, in practice and in the results", async ({ page }) => {
+  test("shows its two options and no empty section, in practice and in the results", async ({ page }, testInfo) => {
     await signIn(page);
     const courseId = await importSparseSet(page);
     await page.goto(`/course/${courseId}`);
-    await page.getByRole("link", { name: /^Week 1 / }).click();
+    await openFolder(page, "Week 1");
     await page.getByRole("link", { name: "Sparse practice" }).click();
 
     await expect(page.locator(".runner-ask")).toHaveText("Which position helps breathing?");
@@ -60,9 +61,10 @@ test.describe("a question with no stem, rationale or takeaway", () => {
     await page.locator(".choice").filter({ hasText: RIGHT }).click();
     await page.getByRole("button", { name: "Check answer" }).click();
     await expect(page.locator(".feedback-label")).toHaveText("Correct");
-    await expect(page.locator(".runner-feedback")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Rationale" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Key takeaway" })).toHaveCount(0);
+    // A wide screen tells the answers beside the question; a phone tells them in place, and has nothing to add.
+    const wide = testInfo.project.name === "desktop-chrome";
+    await expect(page.locator(".runner-beside").getByRole("heading")).toHaveText(wide ? ["Answers"] : []);
+    await expect(page.locator(".runner-beside")).toHaveCount(wide ? 1 : 0);
 
     await page.getByRole("button", { name: "See results" }).click();
     await page.locator("summary", { hasText: "Single answer" }).click();

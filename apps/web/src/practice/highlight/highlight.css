@@ -2,17 +2,17 @@
 
 .hl-yellow {
   --hl: var(--highlight);
-  --hl-text: var(--highlight-text);
+  --hl-text: var(--text-1);
 }
 
 .hl-blue {
   --hl: var(--highlight-blue);
-  --hl-text: var(--highlight-blue-text);
+  --hl-text: var(--text-1);
 }
 
 .hl-pink {
   --hl: var(--highlight-pink);
-  --hl-text: var(--highlight-pink-text);
+  --hl-text: var(--text-1);
 }
 
 /* Markable text wraps plainly. Balanced wrapping (text-wrap: pretty) breaks the lines again once
@@ -133,6 +133,11 @@ mark.hl ::selection {
   cursor: pointer;
 }
 
+/* In a header the pen has the bar's height, so nothing needs pulling in. */
+.runner-trailing .pen {
+  margin: 0;
+}
+
 .pen::before {
   content: "";
   position: absolute;
@@ -152,13 +157,13 @@ mark.hl ::selection {
 
 .pen-erasing::before {
   background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--separator-strong);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
 }
 
 .pen:focus-visible,
 .pen-dot:focus-visible,
 .pen-clear:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--tint);
   outline-offset: 2px;
 }
 
@@ -175,7 +180,7 @@ mark.hl ::selection {
   padding: 9px 10px;
   border-radius: 16px;
   background: var(--surface-raised);
-  box-shadow: var(--shadow-popover), inset 0 0 0 0.5px var(--separator-strong);
+  box-shadow: var(--shadow-popover);
   white-space: nowrap;
 }
 
@@ -191,7 +196,7 @@ mark.hl ::selection {
   background: var(--hl);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hl-text) 14%, transparent);
   color: color-mix(in srgb, var(--hl-text) 62%, transparent);
-  font: var(--weight-semibold) 12px / 1 var(--font-mono);
+  font: var(--weight-semibold) 12px / 1 var(--font-ui);
   cursor: pointer;
 }
 
@@ -205,13 +210,13 @@ mark.hl ::selection {
 /* The eraser sits with the colors as a plain dot. */
 .pen-eraser {
   background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--separator-strong);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
   color: var(--text-1);
 }
 
 .pen-eraser.pen-dot-current {
   box-shadow:
-    inset 0 0 0 1px var(--separator-strong),
+    inset 0 0 0 1.5px var(--edge),
     0 0 0 2px var(--surface-raised),
     0 0 0 4px var(--text-1);
 }
@@ -223,7 +228,7 @@ mark.hl ::selection {
   margin-left: 2px;
   padding: 0 6px 0 12px;
   border: 0;
-  border-left: 0.5px solid var(--separator-strong);
+  border-left: 1px solid var(--separator-strong);
   background: transparent;
   color: var(--tint);
   font: var(--weight-semibold) var(--size-subhead) / var(--lh-subhead) var(--font-ui);

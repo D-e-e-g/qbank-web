@@ -1,7 +1,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "./api";
 import type { components } from "./api-schema";
-import { refreshCatalog } from "./catalog";
+import { forgetCatalog, refreshCatalog } from "./catalog";
+import { forgetCourse } from "./course/store";
 
 export type Student = components["schemas"]["Student"];
 
@@ -44,7 +45,11 @@ export function useStudents(enabled: boolean): StudentList | null {
 
 /** Points the admin's frozen view, the temporary password, and Repair at another student. */
 export async function pickStudent(studentId: string): Promise<void> {
-  publish(await api<StudentList>("/api/admin/students/viewing", { method: "PUT", json: { studentId } }));
+  const next = await api<StudentList>("/api/admin/students/viewing", { method: "PUT", json: { studentId } });
+  // Before the new name shows: the next read may be slow or fail, and the last account's progress must not stand under it.
+  forgetCatalog();
+  forgetCourse();
+  publish(next);
   await refreshCatalog();
 }
 

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { openFolder } from "./course-page";
 import { expect, test } from "./fixtures";
 import { signIn } from "./sign-in";
 
@@ -59,8 +60,11 @@ async function expectTitles(page: Page): Promise<void> {
   await expect(page.locator(".result-question")).toHaveCount(QUESTIONS.length);
   for (const { id } of QUESTIONS) await expect(page.getByText(id)).toHaveCount(0);
   const titles = page.locator(".result-question .question-title");
-  expect((await titles.allTextContents()).sort()).toEqual([...TITLES].sort());
-  // On a phone the mark goes under the title, which keeps most of the row; a wide screen has room for both.
+  // The questions come in a shuffled order, and each row counts its place in it.
+  const shown = await titles.allTextContents();
+  expect(shown.map((title) => title.split(".")[0])).toEqual(["1", "2", "3"]);
+  expect(shown.map((title) => title.replace(/^\d\. /, "")).sort()).toEqual([...TITLES].sort());
+  // The result mark and the chevron leave the title most of the row.
   const row = page.locator(".result-question summary").first();
   const share = (await row.locator(".result-question-copy").evaluate((node) => node.clientWidth)) / (await row.evaluate((node) => node.clientWidth));
   expect(share).toBeGreaterThan(0.7);
@@ -76,7 +80,7 @@ test.describe("a written question with no topic", () => {
     const courseId = await importWrittenSet(page);
 
     await page.goto(`/course/${courseId}`);
-    await page.getByRole("link", { name: /^Week 1 / }).click();
+    await openFolder(page, "Week 1");
     await page.getByRole("link", { name: "Written sleep" }).click();
     for (const index of QUESTIONS.keys()) {
       await page.getByRole("radio", { name: RIGHT }).click();

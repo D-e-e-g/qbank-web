@@ -12,11 +12,16 @@ them a hot spot question, and show how Qbank scores and explains an answer.
 - **Practice sets in folders.** She imports a question file into a folder of
   its course (Unsorted unless she picks one), and arranges the folders herself:
   rename them, move sets between them, put them in her own order, and gather
-  the ones an exam covers on a page (Exam 1 over Weeks 1-3), with the exams
-  she took over them. A page can carry a badge, Exam, Concept, or Study, that
-  says what it is for. Courses, topics, pages, sets, folders, and past exams
-  can be deleted after a warning naming everything that goes (a page goes
-  alone, and its folders stay), and Undo brings them back for 30 days.
+  the ones an exam covers on a page, a heading over them in the course (Exam 1
+  over Weeks 1-3). Start exam on the heading opens Exam setup with those
+  folders ticked, and her past exams are listed there. A page can carry a
+  badge, Exam, Concept, or Study, that says what it is for. Courses, topics,
+  pages, sets, folders, and past exams can be deleted after a warning naming
+  everything that goes (a page goes alone, and its folders stay), and Undo
+  brings them back for 30 days.
+- **Picking up again.** Continue, on Home and in a course, opens a set at its
+  next unanswered question, and in a wide window the explanation opens beside
+  the question.
 - **Ten NCLEX question formats.** Single answer, priority, select all that
   apply, highlight, ordering, matching, matrix, a matrix where one row can
   fit more than one column, drop-down, and hot spot (mark the right places
@@ -47,12 +52,12 @@ them a hot spot question, and show how Qbank scores and explains an answer.
   everything in it for good.
 
 <p align="center">
-  <img src="e2e/screenshots/desktop-light.png" alt="Home on a Mac, in light mode: courses by semester, with the sidebar" width="49%">
+  <img src="e2e/screenshots/desktop-light.png" alt="Home on a Mac, in light mode: the set to pick up again, then courses by semester, with the sidebar" width="49%">
   <img src="e2e/screenshots/desktop-dark.png" alt="A practice question on a Mac, in dark mode, after checking the answer" width="49%">
 </p>
 <p align="center">
   <img src="e2e/screenshots/iphone-light.png" alt="A practice question with a table of readings on an iPhone, in light mode" width="32%">
-  <img src="e2e/screenshots/iphone-dark.png" alt="A course on an iPhone, in dark mode: Exam, Review, and Terms, then its exam page Exam 1 and its other folders, Weeks 4 to 7, with their progress" width="32%">
+  <img src="e2e/screenshots/iphone-dark.png" alt="A course on an iPhone, in dark mode: Exam, Review, and Terms, then its folders under each exam, one of them open on its sets" width="32%">
   <img src="e2e/screenshots/iphone-settings-dark.png" alt="Settings on an iPhone, in dark mode" width="32%">
 </p>
 <p align="center"><sub>A local copy with invented sample questions.</sub></p>

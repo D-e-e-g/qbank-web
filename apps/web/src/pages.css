@@ -1,0 +1,1015 @@
+/* The pages built on a course's groups: its outline, its overview, its folders and sets, and Home.
+   Green, amber and red are only for how a check came out; the tint only for what can be pressed. */
+
+/* ---- how a check came out ---- */
+
+.mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.mark-large {
+  width: 28px;
+  height: 28px;
+}
+
+.mark-correct {
+  background: var(--correct-mark);
+  color: var(--on-correct);
+}
+
+.mark-partial {
+  background: var(--partial-mark);
+  color: var(--on-partial);
+}
+
+.mark-incorrect {
+  background: var(--wrong-mark);
+  color: var(--on-wrong);
+}
+
+.mark-none {
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+
+/* A guess is not a result, so it has no result's color. */
+.mark-guess {
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--text-2);
+}
+
+.result-bar {
+  display: flex;
+  height: 6px;
+  min-width: 40px;
+  border-radius: 3px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.result-bar-right {
+  background: var(--correct-mark);
+}
+
+.result-bar-answered {
+  background: var(--answered);
+}
+
+.ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--ring);
+  height: var(--ring);
+}
+
+.ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+}
+
+.ring-track {
+  stroke: var(--track);
+}
+
+/* The track is the color of a highlighted row, so there it takes the next step up. */
+.side-item[aria-current="page"],
+.outline-folder[aria-current="page"],
+.outline-folder:hover,
+.side-item:hover,
+.link-row:hover,
+.fold-head:hover {
+  --track: var(--separator-strong);
+}
+
+.ring-answered {
+  stroke: var(--answered);
+}
+
+.ring-right {
+  stroke: var(--correct-mark);
+}
+
+.ring-percent {
+  position: absolute;
+  font: var(--weight-bold) 24px / 1 var(--font-ui);
+}
+
+.ring-percent small {
+  font: var(--weight-semibold) 13px / 1 var(--font-ui);
+}
+
+/* One step per question, in order. Height tells the result; color repeats it. */
+.strip {
+  display: flex;
+  align-items: flex-end;
+  /* At most a third of a step's share of the width, so every step fits however many there are. */
+  gap: min(var(--strip-gap, 3px), 100% / (3 * var(--strip-count, 1)));
+  height: 10px;
+}
+
+.strip-step {
+  flex: 1;
+  min-width: 0;
+  max-width: 20px;
+  height: 3px;
+  border-radius: 1.5px;
+  background: var(--edge);
+}
+
+.strip-right {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--correct-mark);
+}
+
+.strip-partial {
+  height: 6px;
+  border-radius: 2px;
+  background: var(--partial-mark);
+}
+
+.strip-missed {
+  background: var(--wrong-mark);
+}
+
+/* A timed exam says only that a question was answered. */
+.strip-answered {
+  height: 6px;
+  border-radius: 2px;
+  background: var(--answered);
+}
+
+.strip-now {
+  flex-shrink: 0;
+  min-width: 3px;
+  outline: 1.5px solid var(--text-1);
+  outline-offset: 1.5px;
+}
+
+/* Where the set is: a full-height tick until that question has a result to show. */
+.strip-now.strip-todo {
+  flex: none;
+  width: 3px;
+  height: 10px;
+  outline: none;
+  background: var(--text-1);
+}
+
+/* ---- rows ---- */
+
+/* A row whose name is a link over the whole of it, so a "…" can sit in the row beside it. */
+.link-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 0 14px;
+}
+
+.link-row-link {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.link-row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.link-row-link:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.link-row-link:focus-visible {
+  outline: none;
+}
+
+.link-row-link:focus-visible::after {
+  outline: 2px solid var(--tint);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+/* The "…" of a row or a group heading: quiet, since a row has one and there are many rows. */
+.link-row .card-more,
+.group-heading .card-more,
+.fold .card-more {
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+.link-row .card-more,
+.fold .card-more {
+  position: relative;
+  color: var(--text-3);
+}
+
+.link-row .card-more .icon,
+.group-heading .card-more .icon,
+.fold .card-more .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* A finger's target around the small "…", without moving anything beside it. */
+.link-row .card-more::before,
+.group-heading .card-more::before,
+.fold .card-more::before {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+
+.group-heading .card-more {
+  position: relative;
+}
+
+.link-row .set-go,
+.link-row .list-chevron {
+  position: relative;
+  pointer-events: none;
+}
+
+.link-row .set-go {
+  margin-left: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link-row:hover {
+    background: var(--surface-pressed);
+  }
+
+  .link-row .card-more {
+    opacity: 0;
+  }
+
+  .link-row:hover .card-more,
+  .link-row:focus-within .card-more,
+  .link-row .card-more[aria-expanded="true"] {
+    opacity: 1;
+  }
+}
+
+/* How much of a folder or a course is answered, at the right edge of its row. */
+.amount {
+  flex: none;
+  width: 86px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+@media (max-width: 359px) {
+  .fold-head .amount {
+    width: 56px;
+  }
+}
+
+.amount-text {
+  font: var(--text-caption);
+  color: var(--text-2);
+  text-align: right;
+}
+
+.amount .result-bar {
+  width: 100%;
+}
+
+.review-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 2px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text-2);
+  font: var(--weight-medium) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
+}
+
+.review-pill .icon {
+  flex-shrink: 0;
+}
+
+/* ---- Home ---- */
+
+.course-row-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.course-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.course-row-title {
+  font: var(--weight-medium) 16px / 21px var(--font-ui);
+  overflow-wrap: anywhere;
+}
+
+.course-row .amount {
+  grid-area: 1 / 2 / 3 / 3;
+  width: 112px;
+}
+
+.course-row-review:empty {
+  display: none;
+}
+
+.course-row-review {
+  margin-top: 5px;
+}
+
+.shell-wide .course-row-link {
+  grid-template-columns: minmax(0, 1fr) 112px auto;
+}
+
+.shell-wide .course-row .amount {
+  grid-area: 1 / 3;
+  width: 120px;
+}
+
+.shell-wide .course-row-review {
+  margin: 0;
+}
+
+.pick-up {
+  display: grid;
+  gap: 12px 14px;
+  align-items: center;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.shell-wide .pick-up {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.pick-up-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pick-up-label {
+  margin: 0;
+  font: var(--weight-semibold) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
+  color: var(--text-2);
+}
+
+.pick-up-title {
+  margin-top: 2px;
+  font: var(--text-headline);
+  overflow-wrap: anywhere;
+}
+
+.pick-up-place {
+  font: var(--text-footnote);
+  color: var(--text-2);
+}
+
+.pick-up-hero {
+  background: var(--hero);
+  box-shadow: none;
+}
+
+.pick-up-hero,
+.pick-up-hero .pick-up-label,
+.pick-up-hero .pick-up-place {
+  color: var(--on-hero);
+}
+
+.pick-up-hero .btn {
+  background: var(--hero-button);
+  color: var(--on-hero-button);
+}
+
+.pick-up-hero .btn:focus-visible {
+  outline-color: var(--on-hero);
+}
+
+.shell-wide .pick-up .btn {
+  width: auto;
+}
+
+/* ---- a course's groups ---- */
+
+.group-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+/* With larger text the actions go under the name before it breaks inside its words. */
+.group-heading-title {
+  flex: 1 1 8em;
+  min-width: 0;
+  margin: 0;
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
+}
+
+.group-fold {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  padding: 5px 4px 5px 0;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.group-fold > .icon,
+.fold-head > .icon {
+  flex-shrink: 0;
+  color: var(--text-3);
+  transition: transform var(--dur-quick) var(--ease-standard);
+}
+
+.group-fold > .icon {
+  margin-top: 2px;
+}
+
+.group-fold[aria-expanded="true"] > .icon,
+.fold-head[aria-expanded="true"] > .icon {
+  transform: rotate(90deg);
+}
+
+.group-fold-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.group-count {
+  font-weight: var(--weight-regular);
+}
+
+.group-badge {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text-2);
+  font: var(--weight-medium) var(--size-caption-1) / var(--lh-caption-1) var(--font-ui);
+}
+
+.group-link {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: var(--tint);
+  font: var(--weight-medium) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.group-link::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+
+.group-link:hover {
+  background: var(--surface-pressed);
+  color: var(--tint-pressed);
+  text-decoration: none;
+}
+
+.group-heading .group-link + .card-more {
+  margin-left: -6px;
+}
+
+.group-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 8px 10px 14px;
+  font: var(--text-footnote);
+  color: var(--text-2);
+}
+
+.primer-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.primer-host {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--text-footnote);
+  color: var(--text-2);
+}
+
+/* ---- the outline ---- */
+
+.outline {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: var(--outline-width);
+  padding: 18px 12px 24px;
+  border-right: 1px solid var(--separator);
+  overflow-y: auto;
+}
+
+.outline-head {
+  padding: 2px 8px 14px;
+}
+
+.outline-title {
+  margin: 0;
+  font: var(--text-title-2);
+  overflow-wrap: anywhere;
+}
+
+.outline-pages,
+.outline-folders {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outline-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 9px;
+  color: var(--text-1);
+  font: var(--weight-medium) 14px / 20px var(--font-ui);
+  text-decoration: none;
+}
+
+.outline-row .icon {
+  color: var(--text-2);
+}
+
+.outline-primer {
+  padding-block: 6px;
+}
+
+.outline-row:hover,
+.outline-folder:hover {
+  color: var(--text-1);
+  text-decoration: none;
+}
+
+.outline-row[aria-current="page"],
+.outline-folder[aria-current="page"] {
+  background: var(--surface-pressed);
+}
+
+.outline-group {
+  margin-top: 12px;
+}
+
+.outline .group-heading {
+  gap: 4px;
+  padding: 0 4px 0 8px;
+}
+
+.outline .group-heading-title {
+  font-size: 12px;
+}
+
+.outline .group-empty {
+  padding: 4px 4px 4px 8px;
+}
+
+.outline-folder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 8px;
+  align-items: baseline;
+  padding: 8px;
+  border-radius: 9px;
+  color: var(--text-1);
+  text-decoration: none;
+}
+
+.outline-folder-name {
+  font: var(--weight-medium) 14px / 20px var(--font-ui);
+  overflow-wrap: anywhere;
+}
+
+.outline-folder[aria-current="page"] .outline-folder-name {
+  font-weight: var(--weight-semibold);
+}
+
+.outline-folder-count {
+  font: var(--text-caption);
+  color: var(--text-2);
+}
+
+.outline-folder .result-bar {
+  grid-column: 1 / -1;
+  height: 4px;
+}
+
+/* ---- the overview ---- */
+
+.overview {
+  display: grid;
+  gap: 12px;
+}
+
+.overview-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+  padding: 18px 22px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.overview-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0;
+}
+
+.overview-figures dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--weight-medium) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
+  color: var(--text-2);
+}
+
+.overview-figures dd {
+  margin: 0;
+  font: var(--weight-bold) 26px / 32px var(--font-ui);
+}
+
+.overview-figures small {
+  font: var(--weight-medium) 14px / 20px var(--font-ui);
+  color: var(--text-2);
+}
+
+.right-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--correct-mark);
+}
+
+.overview-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.overview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text-1);
+  text-decoration: none;
+}
+
+.overview-card:hover {
+  background: var(--surface-pressed);
+  color: var(--text-1);
+  text-decoration: none;
+}
+
+.overview-card-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font: var(--weight-semibold) var(--size-footnote) / var(--lh-footnote) var(--font-ui);
+  color: var(--text-2);
+}
+
+.overview-card-title {
+  font: var(--text-headline);
+}
+
+.overview-card-detail {
+  font: var(--text-footnote);
+  color: var(--text-2);
+}
+
+/* ---- a course on a phone ---- */
+
+.course-progress p {
+  margin: 7px 0 0;
+  font: var(--text-footnote);
+  color: var(--text-2);
+}
+
+.course-links {
+  display: flex;
+  margin-top: -8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.course-link {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 6px;
+  min-height: 46px;
+  padding: 4px;
+  color: var(--text-1);
+  font: var(--weight-medium) 14px / 20px var(--font-ui);
+  text-decoration: none;
+}
+
+.course-link + .course-link {
+  border-left: 1px solid var(--separator);
+}
+
+.course-link:hover {
+  color: var(--text-1);
+  text-decoration: none;
+}
+
+.course-link .icon {
+  color: var(--text-2);
+}
+
+.course-link-amount {
+  font: var(--text-footnote);
+  color: var(--text-2);
+}
+
+.phone-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.phone-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.phone-group .group-heading,
+.phone-groups [data-group] {
+  scroll-margin-top: calc(48px + var(--safe-top));
+}
+
+.phone-group .group-heading {
+  padding-left: 4px;
+}
+
+.phone-group .list-group > * + * {
+  border-top: 1px solid var(--separator);
+}
+
+.primer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 6px 14px 6px 10px;
+  color: var(--text-1);
+  font: var(--weight-medium) 16px / 21px var(--font-ui);
+  text-decoration: none;
+}
+
+.primer-row .icon {
+  color: var(--text-2);
+}
+
+.fold {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.fold > .card-more {
+  margin-right: 8px;
+}
+
+.fold-head {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 14px 8px 10px;
+  border: none;
+  background: none;
+  color: var(--text-1);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fold-head:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+.fold-name {
+  flex: 1;
+  min-width: 0;
+  font: var(--weight-medium) 16px / 21px var(--font-ui);
+  overflow-wrap: anywhere;
+}
+
+.fold-open .fold-name {
+  font-weight: var(--weight-semibold);
+}
+
+.fold > .folder-sets {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--separator);
+  background: var(--bg-sidebar);
+}
+
+/* ---- sets ---- */
+
+.set-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.set-item + .set-item {
+  border-top: 1px solid var(--separator);
+}
+
+.set-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+}
+
+.set-title {
+  font: var(--weight-medium) 16px / 21px var(--font-ui);
+  color: var(--text-1);
+  overflow-wrap: anywhere;
+}
+
+.set-copy .strip,
+.set-copy .result-bar {
+  width: 100%;
+  max-width: 250px;
+  margin: 7px 0 5px;
+}
+
+/* A bar takes the strip's height, so sets of either kind line up. */
+.set-copy .result-bar {
+  margin: 9px 0 7px;
+}
+
+.folder-sets .link-row,
+.folder-sets .list-row-extra {
+  padding-left: 34px;
+}
+
+.folder-sets .list-row-extra {
+  padding-bottom: 12px;
+}
+
+/* Room for a set's line beside Continue on a phone 390px wide. */
+.fold .link-row {
+  gap: 0;
+  padding-right: 10px;
+}
+
+.fold .link-row .card-more {
+  width: 24px;
+}
+
+.fold .link-row .btn-small {
+  padding: 0 11px;
+}
+
+.fold .link-row .set-go {
+  margin-left: 2px;
+}
+
+.link-row-pick {
+  gap: 12px;
+  cursor: pointer;
+}
+
+.link-row-pick .set-copy {
+  padding: 10px 0;
+}
+
+.folder-said,
+.folder-bank {
+  margin: 0;
+  padding: 10px 14px 10px 34px;
+  font: var(--text-footnote);
+  color: var(--text-2);
+}
+
+.folder-sets .form-error {
+  color: var(--wrong);
+}
+
+.folder-bank {
+  border-top: 1px solid var(--separator);
+}
+
+.folder-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px 14px 34px;
+  font: var(--text-footnote);
+  color: var(--text-2);
+}
+
+.folder-empty p {
+  margin: 0;
+}
+
+/* A folder with the page to itself. */
+.folder-sets-page {
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.folder-sets-page .link-row,
+.folder-sets-page .list-row-extra,
+.folder-sets-page .folder-said,
+.folder-sets-page .folder-bank,
+.folder-sets-page .folder-empty {
+  padding-inline: 18px;
+}
+
+.folder-sets-page .set-copy {
+  padding: 6px 0;
+}
+
+.folder-sets-page .set-title {
+  font-size: 17px;
+  line-height: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group-fold > .icon,
+  .fold-head > .icon {
+    transition: none;
+  }
+}

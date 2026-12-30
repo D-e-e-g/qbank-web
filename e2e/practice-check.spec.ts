@@ -1,4 +1,5 @@
 import type { Locator, Page, Request } from "@playwright/test";
+import { openFolder } from "./course-page";
 import { expect, test } from "./fixtures";
 import { signIn } from "./sign-in";
 
@@ -51,7 +52,7 @@ async function archiveCourses(page: Page): Promise<void> {
   }
 }
 
-/** The choice with this text. By its text, not its name: once checked, the name also carries the mark and the reason. */
+/** The choice with this text. By its text, not its name: once checked, the name also says how it came out, and on a phone why. */
 function choice(page: Page, text: string): Locator {
   return page.locator(".choice").filter({ has: page.locator(".choice-text", { hasText: new RegExp(`^${text}$`) }) });
 }
@@ -79,7 +80,7 @@ test.describe("a practice answer being checked", () => {
     const posted = postedAnswers(page);
     const courseId = await importSet(page, "Checking practice", [single("Q1", "Checking topic 1"), single("Q2", "Checking topic 2")]);
     await page.goto(`/course/${courseId}`);
-    await page.getByRole("link", { name: /^Week 1 / }).click();
+    await openFolder(page, "Week 1");
     await page.getByRole("link", { name: "Checking practice" }).click();
     await expect(page.getByText("1 of 2", { exact: true })).toBeVisible();
 

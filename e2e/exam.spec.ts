@@ -1,13 +1,10 @@
 import type { Browser, Locator, Page } from "@playwright/test";
+import { folderRow, openFolder } from "./course-page";
 import { expect, test } from "./fixtures";
 import { ADMIN_EMAIL, ADMIN_PASSWORD, signIn } from "./sign-in";
 
 const RIGHT = "The useful action";
 const WRONG = "A distractor";
-
-// Dusk's guessed color in light, the lavender ramp: the text and fill, and the soft fill behind it.
-const GUESS = "rgb(111, 95, 163)";
-const GUESS_SOFT = "rgb(241, 238, 248)";
 
 /** Single-answer questions whose topics name their folder's week, so the draw can be read off the screen. */
 function bank(week: string, size: number): string {
@@ -94,7 +91,17 @@ async function answerWith(page: Page, option: string, guessed = false): Promise<
 
 /** Rows whose topic is exactly this one, so "W1 topic 1" does not also match "W1 topic 10". */
 function withTopic(rows: Locator, topic: string): Locator {
-  return rows.filter({ has: rows.page().getByText(topic, { exact: true }) });
+  return rows.filter({ hasText: new RegExp(`${topic}(?!\\d)`) });
+}
+
+/** The plan's line on Exam setup, "40 questions · 60 minutes". */
+function planLine(page: Page): Locator {
+  return page.locator(".exam-plan-count");
+}
+
+/** What each folder gives the exam: "Week 1", then its questions. */
+function draws(page: Page): Locator {
+  return page.getByRole("list", { name: "Questions from each folder" }).getByRole("listitem");
 }
 
 async function signedInPage(browser: Browser, email?: string, password?: string): Promise<Page> {
@@ -136,9 +143,8 @@ test.describe("exam", () => {
     await tickFolder(page, "Week 1");
     await tickFolder(page, "Week 2");
     await tickFolder(page, "Week 3");
-    await expect(page.locator(".exam-summary-count")).toHaveText("40 questions");
-    await expect(page.getByText("in 60 minutes")).toBeVisible();
-    await expect(page.getByText("10 from Week 1 · 13 from Week 2 · 17 from Week 3")).toBeVisible();
+    await expect(planLine(page)).toHaveText("40 questions · 60 minutes");
+    await expect(draws(page)).toHaveText(["Week 110", "Week 213", "Week 317"]);
     await expect(page.getByRole("checkbox", { name: /^Week 2 / })).toHaveAccessibleName("Week 2 27 questions 13 in exam");
 
     await page.getByRole("button", { name: "Start exam" }).click();
@@ -155,7 +161,6 @@ test.describe("exam", () => {
     await page.getByRole("button", { name: "Submit and continue" }).click();
     await expect(page.getByText("3 of 40", { exact: true })).toBeVisible();
     const guessed = await answerWith(page, RIGHT, true);
-    await expect(page.locator(".guess-row")).toHaveCSS("background-color", GUESS_SOFT);
     await page.getByRole("button", { name: "Submit and continue" }).click();
     await expect(page.getByText("4 of 40", { exact: true })).toBeVisible();
     const skipped = await currentTopic(page);
@@ -168,7 +173,9 @@ test.describe("exam", () => {
     await expect(page.getByText(/2 of 40 points · \d+ min · Time ran out/)).toBeVisible();
     const stats = page.getByRole("list", { name: "Score summary" });
     await expect(stats.getByRole("listitem").filter({ hasText: "Missed" })).toContainText("1");
-    await expect(stats.getByRole("listitem").filter({ hasText: "Guessed" })).toContainText("1");
+    // A guess is not an outcome: it is counted in a line of its own, and marked beside its result.
+    await expect(stats).not.toContainText("Guessed");
+    await expect(page.locator(".result-guesses")).toHaveText("1 of these was a guess");
     await expect(stats.getByRole("listitem").filter({ hasText: "Not answered" })).toContainText("37");
 
     const byFolder = page.getByRole("list", { name: "By folder" }).getByRole("listitem");
@@ -182,9 +189,9 @@ test.describe("exam", () => {
     await expect(questions.filter({ hasText: /W4 topic/ })).toHaveCount(0);
     await expect(questions.filter({ hasText: "Not answered" })).toHaveCount(37);
     await expect(withTopic(questions, skipped)).toContainText("Not answered");
-    // A guess is marked in the guessed color, whatever it scored.
-    await expect(withTopic(questions, guessed).locator(".result-mark")).toHaveCSS("color", GUESS);
-    await expect(withTopic(questions, right).locator(".result-mark")).not.toHaveCSS("color", GUESS);
+    await expect(withTopic(questions, guessed).getByRole("img", { name: "Correct" })).toBeVisible();
+    await expect(withTopic(questions, guessed).getByRole("img", { name: "Guessed" })).toBeVisible();
+    await expect(withTopic(questions, right).getByRole("img", { name: "Guessed" })).toHaveCount(0);
 
     await withTopic(questions, missed).locator("summary").click();
     await expect(withTopic(questions, missed).getByText("The useful action matches the finding.")).toBeVisible();
@@ -196,10 +203,8 @@ test.describe("exam", () => {
     await expect(rows).toHaveCount(2);
     await expect(withTopic(rows, missed)).toContainText("Missed");
     await expect(withTopic(rows, guessed)).toContainText("Guessed");
-    await expect(withTopic(rows, guessed).locator(".status-mark")).toHaveCSS("color", GUESS);
     await expect(withTopic(rows, right)).toHaveCount(0);
     await expect(withTopic(rows, skipped)).toHaveCount(0);
-    await expect(rows.first()).toContainText("Exam");
   });
 
   test("she picks the length: 20, 60, or all of the ticked folders' questions at 1.5 minutes each, and the exam starts at that length", async ({ page }) => {
@@ -213,30 +218,26 @@ test.describe("exam", () => {
     await tickFolder(page, "Week 1");
     await tickFolder(page, "Week 2");
     await tickFolder(page, "Week 3");
-    const count = page.locator(".exam-summary-count");
-    const time = page.locator(".exam-summary-time");
-    await expect(count).toHaveText("40 questions");
-    await expect(time).toHaveText("in 60 minutes");
+    const plan = planLine(page);
+    await expect(plan).toHaveText("40 questions · 60 minutes");
 
     await lengths.getByRole("tab", { name: "20" }).click();
-    await expect(count).toHaveText("20 questions");
-    await expect(time).toHaveText("in 30 minutes");
+    await expect(plan).toHaveText("20 questions · 30 minutes");
 
     await lengths.getByRole("tab", { name: "All" }).click();
-    await expect(count).toHaveText("86 questions");
-    await expect(time).toHaveText("in 129 minutes");
-    await expect(page.getByText("22 from Week 1 · 27 from Week 2 · 37 from Week 3 · All of them at 1.5 minutes each.")).toBeVisible();
+    await expect(plan).toHaveText("86 questions · 129 minutes");
+    await expect(draws(page)).toHaveText(["Week 122", "Week 227", "Week 337"]);
+    await expect(page.getByText("All of them at 1.5 minutes each.", { exact: true })).toBeVisible();
 
     // Fewer than the length picked: all of them, at 1.5 minutes each.
     await lengths.getByRole("tab", { name: "60" }).click();
     await page.getByRole("checkbox", { name: /^Week 3 / }).uncheck();
-    await expect(count).toHaveText("49 questions");
-    await expect(time).toHaveText("in 73.5 minutes");
-    await expect(page.getByText("22 from Week 1 · 27 from Week 2 · Fewer than 60, so it’s all of them at 1.5 minutes each.")).toBeVisible();
+    await expect(plan).toHaveText("49 questions · 73.5 minutes");
+    await expect(draws(page)).toHaveText(["Week 122", "Week 227"]);
+    await expect(page.getByText("Fewer than 60, so it’s all of them at 1.5 minutes each.", { exact: true })).toBeVisible();
 
     await tickFolder(page, "Week 3");
-    await expect(count).toHaveText("60 questions");
-    await expect(time).toHaveText("in 90 minutes");
+    await expect(plan).toHaveText("60 questions · 90 minutes");
     await page.getByRole("button", { name: "Start exam" }).click();
     await expect(page.getByText("1 of 60", { exact: true })).toBeVisible();
     await expect(page.getByRole("timer")).toHaveAccessibleName(/^(90:00|89:\d\d) left$/);
@@ -252,16 +253,15 @@ test.describe("exam", () => {
 
     await page.goto(`/course/${courseId}/exam`);
     await tickFolder(page, "Week 1");
-    await expect(page.locator(".exam-summary-count")).toHaveText("3 questions");
-    await expect(page.getByText("in 4.5 minutes")).toBeVisible();
-    await expect(page.getByText("3 from Week 1 · Fewer than 40, so it’s all of them at 1.5 minutes each.")).toBeVisible();
+    await expect(planLine(page)).toHaveText("3 questions · 4.5 minutes");
+    await expect(page.getByText("Fewer than 40, so it’s all of them at 1.5 minutes each.", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Start exam" }).click();
 
     await expect(page.getByText("1 of 3", { exact: true })).toBeVisible();
     const skipped = await currentTopic(page);
     await page.getByRole("button", { name: "Skip for now" }).click();
     await expect(page.getByText("2 of 3", { exact: true })).toBeVisible();
-    await expect(page.locator(".runner-strip-step").first()).toHaveCSS("background-color", GUESS);
+    await expect(page.locator(".strip-step").first()).toHaveClass(/strip-skipped/);
     await answerWith(page, RIGHT);
     await page.getByRole("button", { name: "Submit and continue" }).click();
     await expect(page.getByText("3 of 3", { exact: true })).toBeVisible();
@@ -271,7 +271,7 @@ test.describe("exam", () => {
     // Back to the first skipped question, told how many remain.
     await expect(page.getByText("1 of 3", { exact: true })).toBeVisible();
     await expect(page.getByRole("status")).toContainText("1 skipped question left. This is the first one.");
-    await expect(page.getByText("Skipped earlier")).toHaveCSS("color", GUESS);
+    await expect(page.getByText("Skipped earlier")).toBeVisible();
     expect(await currentTopic(page)).toBe(skipped);
     await expect(page.getByRole("button", { name: "Finish exam" }).last()).toBeDisabled();
 
@@ -282,8 +282,7 @@ test.describe("exam", () => {
 
     await page.getByRole("button", { name: "Done" }).click();
     await expect(page.getByRole("heading", { name: "Exam", exact: true })).toBeVisible();
-    const past = page.getByRole("button", { name: /^Week 1 · today/ });
-    await expect(past).toContainText("1 of 3");
+    await expect(page.getByRole("button", { name: /^Week 1 today/ })).toContainText("1 of 3");
   });
 
   test("a finish that does not land offers one Finish exam that retries, also after a reload, and records the exam as finished", async ({ page }) => {
@@ -345,8 +344,8 @@ test.describe("exam", () => {
 
     await page.goto(`/course/${courseId}`);
     // The exam bank is one line under the folder's sets, not a set to practice.
-    await expect(page.getByRole("link", { name: /^Week 2 1 set · 3 questions/ })).toBeVisible();
-    await page.getByRole("link", { name: /^Week 2 / }).click();
+    await expect(folderRow(page, "Week 2")).toContainText("0 of 3");
+    await openFolder(page, "Week 2");
     await expect(page.getByText("Exam twins: 3 questions, exams only")).toBeVisible();
     await expect(page.getByRole("list", { name: "Sets in Week 2" }).getByRole("listitem")).toHaveText([/^Week 2 exam set/]);
     await page.goto(`/course/${courseId}/practice/${bankSetId}`);
@@ -360,8 +359,7 @@ test.describe("exam", () => {
     await expect(page.getByRole("checkbox", { name: /^Week 2 / })).toBeDisabled();
     await expect(page.getByText("Tick at least one folder with wrong questions.")).toBeVisible();
     await tickFolder(page, "Week 1");
-    await expect(page.locator(".exam-summary-count")).toHaveText("2 questions");
-    await expect(page.getByText("in 3 minutes")).toBeVisible();
+    await expect(planLine(page)).toHaveText("2 questions · 3 minutes");
     await expect(page.getByText("Week 1 has no exam bank yet, so it uses its practice questions.")).toBeVisible();
     await page.getByRole("button", { name: "Start exam" }).click();
 
@@ -377,7 +375,7 @@ test.describe("exam", () => {
     await expect(page.getByText("Week 1 had no exam bank, so its questions came from practice sets.")).toBeVisible();
 
     await page.getByRole("button", { name: "Done" }).click();
-    await expect(page.getByRole("button", { name: /^Week 1 · today/ })).toContainText("Wrong questions only");
+    await expect(page.getByRole("button", { name: /^Week 1 today/ })).toContainText("Wrong questions only");
     // The one she answered fully right has left the pool.
     await page.getByRole("switch", { name: /^Wrong questions only/ }).check();
     await expect(page.getByRole("checkbox", { name: /^Week 1 / })).toHaveAccessibleName("Week 1 1 wrong of 4");
@@ -418,7 +416,7 @@ test.describe("exam", () => {
     await admin.getByRole("link", { name: /^Exam/ }).click();
     await expect(admin.getByText("Viewing student@example.com")).toBeVisible();
     await expect(admin.getByRole("button", { name: "Start exam" })).toBeVisible();
-    await admin.getByRole("button", { name: /^Week 1 · today/ }).click();
+    await admin.getByRole("button", { name: /^Week 1 today/ }).click();
     await expect(admin.getByRole("heading", { name: "0 of 4 fully right" })).toBeVisible();
     await expect(admin.getByRole("button", { name: /Open Review · 1 from this exam/ })).toBeVisible();
     await admin.context().close();

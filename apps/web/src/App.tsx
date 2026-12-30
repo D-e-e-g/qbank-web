@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { bindSessionEnd } from "./api";
 import { ApiError, readSession } from "./login/api";
 import { ChoosePassword, LoginScreen } from "./login/LoginScreen";
@@ -8,7 +8,6 @@ import { SessionProvider } from "./login/session";
 import { DEMO_PATH, usePathname } from "./router";
 import { applySessionNotice, forgetThisDevice, type Gate } from "./session-end";
 import { AppShell } from "./shell/AppShell";
-import { forgetPalette, paletteOf, showPalette } from "./theme";
 
 /**
  * The demo is chosen by its address before anything asks for the session, so it never learns
@@ -24,15 +23,6 @@ function AccountApp() {
   useEffect(() => {
     if (gate.status === "unavailable") document.title = "Qbank";
   }, [gate.status]);
-
-  // The account's color scheme, before the screen paints; Dusk when no one is signed in. While the
-  // session is checked, the head script in index.html has already painted the last one used here.
-  const palette = gate.status === "loading" ? undefined : "user" in gate ? paletteOf(gate.user.palette) : null;
-  useLayoutEffect(() => {
-    if (palette === undefined) return;
-    if (palette === null) forgetPalette();
-    else showPalette(palette);
-  }, [palette]);
 
   // A session that ends mid-use, or a temporary password on any route, leaves the screen that was up.
   useEffect(() => bindSessionEnd((notice) => {

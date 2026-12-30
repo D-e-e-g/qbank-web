@@ -24,6 +24,12 @@ export function redirect(to: string): void {
   document.querySelector("main")?.scrollTo(0, 0);
 }
 
+/** Replaces the current address where the page stays as it is, such as a folder opened in place on a phone. */
+export function replacePath(to: string): void {
+  window.history.replaceState(null, "", normalizePath(to));
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
 export function usePathname(): string {
   return useSyncExternalStore(subscribePath, pathnameSnapshot, serverPath);
 }
@@ -51,11 +57,11 @@ const PRACTICE_PATH = new RegExp(`^\\/course\\/(${UUID})\\/practice\\/(${UUID})$
 const REVIEW_PRACTICE_PATH = new RegExp(`^\\/course\\/(${UUID})\\/review\\/practice$`, "i");
 
 export type DetailMatch =
-  | { courseId: string; label: "Course" | "Terms" | "Review" | "Exam"; width: "reading"; kind: "course" | "terms" | "review" | "exam" }
-  | { courseId: string; label: "Recently deleted"; width: "reading"; kind: "deleted" }
-  | { courseId: string; label: "Page"; width: "reading"; kind: "exam-page"; examPageId: string }
-  | { courseId: string; label: "Folder"; width: "reading"; kind: "folder"; folderId: string }
-  | { courseId: string; label: "Exam twins"; width: "reading"; kind: "twins"; jobId: string };
+  | { courseId: string; label: "Course" | "Terms" | "Review" | "Exam"; kind: "course" | "terms" | "review" | "exam" }
+  | { courseId: string; label: "Recently deleted"; kind: "deleted" }
+  | { courseId: string; label: "Page"; kind: "exam-page"; examPageId: string }
+  | { courseId: string; label: "Folder"; kind: "folder"; folderId: string }
+  | { courseId: string; label: "Exam twins"; kind: "twins"; jobId: string };
 
 /** The address of a course's exam page, or of one of its folders. */
 export function examPagePath(courseId: string, examPageId: string): string {
@@ -166,18 +172,18 @@ export function matchDetail(pathname: string): DetailMatch | null {
   if (page?.[1] !== undefined && page[3] !== undefined) {
     const courseId = page[1];
     const kind = page[2]?.toLowerCase();
-    if (kind === "folder") return { courseId, label: "Folder", width: "reading", kind: "folder", folderId: page[3] };
-    if (kind === "twins") return { courseId, label: "Exam twins", width: "reading", kind: "twins", jobId: page[3] };
-    return { courseId, label: "Page", width: "reading", kind: "exam-page", examPageId: page[3] };
+    if (kind === "folder") return { courseId, label: "Folder", kind: "folder", folderId: page[3] };
+    if (kind === "twins") return { courseId, label: "Exam twins", kind: "twins", jobId: page[3] };
+    return { courseId, label: "Page", kind: "exam-page", examPageId: page[3] };
   }
   const match = COURSE_PATH.exec(path);
   const courseId = match?.[1];
   if (courseId === undefined) return null;
-  if (match?.[2] === "/terms") return { courseId, label: "Terms", width: "reading", kind: "terms" };
-  if (match?.[2] === "/review") return { courseId, label: "Review", width: "reading", kind: "review" };
-  if (match?.[2] === "/exam") return { courseId, label: "Exam", width: "reading", kind: "exam" };
-  if (match?.[2] === "/deleted") return { courseId, label: "Recently deleted", width: "reading", kind: "deleted" };
-  return { courseId, label: "Course", width: "reading", kind: "course" };
+  if (match?.[2] === "/terms") return { courseId, label: "Terms", kind: "terms" };
+  if (match?.[2] === "/review") return { courseId, label: "Review", kind: "review" };
+  if (match?.[2] === "/exam") return { courseId, label: "Exam", kind: "exam" };
+  if (match?.[2] === "/deleted") return { courseId, label: "Recently deleted", kind: "deleted" };
+  return { courseId, label: "Course", kind: "course" };
 }
 
 export function useSearch(): string {

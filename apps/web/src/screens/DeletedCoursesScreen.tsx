@@ -5,7 +5,6 @@ import { courseChanged, recentlyDeletedCourses, useCoursesVersion } from "../cou
 import { courseLine, courseName } from "../course/pages";
 import { useUndoList } from "../course/useUndoList";
 import { Screen } from "../shell/Screen";
-import { ShellLink } from "../shell/ShellLink";
 import { when } from "../when";
 
 /**
@@ -39,10 +38,7 @@ export function DeletedCoursesScreen() {
   );
 
   return (
-    <Screen title="Recently deleted">
-      <ShellLink to="/" className="text-action" current={false}>
-        Home
-      </ShellLink>
+    <Screen title="Recently deleted" back={{ to: "/", label: "Home", wide: true }}>
       <p className="note">
         The courses and study topics you deleted in the last {days} days. Undo brings each back as it was, with its folders and sets, and your answers counting again.
       </p>

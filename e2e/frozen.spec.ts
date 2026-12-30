@@ -140,6 +140,28 @@ test.describe("the owner's frozen view", () => {
     await expect(userPage.getByText("Viewing ", { exact: false })).toHaveCount(0);
   });
 
+  // Source: the frozen view shows one user account at a time, never one's sets under another's name.
+  test("another account's Home never offers the set the last one left midway", async ({ browser }) => {
+    const built = await buildCourse(userPage);
+    const other = await newAccount(browser, "frozen-empty");
+    const admin = await adminPage(browser);
+    await openAccount(admin, user.email);
+    await admin.goto(`/course/${built.courseId}`);
+    await expect(admin.getByRole("heading", { level: 1, name: "Frozen course" })).toBeVisible();
+    const sections = admin.getByRole("navigation", { name: /^(Sections|Tabs)$/ });
+    await sections.getByRole("link", { name: "Home" }).click();
+    const pickUp = admin.getByRole("region", { name: "Pick up where you left off" });
+    await expect(pickUp).toContainText("Week 1 - Set 1");
+
+    // Links from here on: a page loaded again would have forgotten the first account by itself.
+    await admin.getByRole("link", { name: "Accounts" }).click();
+    await admin.getByRole("list", { name: "User accounts" }).getByRole("button", { name: new RegExp(other.email) }).click();
+    await expect(admin.getByText(`Viewing ${other.email}`)).toBeVisible();
+    await expect(admin.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+    await expect(pickUp).toHaveCount(0);
+    await admin.context().close();
+  });
+
   test("with no account to view there is no line, and the navigation keeps Admin", async ({ browser }) => {
     const admin = await adminPage(browser);
     await admin.route("**/api/admin/students", (route) => route.fulfill({ json: { students: [], viewingId: null } }));
@@ -181,21 +203,20 @@ test.describe("the owner's frozen view", () => {
     await pick(`Add to ${built.code}`, "New folder");
     await pick(`Add to ${built.code}`, "New page");
 
-    // Its page.
+    // Its page, by the address it had when it was a screen of its own.
     await admin.goto(`/course/${built.courseId}/exam-page/${built.pageId}`);
+    await expect(admin).toHaveURL(`/course/${built.courseId}`);
     await pick("More for Exam 1", "Edit page");
+    await pick("More for Exam 1", "New folder on this page");
+    await pick("More for Exam 1", "Add existing folders");
     await pick("More for Exam 1", "Delete page");
-    await pick("Add to Exam 1", "New folder on this page");
-    await admin.getByRole("button", { name: "Edit the page" }).click();
-    await says();
 
     // Its folder.
     await admin.goto(`/course/${built.courseId}/folder/${built.folderId}`);
     await pick("More for Week 1", "Rename");
     await pick("More for Week 1", "Change page");
     await pick("More for Week 1", "Delete folder");
-    await admin.getByRole("button", { name: "Select sets" }).click();
-    await says();
+    await pick("More for Week 1", "Select sets");
 
     // A set opens at the question, and Check answer says the note.
     await admin.getByRole("link", { name: /^Week 1 - Set 2/ }).click();
@@ -206,15 +227,11 @@ test.describe("the owner's frozen view", () => {
     await admin.getByRole("button", { name: "Close" }).click();
 
     // A set with an answer offers Start over.
-    await admin.getByRole("link", { name: /^Week 1 - Set 1/ }).click();
-    await admin.getByRole("button", { name: "Start over" }).click();
-    await says();
-    await admin.getByRole("button", { name: "Close" }).click();
+    await pick("More for Week 1 - Set 1", "Start over");
 
     // Review, in the user's words.
     await admin.goto(`/course/${built.courseId}/review`);
-    await admin.getByRole("button", { name: "Clear the review list" }).click();
-    await says();
+    await pick("More for Review", "Clear the review list");
     await admin.getByRole("button", { name: /Week 1 - Set 1 topic 1/ }).click();
     await expect(admin.getByText("Invented stem 1.")).toBeVisible();
     await admin.goto(`/course/${built.courseId}/review`);
@@ -222,7 +239,7 @@ test.describe("the owner's frozen view", () => {
     // Exam setup ticks and reads as the user's does, and Start exam says the note.
     await admin.goto(`/course/${built.courseId}/exam`);
     await admin.getByRole("checkbox", { name: /^Week 1 / }).check();
-    await expect(admin.getByText(/from Week 1/)).toBeVisible();
+    await expect(admin.locator(".exam-plan-from", { hasText: "From Week 1" })).toBeVisible();
     await admin.getByRole("button", { name: "Start exam" }).click();
     await says();
 
@@ -263,7 +280,13 @@ test.describe("the owner's frozen view", () => {
     await admin.getByRole("radio").first().click();
     await admin.getByRole("button", { name: "Submit and continue" }).click();
     await expect(note).toBeVisible();
-    await admin.getByRole("button", { name: "Skip for now" }).click();
+    // Source: a notice shows above any bar, so the next step stays in reach under it.
+    const skip = admin.getByRole("button", { name: "Skip for now" });
+    const card = await admin.locator(".undo-toast").boundingBox();
+    const step = await skip.boundingBox();
+    if (card === null || step === null) throw new Error("the note or the button is not drawn");
+    expect(card.y + card.height).toBeLessThanOrEqual(step.y);
+    await skip.click();
     await admin.getByRole("link", { name: "Accounts" }).click();
     await expect(admin.getByRole("list", { name: "User accounts" })).toBeVisible();
     expect(writes).toEqual([]);

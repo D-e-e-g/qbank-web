@@ -140,12 +140,13 @@ test("deletes her user account for good and signs her out everywhere, and anothe
   });
   await signInHere(page, kept.email, kept.password);
   // It lands on the course it used last, then goes Home.
-  await expect(page.getByRole("heading", { level: 1, name: keptCode })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Invented course" })).toBeVisible();
+  await expect(page.getByRole("main").getByText(keptCode, { exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: /^(Sections|Tabs)$/ }).getByRole("link", { name: "Home", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
   await expect(page.getByText(doomedCode)).toHaveCount(0);
   release();
-  await expect(page.getByRole("main").getByText(keptCode)).toBeVisible();
+  await expect(page.getByRole("main").getByText(keptCode, { exact: true })).toBeVisible();
   await page.unroute("**/api/semesters");
   expect(await catalog(keptContext.request)).toEqual(keptBefore);
 

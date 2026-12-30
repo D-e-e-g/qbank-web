@@ -6,7 +6,6 @@ import { ConfirmSheet } from "../components/ConfirmSheet";
 import { Icon } from "../components/Icon";
 import { courseLine, courseName } from "../course/pages";
 import { Screen } from "../shell/Screen";
-import { ShellLink } from "../shell/ShellLink";
 import { lengthFrom, lengthText } from "./length";
 import { ReplaceExamSheet } from "./ReplaceExamSheet";
 import { NOT_KNOWN, type RunningExam } from "./start";
@@ -122,10 +121,7 @@ export function TwinJobScreen({ courseId, jobId, askedLength }: { courseId: stri
   }, []);
 
   return (
-    <Screen title="Exam twins">
-      <ShellLink to={`/course/${courseId}/exam`} className="text-action" current={false}>
-        Exam
-      </ShellLink>
+    <Screen title="Exam twins" back={{ to: `/course/${courseId}/exam`, label: "Exam", wide: true }}>
       {course ? <p className="note">{courseLine(course)}</p> : null}
       {loadError ? <p className="form-error">{loadError}</p> : null}
       {job === null && loadError === null ? <p className="note">Loading the exam twins.</p> : null}
@@ -204,7 +200,7 @@ function Steps({ steps }: { steps: readonly TwinJobStep[] }) {
               <span className="review-copy">
                 <span className="review-topic">{step.label}</span>
               </span>
-              <span className={step.state === "done" ? "folder-state folder-state-done" : "folder-state"}>{stepProgress(step)}</span>
+              <span className="folder-state">{stepProgress(step)}</span>
             </div>
           </li>
         ))}

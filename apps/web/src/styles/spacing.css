@@ -1,6 +1,7 @@
 /* Spacing, radii, elevation, motion, layout. Points = CSS px = SwiftUI pt. */
 
-:root {
+:root,
+[data-theme="light"] {
   /* 4-pt spacing scale */
   --space-0: 0px;
   --space-1: 2px;
@@ -19,29 +20,23 @@
   --gutter-phone: 16px;     /* screen side margin on iPhone */
   --gutter-tablet: 24px;    /* content side margin on iPad/Mac */
   --gap-stack: 12px;        /* between stacked cards/options */
-  --gap-section: 32px;      /* between sections */
-  --row-min: 44px;          /* minimum hit target (Apple HIG) */
+  --gap-section: 22px;      /* between sections */
+  --row-min: 52px;          /* minimum hit target (Apple HIG) */
   --row-pad-y: 12px;
   --row-pad-x: 16px;
 
   /* radii — use with continuous corners in SwiftUI (.continuous) */
   --radius-xs: 6px;    /* chips' inner, checkboxes */
-  --radius-sm: 10px;   /* buttons, inputs, answer options */
+  --radius-sm: 12px;   /* buttons, inputs, answer options */
   --radius-md: 14px;   /* cards, tiles, grouped lists */
   --radius-lg: 20px;   /* sheets (top corners) */
   --radius-pill: 999px;
   --radius-icon: 22.37%; /* app icon squircle approximation */
 
-  /* borders */
-  --border-hairline: 0.5px;
-  --border-1: 1px;
-  --border-2: 1.5px;   /* selected / state options */
-
-  /* elevation — light mode only; dark relies on surface lightness */
-  --shadow-card: 0 0.5px 0 rgba(28, 27, 24, 0.04), 0 1px 2px rgba(28, 27, 24, 0.05);
-  --shadow-raised: 0 1px 2px rgba(28, 27, 24, 0.06), 0 4px 12px rgba(28, 27, 24, 0.06);
-  --shadow-sheet: 0 -1px 0 rgba(28, 27, 24, 0.04), 0 -8px 32px rgba(28, 27, 24, 0.12);
-  --shadow-popover: 0 2px 6px rgba(28, 27, 24, 0.08), 0 12px 32px rgba(28, 27, 24, 0.14);
+  /* elevation: a hairline ring does the work, so a card reads the same in light and dark */
+  --shadow-card: 0 0 0 1px var(--separator), 0 1px 2px rgba(16, 21, 29, 0.04);
+  --shadow-raised: 0 1px 2px rgba(16, 21, 29, 0.14);
+  --shadow-popover: 0 0 0 1px var(--separator), 0 12px 32px rgba(21, 18, 42, 0.18);
 
   /* motion — calm, no bounce */
   --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1); /* @kind other */
@@ -53,35 +48,26 @@
   --dur-sheet: 420ms;    /* @kind other */ /* sheet present */
 
   /* layout */
-  --sidebar-width: 280px;       /* iPad/Mac */
-  --content-max: 720px;         /* runner reading column */
-  --content-max-wide: 1040px;   /* home grid on Mac */
-  --tabbar-height: 49px;        /* + safe-area-inset-bottom */
+  --sidebar-width: 216px;
+  --outline-width: 292px;       /* a course's outline, beside its pages */
+  --content-max: 720px;         /* the question, before its explanation opens beside it */
+  --page-max: 780px;            /* every other page */
+  --tabbar-height: 56px;        /* + safe-area-inset-bottom */
   --navbar-height: 44px;
   --blur-material: saturate(180%) blur(20px); /* @kind other */
 }
 
-/* Explicit light scope — lets a light island sit inside a dark page (and wins over the OS dark query). */
-[data-theme="light"] {
-  /* elevation — light mode only; dark relies on surface lightness */
-  --shadow-card: 0 0.5px 0 rgba(28, 27, 24, 0.04), 0 1px 2px rgba(28, 27, 24, 0.05);
-  --shadow-raised: 0 1px 2px rgba(28, 27, 24, 0.06), 0 4px 12px rgba(28, 27, 24, 0.06);
-  --shadow-sheet: 0 -1px 0 rgba(28, 27, 24, 0.04), 0 -8px 32px rgba(28, 27, 24, 0.12);
-  --shadow-popover: 0 2px 6px rgba(28, 27, 24, 0.08), 0 12px 32px rgba(28, 27, 24, 0.14);
-}
 
 [data-theme="dark"] {
-  --shadow-card: none;
-  --shadow-raised: 0 0 0 0.5px rgba(255, 255, 255, 0.06);
-  --shadow-sheet: 0 0 0 0.5px rgba(255, 255, 255, 0.08);
-  --shadow-popover: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 0 0 1px var(--separator);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-popover: 0 0 0 1px var(--separator-strong), 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
 @media (prefers-color-scheme: dark) {
   [data-theme="auto"] {
-    --shadow-card: none;
-    --shadow-raised: 0 0 0 0.5px rgba(255, 255, 255, 0.06);
-    --shadow-sheet: 0 0 0 0.5px rgba(255, 255, 255, 0.08);
-    --shadow-popover: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 12px 32px rgba(0, 0, 0, 0.5);
+    --shadow-card: 0 0 0 1px var(--separator);
+    --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-popover: 0 0 0 1px var(--separator-strong), 0 12px 32px rgba(0, 0, 0, 0.5);
   }
 }

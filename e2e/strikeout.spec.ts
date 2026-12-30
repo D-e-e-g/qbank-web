@@ -1,4 +1,5 @@
 import type { Locator, Page, Request } from "@playwright/test";
+import { openFolder } from "./course-page";
 import { expect, test } from "./fixtures";
 import { signIn } from "./sign-in";
 
@@ -104,7 +105,7 @@ test.describe("striking out choices", () => {
     const posted = postedAnswers(page);
     const courseId = await importSet(page, "Strike-out practice", [single("Q1", "Strike topic 1"), sata("Q2")]);
     await page.goto(`/course/${courseId}`);
-    await page.getByRole("link", { name: /^Week 1 / }).click();
+    await openFolder(page, "Week 1");
     await page.getByRole("link", { name: "Strike-out practice" }).click();
     await expect(page.getByText("1 of 2", { exact: true })).toBeVisible();
 

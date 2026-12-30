@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, api, type CourseDetail, type ReviewList, type ReviewQuestion } from "../api";
+import { ApiError, api, type ReviewList, type ReviewQuestion } from "../api";
 import { refreshCatalog } from "../catalog";
 import { Button } from "../components/Button";
 import { ConfirmSheet } from "../components/ConfirmSheet";
 import { EmptyState } from "../components/EmptyState";
-import { Icon, type IconName } from "../components/Icon";
+import { Icon } from "../components/Icon";
+import { MoreMenu } from "../components/Menu";
 import { folderLabel } from "../course/folders";
 import { useCourseVersion } from "../course/deletion";
 import { courseName } from "../course/pages";
 import { useCourse, useCourseNaming } from "../course/useCourse";
 import { useFrozen } from "../frozen";
 import { questionTitle } from "../practice/model";
+import { GuessMark, Mark } from "../progress/Marks";
 import { navigate } from "../router";
 import { Screen } from "../shell/Screen";
-import { ShellLink } from "../shell/ShellLink";
+import { BottomBar } from "../shell/slots";
+import { useWide } from "../shell/useMediaQuery";
 import { when } from "../when";
 import { practiceLabel } from "./review-list";
 
@@ -28,9 +31,10 @@ const FILTERS: readonly { id: ReviewFilter; label: string }[] = [
 
 export function ReviewScreen({ courseId }: { courseId: string }) {
   const { guard } = useFrozen();
+  const wide = useWide();
   // Her folders, so a folder name two exam pages share says which page.
   const { course: detail } = useCourse(courseId);
-  const { name, words } = useCourseNaming(courseId, detail);
+  const { title, words } = useCourseNaming(courseId, detail);
   // A delete or an Undo changes what Review holds.
   const version = useCourseVersion(courseId);
   const [filter, setFilter] = useState<ReviewFilter>("all");
@@ -79,12 +83,44 @@ export function ReviewScreen({ courseId }: { courseId: string }) {
   const selectedCount = review?.counts[filter] ?? 0;
   const allCount = review?.counts.all ?? 0;
 
+  const practice =
+    selectedCount > 0 ? (
+      <Button
+        onClick={() => {
+          navigate(`/course/${courseId}/review/practice?filter=${filter}`);
+        }}
+      >
+        <Icon name="shuffle" size={18} />
+        {practiceLabel(selectedCount)}
+      </Button>
+    ) : null;
+
   return (
-    <Screen title="Review">
-      <ShellLink to={`/course/${courseId}`} className="text-action" current={false}>
-        {words.Container}
-      </ShellLink>
-      <p className="note">{name !== null ? `${name} · what you missed or guessed` : "What you missed or guessed"}</p>
+    <Screen
+      title="Review"
+      eyebrow={title ?? undefined}
+      lead="What you missed or guessed"
+      back={{ to: `/course/${courseId}`, label: title ?? words.Container }}
+      primary={practice}
+      action={
+        allCount > 0 ? (
+          <MoreMenu
+            name="Review"
+            items={[
+              {
+                key: "clear",
+                label: "Clear the review list",
+                icon: "trash-2",
+                destructive: true,
+                onSelect: guard(() => {
+                  setConfirming(true);
+                }),
+              },
+            ]}
+          />
+        ) : undefined
+      }
+    >
       {error ? <p className="form-error">{error}</p> : null}
       <div className="chip-row" role="group" aria-label="Review filters">
         {FILTERS.map((item) => (
@@ -102,17 +138,6 @@ export function ReviewScreen({ courseId }: { courseId: string }) {
           </button>
         ))}
       </div>
-      {selectedCount > 0 ? (
-        <Button
-          fullWidth
-          onClick={() => {
-            navigate(`/course/${courseId}/review/practice?filter=${filter}`);
-          }}
-        >
-          <Icon name="shuffle" size={18} />
-          {practiceLabel(selectedCount)}
-        </Button>
-      ) : null}
       {review === null && error === null ? <p className="note">Loading Review.</p> : null}
       {review !== null && visible.length === 0 ? (
         <div className="empty-card">
@@ -133,27 +158,24 @@ export function ReviewScreen({ courseId }: { courseId: string }) {
                   navigate(`/course/${courseId}/review/practice?question=${question.questionId}`);
                 }}
               >
-                <QuestionCopy question={question} course={detail} />
-                <StatusMark question={question} />
+                {question.status === "correct" ? <GuessMark /> : <Mark outcome={question.status === "partial" ? "partial" : "incorrect"} />}
+                <span className="review-copy">
+                  <span className="review-topic question-title">{questionTitle(question)}</span>
+                  <span className="review-meta">
+                    {detail ? folderLabel(detail, question.folderId, question.folderName) : question.folderName} · {question.format} · {when(question.answeredAt)}
+                  </span>
+                </span>
+                {question.guessed && question.status !== "correct" ? <GuessMark /> : null}
+                <span className={wide ? "review-status" : "sr-only"}>{statusWord(question)}</span>
                 <span className="review-chevron">
-                  <Icon name="chevron-right" size={18} />
+                  <Icon name="chevron-right" size={16} strokeWidth={2} />
                 </span>
               </button>
             </li>
           ))}
         </ul>
       ) : null}
-      {allCount > 0 ? (
-        <Button
-          variant="plain"
-          className="text-danger"
-          onClick={guard(() => {
-            setConfirming(true);
-          })}
-        >
-          Clear the review list
-        </Button>
-      ) : null}
+      {wide || practice === null ? null : <BottomBar>{practice}</BottomBar>}
       {confirming ? (
         <ConfirmSheet
           title={clearTitle(allCount, words.container)}
@@ -173,44 +195,8 @@ function clearTitle(count: number, container: string): string {
   return `Clear all ${String(count)} ${noun} from this ${container}'s Review list?`;
 }
 
-function QuestionCopy({ question, course }: { question: ReviewQuestion; course: CourseDetail | null }) {
-  return (
-    <span className="review-copy">
-      <span className="review-topic question-title">{questionTitle(question)}</span>
-      <span className="review-meta">
-        {course ? folderLabel(course, question.folderId, question.folderName) : question.folderName} · {question.format}
-      </span>
-      <span className="review-meta">
-        {question.setTitle} · {when(question.answeredAt)}
-      </span>
-    </span>
-  );
-}
-
-function StatusMark({ question }: { question: ReviewQuestion }) {
-  const mark = markFor(question);
-  return (
-    <span className={`status-mark ${mark.className}`}>
-      <Icon name={mark.icon} size={14} />
-      <span className="status-label">{mark.label}</span>
-    </span>
-  );
-}
-
-function markFor(question: ReviewQuestion): { icon: IconName; label: string; className: string } {
-  if (question.status === "partial") {
-    return {
-      icon: "circle-minus",
-      label: question.guessed ? "Partly right, guessed" : "Partly right",
-      className: "mark-partial",
-    };
-  }
-  if (question.status === "correct") {
-    return { icon: "flag", label: "Guessed", className: "mark-guessed" };
-  }
-  return {
-    icon: "circle-x",
-    label: question.guessed ? "Missed, guessed" : "Missed",
-    className: "mark-missed",
-  };
+/** The row's mark in words. A right answer is only here because it was a guess, so that is all it says. */
+function statusWord(question: ReviewQuestion): string {
+  if (question.status === "correct") return "Guessed";
+  return `${question.status === "partial" ? "Partly right" : "Missed"}${question.guessed ? ", guessed" : ""}`;
 }

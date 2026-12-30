@@ -57,7 +57,7 @@ export function MakeHub() {
               </span>
               <span className="list-copy">
                 <span className="list-title list-title-strong">Make questions from your material</span>
-                <span className="list-meta">Paste notes or photograph slides. QBank writes NCLEX-style questions and checks them.</span>
+                {note ? <span className="list-meta">{note}</span> : null}
               </span>
               <span className="list-chevron">
                 <Icon name="chevron-right" size={18} strokeWidth={2} />
@@ -66,7 +66,7 @@ export function MakeHub() {
           </li>
         </ul>
       ) : null}
-      {note ? <p className="note">{note}</p> : null}
+      {note && !canMake(status) ? <p className="note">{note}</p> : null}
       {listed.length > 0 ? (
         <>
           <h2 className="group-header">In progress</h2>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AGENTS_PATH } from "../agents/agents";
-import { Icon } from "../components/Icon";
+import { FormSheet } from "../components/FormSheet";
+import { RowBody, RowChevron } from "../components/NavRow";
 import { ShellLink } from "../shell/ShellLink";
 import { ApiError, changePassword, setTemporaryPassword, type Account } from "./api";
 import { DeleteAccountSheet } from "./DeleteAccountSheet";
@@ -9,94 +10,124 @@ import { requestSignOut } from "./sign-out";
 import { SignOutRow } from "./SignOutRow";
 import { Button, TextField } from "./ui";
 
+/** Settings' Account: who is signed in, their password, their agents, and the two ways out. */
 export function AccountSection({ user, onUser, onSignedOut }: { user: Account; onUser: (user: Account) => void; onSignedOut: () => void }) {
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [message, setMessage] = useState<string | undefined>();
-  const [error, setError] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   return (
     <section className="group">
       <h2 className="group-header">Account</h2>
-      <div className="group-card auth-stack">
-        <p className="form-note">Signed in as {user.email}.</p>
-        <form
-          className="auth-stack"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setBusy(true);
-            setError(undefined);
-            setMessage(undefined);
-            void changePassword(currentPassword, newPassword)
-              .then((next) => {
-                onUser(next);
-                setCurrentPassword("");
-                setNewPassword("");
-                setMessage("Password saved.");
-              })
-              .catch((caught: unknown) => {
-                setError(caught instanceof ApiError ? caught.message : "The password could not be changed.");
-              })
-              .finally(() => {
-                setBusy(false);
-              });
-          }}
-        >
-          <TextField
-            id="settings-current-password"
-            label="Current password"
-            type="password"
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={setCurrentPassword}
-          />
-          <TextField
-            id="settings-new-password"
-            label="New password"
-            type="password"
-            autoComplete="new-password"
-            value={newPassword}
-            onChange={setNewPassword}
-          />
-          <Button type="submit" size="md" disabled={busy}>
-            Change password
-          </Button>
-        </form>
-        {message !== undefined ? <p className="form-note">{message}</p> : null}
-        {error !== undefined ? (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <ShellLink to={AGENTS_PATH} className="account-link" current={false}>
-          <span className="row-icon">
-            <Icon name="link-2" size={20} />
-          </span>
-          <span className="list-copy">
-            <span className="list-title">Connect an agent</span>
-            <span className="list-meta">Approve its code, and see your keys</span>
-          </span>
-          <span className="list-chevron">
-            <Icon name="chevron-right" size={18} strokeWidth={2} />
-          </span>
-        </ShellLink>
+      <ul className="list-group">
+        <li className="list-row">
+          <RowBody icon="user" title={user.email} meta="Signed in" />
+        </li>
+        <li>
+          <button
+            type="button"
+            className="list-row"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setSaved(false);
+              setChanging(true);
+            }}
+          >
+            <RowBody icon="lock" title="Change password" />
+            <RowChevron />
+          </button>
+        </li>
+        <li>
+          <ShellLink to={AGENTS_PATH} className="list-row" current={false}>
+            <RowBody icon="key-round" title="Connect an agent" meta="Approve its code, and see your keys" />
+            <RowChevron />
+          </ShellLink>
+        </li>
         <SignOutRow scope="here" onSignedOut={onSignedOut} />
         <SignOutRow scope="everywhere" onSignedOut={onSignedOut} />
-        {isDeleteOffered(user) ? (
-          <Button
-            variant="destructive"
-            size="md"
-            icon="trash-2"
+      </ul>
+      <p className="group-footer" role="status">
+        {saved ? "Password saved." : null}
+      </p>
+      {changing ? (
+        <ChangePasswordSheet
+          onSaved={(next) => {
+            onUser(next);
+            setChanging(false);
+            setSaved(true);
+          }}
+          onClose={() => {
+            setChanging(false);
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function ChangePasswordSheet({ onSaved, onClose }: { onSaved: (user: Account) => void; onClose: () => void }) {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <FormSheet
+      title="Change password"
+      doneLabel="Save"
+      busy={busy}
+      error={error}
+      onClose={onClose}
+      onDone={() => {
+        setBusy(true);
+        setError(null);
+        void changePassword(currentPassword, newPassword)
+          .then(onSaved)
+          .catch((caught: unknown) => {
+            setError(caught instanceof ApiError ? caught.message : "The password could not be changed.");
+            setBusy(false);
+          });
+      }}
+    >
+      <TextField
+        id="settings-current-password"
+        label="Current password"
+        type="password"
+        autoComplete="current-password"
+        value={currentPassword}
+        onChange={setCurrentPassword}
+      />
+      <TextField
+        id="settings-new-password"
+        label="New password"
+        type="password"
+        autoComplete="new-password"
+        value={newPassword}
+        onChange={setNewPassword}
+      />
+    </FormSheet>
+  );
+}
+
+/** Settings' last group, apart from the rest: Delete account, for the accounts the server lets delete themselves. */
+export function DeleteAccountSection({ user, onUser, onSignedOut }: { user: Account; onUser: (user: Account) => void; onSignedOut: () => void }) {
+  const [deleting, setDeleting] = useState(false);
+  if (!isDeleteOffered(user)) return null;
+  return (
+    <section className="group" aria-label="Delete account">
+      <ul className="list-group">
+        <li>
+          <button
+            type="button"
+            className="list-row"
+            aria-haspopup="dialog"
             onClick={() => {
               setDeleting(true);
             }}
           >
-            Delete account
-          </Button>
-        ) : null}
-      </div>
+            <RowBody icon="trash-2" title="Delete account" meta="Removes your account and everything in it for good" />
+            <RowChevron />
+          </button>
+        </li>
+      </ul>
       {deleting ? (
         <DeleteAccountSheet
           email={user.email}

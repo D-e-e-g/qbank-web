@@ -1,4 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
+import { folderRows, homeRow, openFolder } from "./course-page";
 import { expect, test } from "./fixtures";
 import { ADMIN_EMAIL, ADMIN_PASSWORD, signIn } from "./sign-in";
 
@@ -76,10 +77,6 @@ function main(page: Page) {
   return page.getByRole("main");
 }
 
-function card(page: Page, name: string) {
-  return main(page).getByRole("link", { name: new RegExp(`^${name}`) });
-}
-
 /** Opens a card's menu and picks Delete, which is last and red. */
 async function deleteFromCard(page: Page, name: string): Promise<void> {
   await page.getByRole("button", { name: `Actions for ${name}` }).click();
@@ -107,7 +104,7 @@ test.describe("deleting a course or topic", () => {
       ["Week 2", "Week 2 - Set 1", 2],
     ]);
     await openHome(page);
-    await expect(card(page, code)).toBeVisible();
+    await expect(homeRow(page, code)).toBeVisible();
 
     // One question, naming the course and its questions; Cancel changes nothing.
     await deleteFromCard(page, code);
@@ -115,13 +112,13 @@ test.describe("deleting a course or topic", () => {
     await expect(ask).toContainText("You can bring it back for 30 days.");
     await ask.getByRole("button", { name: "Cancel" }).click();
     await expect(ask).toBeHidden();
-    await expect(card(page, code)).toBeVisible();
+    await expect(homeRow(page, code)).toBeVisible();
 
     // Delete: the card leaves Home, and Undo is offered at the bottom.
     await deleteFromCard(page, code);
     await ask.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(ask).toBeHidden();
-    await expect(card(page, code)).toHaveCount(0);
+    await expect(homeRow(page, code)).toHaveCount(0);
     await expect(toast(page)).toContainText(`Deleted ${code}.`);
     await toast(page).getByRole("button", { name: "Dismiss" }).click();
     await expect(page.getByRole("navigation", { name: /^(Sections|Tabs)$/ }).getByRole("link", { name: new RegExp(`^${code}`) })).toHaveCount(0);
@@ -143,14 +140,14 @@ test.describe("deleting a course or topic", () => {
     await main(page).getByRole("link", { name: "Home", exact: true }).click();
     await expect(
       main(page)
-        .locator("section.semester")
+        .locator("section.group")
         .filter({ has: page.getByRole("heading", { name: semester.name, exact: true }) })
-        .getByRole("link", { name: new RegExp(`^${code}`) }),
+        .getByRole("link", { name: code }),
     ).toBeVisible();
-    await card(page, code).click();
+    await homeRow(page, code).click();
     await expect(page).toHaveURL(`/course/${courseId}`);
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([/^Week 1/, /^Week 2/]);
-    await page.getByRole("list", { name: "Folders", exact: true }).getByRole("link", { name: /^Week 2/ }).click();
+    await expect(folderRows(page, "Folders")).toHaveText([/^Week 1/, /^Week 2/]);
+    await openFolder(page, "Week 2");
     await expect(page.getByRole("list", { name: "Sets in Week 2" }).getByRole("link")).toHaveText([/^Week 2 - Set 1/]);
   });
 
@@ -163,13 +160,13 @@ test.describe("deleting a course or topic", () => {
     const ask = page.getByRole("dialog", { name: `Delete ${title} and its 1 question?` });
     await expect(ask).toContainText("You can bring it back for 30 days.");
     await ask.getByRole("button", { name: "Delete", exact: true }).click();
-    await expect(card(page, title)).toHaveCount(0);
+    await expect(homeRow(page, title)).toHaveCount(0);
 
     await toast(page).getByRole("button", { name: "Undo", exact: true }).click();
     await expect(toast(page)).toContainText(`Brought back ${title}.`);
     await expect(
       main(page)
-        .locator("section.semester")
+        .locator("section.group")
         .filter({ has: page.getByRole("heading", { name: "Study topics", exact: true }) })
         .getByRole("link", { name: new RegExp(`^${title}`) }),
     ).toBeVisible();
@@ -193,13 +190,13 @@ test.describe("deleting a course or topic", () => {
     await expect(ask.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
     await ask.getByRole("button", { name: "OK" }).click();
     await expect(ask).toBeHidden();
-    await expect(card(page, code)).toBeVisible();
+    await expect(homeRow(page, code)).toBeVisible();
 
     // Once it ends, the course can go.
     expect((await page.request.post(`/api/exams/${examId}/finish`, { data: { reason: "left" } })).status()).toBe(200);
     await deleteFromCard(page, code);
     await ask.getByRole("button", { name: "Delete", exact: true }).click();
-    await expect(card(page, code)).toHaveCount(0);
+    await expect(homeRow(page, code)).toHaveCount(0);
 
     // A new course takes its code in the same semester: Undo says why it can't, and is off.
     await importInto(page, { newCourse: { code, title: "Its replacement", semesterNumber: 1 } }, [["Week 1", "Week 1 - Set 1", 1]]);

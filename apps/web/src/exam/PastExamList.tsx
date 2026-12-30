@@ -11,11 +11,14 @@ import { PastExamRow } from "./PastExamRow";
 export function PastExamList({
   courseId,
   exams,
+  pageName,
   title,
   empty,
 }: {
   courseId: string;
   exams: readonly ExamSummary[];
+  /** The course's page an exam was over, or null. */
+  pageName: (exam: ExamSummary) => string | null;
   title: string;
   empty: ReactNode;
 }) {
@@ -58,6 +61,7 @@ export function PastExamList({
               <PastExamRow
                 courseId={courseId}
                 exam={exam}
+                page={pageName(exam)}
                 onDelete={
                   editing
                     ? () => {

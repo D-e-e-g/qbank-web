@@ -182,7 +182,7 @@ async function openSetup(page: Page, course: Course): Promise<void> {
   await page.goto(`/course/${course.id}/exam`);
   await page.getByRole("checkbox", { name: /^Week 5 / }).check();
   await page.getByRole("switch", { name: /Wrong questions only/ }).check();
-  await expect(page.locator(".exam-summary-count")).toHaveText("2 questions");
+  await expect(page.locator(".exam-plan-count")).toHaveText("2 questions · 3 minutes");
 }
 
 test.describe("exam twins", () => {
@@ -235,7 +235,7 @@ test.describe("exam twins", () => {
     await expect(page.getByText("Up to 20 questions", { exact: true })).toBeVisible();
 
     // Found again from Exam setup after she leaves.
-    await page.getByRole("link", { name: "Exam", exact: true }).click();
+    await page.getByRole("main").getByRole("link", { name: "Exam", exact: true }).click();
     const twins = page.getByRole("list", { name: "Exam twins" });
     await expect(twins).toContainText("Week 5 · today");
     await expect(twins).toContainText("2 exam twins · Wrong questions only");
@@ -280,6 +280,17 @@ test.describe("exam twins", () => {
     expect((await started).postDataJSON()).toEqual({ folderIds: [course.folders["Week 5"]], pool: "all", length: "all", replaces: runningId });
     await expect(page).toHaveURL(new RegExp(`/course/${course.id}/exam/[0-9a-f-]{36}$`));
     await expect(page.getByRole("button", { name: "End exam" })).toBeVisible();
+  });
+
+  // Source: her exam twins are a list of their own, so it never waits on what an exam can draw from.
+  test("the twins already written are listed when the exam setup cannot be read", async ({ page }) => {
+    const course = await importCourse(page);
+    await makeQuestionsOn(page);
+    await page.route("**/api/twin-jobs", (route) => route.fulfill({ json: { jobs: [twinJob(course, "done", "done")] } }));
+    await page.route(`**/api/courses/${course.id}/exams`, (route) => route.fulfill({ status: 500, json: { error: "server_error", message: "Try again in a moment." } }));
+    await page.goto(`/course/${course.id}/exam`);
+    await expect(page.getByText("Try again in a moment.")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Exam twins" }).getByRole("button")).toHaveCount(1);
   });
 
   test("a refusal shows its sentence on Exam setup, and a stopped or failed job says so", async ({ page }) => {

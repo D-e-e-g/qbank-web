@@ -1,4 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
+import { folderRows, groupNames, homeRow, pickFromMore } from "./course-page";
 import { expect, test } from "./fixtures";
 import { ADMIN_EMAIL, ADMIN_PASSWORD, signIn } from "./sign-in";
 
@@ -86,7 +87,7 @@ function main(page: Page) {
 
 /** The cards in one group on Home, by its heading. */
 function cardsIn(page: Page, heading: string) {
-  return main(page).locator("section.semester").filter({ has: page.getByRole("heading", { name: heading, exact: true }) }).getByRole("link");
+  return main(page).locator("section.group").filter({ has: page.getByRole("heading", { name: heading, exact: true }) }).getByRole("link");
 }
 
 test.describe("adding where she is", () => {
@@ -94,7 +95,7 @@ test.describe("adding where she is", () => {
     await archiveCourses(page);
   });
 
-  test("Home's + makes a course in a semester, and the course's and page's + fill it", async ({ page }) => {
+  test("Home's + makes a course in a semester, and the course's + and its page's more menu fill it", async ({ page }) => {
     const code = courseCode();
     await signIn(page);
     const [, second] = await twoSemesters(page);
@@ -110,7 +111,7 @@ test.describe("adding where she is", () => {
     await make.getByRole("textbox", { name: "Course name" }).fill("Layout course");
     await make.getByRole("button", { name: "Done" }).click();
     await expect(page).toHaveURL(/\/course\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole("heading", { level: 1, name: code })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Layout course" })).toBeVisible();
     await expect(page.getByText("This course has no question sets yet. Tap + to import a question file.")).toBeVisible();
     const courseId = new URL(page.url()).pathname.split("/")[2] ?? "";
 
@@ -128,42 +129,36 @@ test.describe("adding where she is", () => {
     await folder.getByRole("textbox", { name: "Folder name" }).fill("Week 1");
     await folder.getByRole("button", { name: "Done" }).click();
     await expect(folder).toBeHidden();
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([/^Week 1/]);
-    await expect(page.getByText("No pages yet. Tap + to make Page 1.")).toBeVisible();
+    await expect(folderRows(page, "Folders")).toHaveText([/^Week 1/]);
 
     // Course + › New page: today's editor, then the page.
     await addFromMenu(page, `Add to ${code}`, "New page");
     const editor = sheet(page, "New page");
     await editor.getByRole("group", { name: "Folders on this page" }).getByRole("button", { name: /^Week 1/ }).click();
     await editor.getByRole("button", { name: "Done" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Page 1" })).toBeVisible();
+    await expect(editor).toBeHidden();
+    await expect(groupNames(page)).toHaveText(["Page 1"]);
 
-    // Page + › New folder on this page: made on the page in one step.
-    await page.getByRole("button", { name: "Add to Page 1", exact: true }).click();
-    await expect(page.getByRole("menu", { name: "Add to Page 1" }).getByRole("menuitem")).toHaveText([
-      /^Import a question file here/,
-      "New folder on this page",
-      "Add existing folders",
-    ]);
-    await page.getByRole("menuitem", { name: "New folder on this page" }).click();
+    // The page's "…" › New folder on this page: made on the page in one step.
+    await pickFromMore(page, "Page 1", "New folder on this page");
     const onPage = sheet(page, "New folder on Page 1");
     await onPage.getByRole("textbox", { name: "Folder name" }).fill("Week 2");
     await onPage.getByRole("button", { name: "Done" }).click();
-    await expect(page.getByRole("list", { name: "Study material on Page 1" }).getByRole("link")).toHaveText([/^Week 1/, /^Week 2/]);
+    await expect(folderRows(page, "Page 1")).toHaveText([/^Week 1/, /^Week 2/]);
 
     // Add existing folders is the page's editor.
-    await addFromMenu(page, "Add to Page 1", "Add existing folders");
+    await pickFromMore(page, "Page 1", "Add existing folders");
     await expect(sheet(page, "Edit page")).toBeVisible();
     await sheet(page, "Edit page").getByRole("button", { name: "Cancel" }).click();
 
     // Import a question file here: Import with the course picked and this page's folders first.
-    await addFromMenu(page, "Add to Page 1", "Import a question file here");
+    await pickFromMore(page, "Page 1", "Import a question file here");
     await expect(page).toHaveURL(new RegExp(`/import\\?course=${courseId}&page=[0-9a-f-]{36}$`));
     await expect(page.getByLabel("Course", { exact: true })).toHaveValue(courseId);
-    const picker = page.getByRole("radiogroup", { name: "Folder" });
-    await expect(picker.getByRole("radio", { name: /^Unsorted/ })).toBeChecked();
-    await expect(picker.locator(".folder-picker-title").first()).toHaveText("Page 1");
-    await picker.getByRole("radio", { name: "Week 2", exact: true }).check();
+    const picker = page.getByLabel("Folder", { exact: true });
+    await expect(picker.locator("option:checked")).toHaveText("Unsorted");
+    await expect(picker.locator("optgroup").first()).toHaveAttribute("label", "Page 1");
+    await picker.selectOption({ label: "Week 2" });
     await page.getByLabel("Paste JSON").fill(set("Week 2 - Set 1", 2));
     await page.getByRole("button", { name: "Check file" }).click();
     await page.getByRole("button", { name: "Import", exact: true }).click();
@@ -174,7 +169,7 @@ test.describe("adding where she is", () => {
     await addFromMenu(page, `Add to ${code}`, "Import a question file");
     await expect(page).toHaveURL(`/import?course=${courseId}`);
     await expect(page.getByLabel("Course", { exact: true })).toHaveValue(courseId);
-    await expect(page.getByRole("radiogroup", { name: "Folder" }).getByRole("radio", { name: /^Unsorted/ })).toBeChecked();
+    await expect(page.getByLabel("Folder", { exact: true }).locator("option:checked")).toHaveText("Unsorted");
   });
 
   test("Home's + adds the next missing semester, and only while one is missing", async ({ page }) => {
@@ -204,7 +199,7 @@ test.describe("adding where she is", () => {
     });
     expect(imported.status()).toBe(201);
     await openHome(page);
-    const card = main(page).getByRole("link", { name: new RegExp(`^${code}`) });
+    const card = homeRow(page, code);
     await expect(cardsIn(page, first.name).filter({ hasText: code })).toHaveCount(1);
 
     // A right-click opens the same menu as the "…" (a Mac has no long press).
@@ -253,8 +248,8 @@ test.describe("adding where she is", () => {
     // Open goes to the course; its folder and set are where they were.
     await page.getByRole("button", { name: `Actions for ${code}` }).click();
     await menu.getByRole("menuitem", { name: "Open" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: code })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([/^Week 1/]);
+    await expect(page.getByRole("heading", { level: 1, name: "Card course renamed" })).toBeVisible();
+    await expect(folderRows(page, "Folders")).toHaveText([/^Week 1/]);
   });
 
   test("Settings keeps semesters' names and dates, and no longer adds anything", async ({ page }, testInfo) => {
@@ -263,8 +258,37 @@ test.describe("adding where she is", () => {
     const [first] = await twoSemesters(page);
     await page.goto("/settings");
     await expect(page.getByRole("heading", { name: "Semesters", exact: true })).toBeVisible();
-    await expect(page.getByLabel(`${first.name} name`)).toHaveValue(first.name);
-    await expect(page.getByRole("button", { name: `Save ${first.name}` })).toBeVisible();
+    await page.getByRole("button", { name: new RegExp(`^${first.name}`) }).click();
+    const semester = sheet(page, first.name);
+    await expect(semester.getByLabel("Name")).toHaveValue(first.name);
+    await semester.getByLabel("Starts").fill("2026-01-12");
+    await semester.getByLabel("Ends").fill("2026-05-01");
+    await semester.getByRole("button", { name: "Save" }).click();
+    await expect(semester).toBeHidden();
+    expect((await semesters(page)).find((one) => one.id === first.id)).toMatchObject({ name: first.name, startsOn: "2026-01-12", endsOn: "2026-05-01" });
+
+    // Archiving saves only that: a name typed and not saved yet waits in the sheet.
+    await page.getByRole("button", { name: new RegExp(`^${first.name}`) }).click();
+    await semester.getByLabel("Name").fill("Fall term");
+    // Nothing can be typed while it saves, as what the save was not sent would be lost.
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/semesters/*", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await semester.getByRole("button", { name: "Archive semester" }).click();
+    for (const field of ["Name", "Starts", "Ends"]) await expect(semester.getByLabel(field)).toBeDisabled();
+    release();
+    await expect(semester.getByRole("button", { name: "Unarchive semester" })).toBeEnabled();
+    await expect(semester.getByLabel("Name")).toHaveValue("Fall term");
+    await semester.getByRole("button", { name: "Unarchive semester" }).click();
+    await expect(semester.getByRole("button", { name: "Archive semester" })).toBeEnabled();
+    await expect(semester.getByLabel("Name")).toHaveValue("Fall term");
+    await semester.getByRole("button", { name: "Cancel" }).click();
+    expect((await semesters(page)).find((one) => one.id === first.id)).toMatchObject({ name: first.name, archivedAt: null });
     await expect(page.getByRole("button", { name: /^Add Semester/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^Add a course/ })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Study topics" })).toHaveCount(0);
@@ -284,7 +308,7 @@ test.describe("adding where she is", () => {
 
     const admin = await signedInPage(browser, ADMIN_EMAIL, ADMIN_PASSWORD);
     await openHome(admin);
-    const card = main(admin).getByRole("link", { name: new RegExp(`^${code}`) });
+    const card = homeRow(admin, code);
     await expect(card).toBeVisible();
     await admin.getByRole("button", { name: "Add", exact: true }).click();
     await admin.getByRole("menuitem", { name: "New study topic" }).click();
@@ -292,7 +316,7 @@ test.describe("adding where she is", () => {
     await expect(admin.getByRole("dialog")).toHaveCount(0);
     await card.click({ button: "right" });
     await admin.getByRole("menuitem", { name: "Open" }).click();
-    await expect(admin.getByRole("heading", { level: 1, name: code })).toBeVisible();
+    await expect(admin.getByRole("heading", { level: 1, name: "Admin course" })).toBeVisible();
     await admin.context().close();
   });
 });

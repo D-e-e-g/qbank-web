@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { folderRows, groupNames, pickFromMore } from "./course-page";
 import { expect, test } from "./fixtures";
 import { signIn } from "./sign-in";
 
@@ -103,35 +104,24 @@ test.describe("renaming from the screen", () => {
       data: { name: "Testing, Got & Tooling", folderIds: [course.folderId] },
     });
     expect(made.status()).toBe(201);
-    const examPage = (await made.json()) as { id: string };
 
-    // The page's name is in More, beside +, not a pill under the title or Study material's Edit.
-    await page.goto(`/course/${course.courseId}/exam-page/${examPage.id}`);
-    await expect(page.getByRole("heading", { level: 1, name: "Testing, Got & Tooling" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Edit page", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Name and folders" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Edit the page" })).toBeVisible();
+    // The page's name is in the "…" at its heading.
+    await page.goto(`/course/${course.courseId}`);
     const beforePage = await held(page, course.courseId);
-    await page.getByRole("button", { name: "More for Testing, Got & Tooling" }).click();
-    const pageMenu = page.getByRole("menu", { name: "Testing, Got & Tooling" });
-    await expect(pageMenu.getByRole("menuitem")).toHaveText(["Edit page", "Delete page"]);
-    await pageMenu.getByRole("menuitem", { name: "Edit page" }).click();
+    await pickFromMore(page, "Testing, Got & Tooling", "Edit page");
     const editor = sheet(page, "Edit page");
     await expect(editor.getByText("Page name", { exact: true })).toBeVisible();
     await expect(editor.getByRole("textbox", { name: "Page name" })).toHaveValue("Testing, Got & Tooling");
     await editor.getByRole("textbox", { name: "Page name" }).fill("Git page");
     await editor.getByRole("button", { name: "Done" }).click();
     await expect(editor).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1, name: "Git page" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Study material on Git page" }).getByRole("link")).toHaveText([/^Week 1/]);
+    await expect(groupNames(page)).toHaveText(["Git page"]);
+    await expect(folderRows(page, "Git page")).toHaveText([/^Week 1/]);
     const afterPage = await held(page, course.courseId);
     expect(afterPage).toEqual({ ...beforePage, exams: [{ ...beforePage.exams[0], name: "Git page" }] });
 
     // The course's name is in More, beside +, and Home's card menu still offers Rename.
-    await page.getByRole("link", { name: code, exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: code })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Rename", exact: true })).toHaveCount(0);
-    await expect(page.getByText("Testing course · 1 question · 1 folder", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Testing course" })).toBeVisible();
     const beforeCourse = await held(page, course.courseId);
     await page.getByRole("button", { name: `More for ${code}` }).click();
     const courseMenu = page.getByRole("menu", { name: code });
@@ -144,9 +134,9 @@ test.describe("renaming from the screen", () => {
     await renameCourse.getByRole("textbox", { name: "Course name" }).fill("Testing course renamed");
     await renameCourse.getByRole("button", { name: "Save" }).click();
     await expect(renameCourse).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1, name: nextCode })).toBeVisible();
-    await expect(page.getByText("Testing course renamed · 1 question · 1 folder", { exact: true })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Pages" }).getByRole("link")).toHaveText([/^Git page/]);
+    await expect(page.getByRole("heading", { level: 1, name: "Testing course renamed" })).toBeVisible();
+    await expect(page.locator(".screen-intro .eyebrow")).toHaveText(nextCode);
+    await expect(groupNames(page)).toHaveText(["Git page"]);
     expect(await held(page, course.courseId)).toEqual(beforeCourse);
     await openHome(page);
     await page.getByRole("button", { name: `Actions for ${nextCode}` }).click();
@@ -174,7 +164,7 @@ test.describe("renaming from the screen", () => {
     await renameTopic.getByRole("button", { name: "Save" }).click();
     await expect(renameTopic).toBeHidden();
     await expect(page.getByRole("heading", { level: 1, name: nextTopic })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Folders", exact: true }).getByRole("link")).toHaveText([/^Notes/]);
+    await expect(folderRows(page, "Folders")).toHaveText([/^Notes/]);
     expect(await held(page, topicId)).toEqual(beforeTopic);
   });
 
@@ -191,17 +181,14 @@ test.describe("renaming from the screen", () => {
       data: { name: "Testing, Got & Tooling", folderIds: [folderId], linkUrl: "https://notes.example.com/git" },
     });
     expect(made.status()).toBe(201);
-    const examPage = (await made.json()) as { id: string };
 
-    await page.goto(`/course/${topicId}/exam-page/${examPage.id}`);
-    await expect(page.getByRole("heading", { level: 1, name: "Testing, Got & Tooling" })).toBeVisible();
-    const primer = page.getByRole("list", { name: "Primer" }).getByRole("link");
+    await page.goto(`/course/${topicId}`);
+    const primer = page.getByRole("link", { name: /^Open the primer/ });
     await expect(primer).toHaveAttribute("href", "https://notes.example.com/git");
 
-    // Study material's Edit, then Name and folders: the page name is there, and saving it leaves the primer and the folder.
+    // Edit page has the name and the primer; saving a new name leaves the primer and the folder.
     const before = await held(page, topicId);
-    await page.getByRole("button", { name: "Edit the page" }).click();
-    await page.getByRole("button", { name: "Name and folders" }).click();
+    await pickFromMore(page, "Testing, Got & Tooling", "Edit page");
     const editor = sheet(page, "Edit page");
     await expect(editor.getByText("Page name", { exact: true })).toBeVisible();
     await expect(editor.getByRole("textbox", { name: "Page name" })).toHaveValue("Testing, Got & Tooling");
@@ -209,25 +196,9 @@ test.describe("renaming from the screen", () => {
     await editor.getByRole("textbox", { name: "Page name" }).fill("Testing, Git & Tooling");
     await editor.getByRole("button", { name: "Done" }).click();
     await expect(editor).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1, name: "Testing, Git & Tooling" })).toBeVisible();
+    await expect(groupNames(page)).toHaveText(["Testing, Git & Tooling"]);
     await expect(primer).toHaveAttribute("href", "https://notes.example.com/git");
-    await page.getByRole("button", { name: "Done editing the page" }).click();
-    await expect(page.getByRole("list", { name: "Study material on Testing, Git & Tooling" }).getByRole("link")).toHaveText([/^Week 1/]);
-    const afterHidden = await held(page, topicId);
-    expect(afterHidden).toEqual({ ...before, exams: [{ ...before.exams[0], name: "Testing, Git & Tooling" }] });
-
-    // More's Edit page opens that same editor in one step.
-    await page.getByRole("button", { name: "More for Testing, Git & Tooling" }).click();
-    await page.getByRole("menu", { name: "Testing, Git & Tooling" }).getByRole("menuitem", { name: "Edit page" }).click();
-    const direct = sheet(page, "Edit page");
-    await expect(direct.getByRole("textbox", { name: "Page name" })).toHaveValue("Testing, Git & Tooling");
-    await expect(direct.getByRole("textbox", { name: "Primer link" })).toHaveValue("https://notes.example.com/git");
-    await direct.getByRole("textbox", { name: "Page name" }).fill("Git & Tooling");
-    await direct.getByRole("button", { name: "Done" }).click();
-    await expect(direct).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1, name: "Git & Tooling" })).toBeVisible();
-    await expect(primer).toHaveAttribute("href", "https://notes.example.com/git");
-    await expect(page.getByRole("list", { name: "Study material on Git & Tooling" }).getByRole("link")).toHaveText([/^Week 1/]);
-    expect(await held(page, topicId)).toEqual({ ...afterHidden, exams: [{ ...afterHidden.exams[0], name: "Git & Tooling" }] });
+    await expect(folderRows(page, "Testing, Git & Tooling")).toHaveText([/^Week 1/]);
+    expect(await held(page, topicId)).toEqual({ ...before, exams: [{ ...before.exams[0], name: "Testing, Git & Tooling" }] });
   });
 });

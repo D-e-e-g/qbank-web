@@ -66,6 +66,63 @@ test("iPad and Mac layout uses a sidebar", async ({ page }, testInfo) => {
   await expect(sidebar.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
 });
 
+// Source: the approved layout between a phone and a wide screen, reachable without a pointer.
+test("with room for two panes the sidebar opens over the page, keeps the keyboard, and gives it back", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-chrome", "sidebar layout");
+  await signIn(page);
+  await page.setViewportSize({ width: 820, height: 900 });
+  const brand = page.getByRole("button", { name: "Open the sidebar" });
+  const drawer = page.getByRole("dialog", { name: "Navigation" });
+  await expect(drawer).toHaveCount(0);
+  await brand.focus();
+  await page.keyboard.press("Enter");
+  await expect(drawer).toBeVisible();
+
+  // Past the last link and back again, both ways, never onto the page behind it.
+  const behind = () => page.evaluate(() => document.activeElement !== document.body && document.activeElement?.closest("dialog") === null);
+  const links = await drawer.getByRole("link").count();
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let pressed = 0; pressed < links + 3; pressed += 1) {
+      await page.keyboard.press(key);
+      expect(await behind()).toBe(false);
+    }
+  }
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(brand).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await drawer.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await expect(drawer).toHaveCount(0);
+  await expect(brand).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(drawer).toBeVisible();
+  await page.mouse.click(800, 450);
+  await expect(drawer).toHaveCount(0);
+  await expect(brand).toBeFocused();
+
+  // Pressed again before the browser has told of the close, it still opens.
+  await page.keyboard.press("Enter");
+  await expect(drawer).toBeVisible();
+  await page.evaluate(async () => {
+    document.querySelector<HTMLElement>("dialog a[href='/import']")?.click();
+    await Promise.resolve();
+    document.querySelector<HTMLElement>("button.brand")?.click();
+  });
+  await expect(page.getByRole("heading", { level: 1, name: "Import" })).toBeVisible();
+  await expect(drawer).toBeVisible();
+
+  // Left open as the window grows, it is not there again once the window shrinks.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByRole("complementary", { name: "Sidebar" })).toBeVisible();
+  await expect(drawer).toHaveCount(0);
+  await page.setViewportSize({ width: 820, height: 900 });
+  await expect(brand).toBeVisible();
+  await expect(drawer).toHaveCount(0);
+});
+
 test("light and dark override the system and stick", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await signIn(page);
@@ -73,27 +130,27 @@ test("light and dark override the system and stick", async ({ page }) => {
 
   await page.getByRole("tab", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect.poll(() => canvas(page)).toBe("rgb(12, 12, 11)");
+  await expect.poll(() => canvas(page)).toBe("rgb(13, 12, 24)");
 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect.poll(() => canvas(page)).toBe("rgb(12, 12, 11)");
+  await expect.poll(() => canvas(page)).toBe("rgb(13, 12, 24)");
 
   await page.getByRole("tab", { name: "Light" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect.poll(() => canvas(page)).toBe("rgb(247, 244, 238)");
+  await expect.poll(() => canvas(page)).toBe("rgb(246, 245, 251)");
 });
 
-test("the Look control keeps its own style, one line per label", async ({ page }) => {
+test("the Appearance control keeps its own style, one line per label", async ({ page }) => {
   await signIn(page);
   await page.goto("/settings");
 
-  const tabs = page.getByRole("tablist", { name: "Look" }).getByRole("tab");
+  const tabs = page.getByRole("tablist", { name: "Appearance" }).getByRole("tab");
   await expect(tabs).toHaveCount(3);
   for (const tab of await tabs.all()) {
     // The practice highlight passage once shared this class name and gave these tabs a dotted underline.
     await expect(tab).toHaveCSS("border-bottom-style", "none");
-    await expect(tab).toHaveCSS("border-radius", "7px");
+    await expect(tab).toHaveCSS("border-radius", "8px");
     expect(await lineCount(tab)).toBe(1);
   }
 });
@@ -103,10 +160,10 @@ test("match device follows the system", async ({ page }) => {
   await firstLoad(page);
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "auto");
-  await expect.poll(() => canvas(page)).toBe("rgb(12, 12, 11)");
+  await expect.poll(() => canvas(page)).toBe("rgb(13, 12, 24)");
 
   await page.emulateMedia({ colorScheme: "light" });
-  await expect.poll(() => canvas(page)).toBe("rgb(247, 244, 238)");
+  await expect.poll(() => canvas(page)).toBe("rgb(246, 245, 251)");
 });
 
 test("the app is installable", async ({ page }) => {
